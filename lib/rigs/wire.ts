@@ -27,11 +27,35 @@ const PER_STEP = STRIDE / KEYFRAME;
 const YAW_PER_UNIT = 26;
 const FLIP_PER_UNIT = 70;
 
-// A listing window's hold continues the window before it (lib/rigs/states/wire.ts), so its step starts `lap` holds on.
-function heldStep(step: number, s: RigState): number {
-  const extra = s.extra;
-  const lap = typeof extra === "object" && extra !== null && "lap" in extra && typeof extra.lap === "number" ? extra.lap : 0;
-  return step + lap * LANDING_BODY.reach;
+// The archive's carousel: three groups of nine ride round the station's axis, CAROUSEL_TURN degrees a step, and every
+// listing window re-forms them into the next figure of ARCHIVE_FIGURES (lib/rigs/states/wire.ts). A window opens its
+// figure on its own camera: one group straight behind the mast and one on either front flank, so each window starts
+// mirror-symmetric on screen. The windows turn the camera 18 degrees apiece, so with the hold's 274-degree turn every
+// cube runs 104 degrees on round the mast from one window to the next, the way its hold was going.
+const CAROUSEL_TURN = 285;
+const CAROUSEL_OPEN = 60;
+
+/**
+ * A carousel cell: `turn` degrees round from its group's centre, `out` from the axis, `up` high, `across` the tangent;
+ * the cube tumbles `tumble` degrees about its own x axis and rolls `roll` about its z axis.
+ */
+type Cell = { turn: number; out: number; up: number; across: number; tumble: number; roll: number };
+
+/**
+ * The carousel's deal: cube `n` leaves a transit in the spine's departure order, rank (n * 7) % 27 (lib/motion/spine.ts),
+ * and takes group rank % 3 and slot 8 - rank / 3, so the three groups fill and empty slot 8 first. Each figure puts its
+ * higher slots further round, the way the carousel turns, so the leading cubes go first and the rest follow behind
+ * them instead of passing through them.
+ */
+function carouselSeat(n: number): [group: number, slot: number] {
+  const rank = (n * 7) % UNIT_COUNT;
+  return [rank % 3, 8 - Math.floor(rank / 3)];
+}
+
+/** The station's axis in world space: the listing windows sway the engine with their camera turn. */
+function axisOf(s: RigState): [number, number] {
+  const engine = s.parts?.engine;
+  return [engine?.x ?? MX, engine?.z ?? 0];
 }
 
 /** World position `r` out from the mast at `degrees` round it, `y` up. */
@@ -334,42 +358,69 @@ export function buildWireRig(): Rig {
   };
   k.moving["wire:orbit"] = { ...LANDING_ORBIT };
 
-  // Top story: packets stream up each dish's beam into the uplink head, arc out over the station and drop back to the
-  // dish, nine to a lane.
+  // Top story: packets stream up over each dish's feed along its beam, past the uplink head, arc out over the station
+  // and drop back round the outside of the dish, nine to a lane; the lane keeps clear of the bowl, the feed and the head.
+  // A carousel group (carouselSeat) takes a lane whole: the lane of the dish just behind where the archive opens that
+  // group, so the groups run on round the mast into the archive.
   const lane: Round[] = [
-    [1.35, 3.45, 0],
-    [0.75, 4.25, 0],
-    [0.42, HEAD_Y + 0.2, 0],
-    [1.1, 5.9, 0],
-    [2.3, 6.1, 0],
-    [3.25, 5.15, 0],
-    [3.5, 3.7, 0],
-    [3.1, 2.4, 0],
-    [2.2, 2.45, 0],
+    [1.55, 3.8, 0],
+    [1.0, 4.4, 0],
+    [0.72, HEAD_Y + 0.1, 0],
+    [1.0, 5.85, 0],
+    [2.0, 6.1, 0],
+    [3.0, 5.6, 0],
+    [3.5, 4.6, 0],
+    [3.35, 3.65, 0],
+    [2.45, 3.45, 0],
   ];
   const lanes = ANGLES.map((angle) => roundLoop(lane, angle));
-  k.formations["wire:packets"] = dealt(17, (n, step) => onLoop(must(lanes[n % 3], "packet lane"), Math.floor(n / 3), 9, step * PER_STEP));
+  k.formations["wire:packets"] = (n, step) => {
+    const [group, slot] = carouselSeat(n);
+    // Two places on round the lane, the top story ends with most packets heading the way the archive takes them.
+    return onLoop(must(lanes[(group + 1) % 3], "packet lane"), (slot + 2) % 9, 9, step * PER_STEP);
+  };
   k.moving["wire:packets"] = { ...LANDING_BODY };
 
-  // Archive: the stories stack into three grids of nine, one over each dish, that revolve round the mast like a
-  // carousel and turn a quarter in their own plane; each listing window carries them on (heldStep).
-  const STACK_R = 2.65;
-  const CELL = 0.44;
-  k.formations["wire:stacks"] = dealt(14, (n, step, s) => {
-    const held = heldStep(step, s);
-    const stack = n % 3;
-    const cell = Math.floor(n / 3);
-    const theta = must(ANGLES[stack], "stack angle") + held * 280;
-    const psi = rad(held * 90);
-    const u0 = ((cell % 3) - 1) * CELL;
-    const v0 = (Math.floor(cell / 3) - 1) * CELL;
-    const u = u0 * Math.cos(psi) - v0 * Math.sin(psi);
-    const v = u0 * Math.sin(psi) + v0 * Math.cos(psi);
+  // Archive: the stories ride the carousel in three groups of nine, and each listing window re-forms them into the next
+  // of three figures. Every figure seats the cubes alike (carouselSeat), so a cube keeps its group and its place in it
+  // from figure to figure and the groups morph into each other on their way round.
+  const carousel = (cell: (slot: number, step: number) => Cell): Formation => (n, step, s) => {
+    const [ax, az] = axisOf(s);
+    const [group, slot] = carouselSeat(n);
+    const c = cell(slot, step);
+    const theta = s.cam.rot + CAROUSEL_OPEN + group * 120 + step * CAROUSEL_TURN + c.turn;
     const a = rad(theta);
-    const centre = round(STACK_R, 4.05, theta);
-    return unit([centre[0] + Math.cos(a) * u, centre[1] + v, centre[2] - Math.sin(a) * u], cell * 11, theta, deg(psi), 1);
+    const at: Vec = [ax + Math.sin(a) * c.out + Math.cos(a) * c.across, c.up, az + Math.cos(a) * c.out - Math.sin(a) * c.across];
+    return unit(at, slot * 11 + c.tumble, theta, c.roll, 1);
+  };
+
+  // Stacks: three grids of nine, columns by slot, that flip over like split-flap cards as they go round. Each grid
+  // fills from the bottom row and, flipped, empties from the top, so no cube drops or climbs through its column.
+  const CELL = 0.44;
+  k.formations["wire:stacks"] = carousel((slot, step) => {
+    const across = (Math.floor(slot / 3) - 1) * CELL;
+    const v = (1 - (slot % 3)) * CELL;
+    const flip = (step / LANDING_BODY.reach) * Math.PI;
+    return { turn: 0, out: 2.65 + v * Math.sin(flip), up: 4.05 + v * Math.cos(flip), across, tumble: deg(flip), roll: 0 };
   });
   k.moving["wire:stacks"] = { ...LANDING_BODY };
+
+  // Tiers: the groups open into three rings of nine stepped in up the mast, the middle ring set half a place round
+  // like brickwork, each ring rippling up and down. The leading cubes take the bottom ring, so the rest land over them.
+  k.formations["wire:tiers"] = carousel((slot, step) => {
+    const row = 2 - (slot % 3);
+    const ripple = Math.sin((step * 2 + row / 3) * Math.PI * 2) * 0.16;
+    return { turn: (Math.floor(slot / 3) - 1) * 40 - (row - 1) * 20, out: 2.95 - row * 0.32, up: 3.2 + row * 0.95 + ripple, across: 0, tumble: 0, roll: 0 };
+  });
+  k.moving["wire:tiers"] = { ...LANDING_BODY };
+
+  // Crown: each group arcs into an arch of nine, so the three make a crown round the uplink that flexes as it turns.
+  k.formations["wire:crown"] = carousel((slot, step) => {
+    const off = slot - 4;
+    const lift = 1 - Math.abs(off) / 4;
+    return { turn: off * 13, out: 2.8, up: 3.35 + lift * (1.3 + Math.sin(step * Math.PI * 2) * 0.3), across: 0, tumble: 0, roll: off * 10 };
+  });
+  k.moving["wire:crown"] = { ...LANDING_BODY };
 
   // No stories yet: packets climb round the mast to the uplink, spray out of it and fall back in a wide umbrella; three
   // fountains interleaved a third of a turn apart.
@@ -389,20 +440,22 @@ export function buildWireRig(): Rig {
   k.formations["wire:uplink"] = dealt(7, (n, step) => onLoop(must(fountains[n % 3], "fountain"), Math.floor(n / 3), 9, step * PER_STEP));
   k.moving["wire:uplink"] = { ...LANDING_BODY };
 
-  // The desks: a ring of nine stands over each dish, facing the mast, and wheels round on its own axis.
+  // The desks: a ring of nine stands over each dish, facing the mast, and wheels round on its own axis. A carousel
+  // group takes a ring whole (carouselSeat) and fills it from the bottom up, so no cube drops through one already in.
+  // Group g takes the next dish round from where a one-window archive leaves it, so the groups run on to their desks.
   const RING = 0.62;
-  k.formations["wire:desks"] = dealt(17, (n, step) => {
-    const desk = n % 3;
-    const slot = Math.floor(n / 3);
-    const angle = must(ANGLES[desk], "desk angle");
+  const RING_FILL = [5, 4, 6, 3, 7, 2, 8, 1, 0];
+  k.formations["wire:desks"] = (n, step) => {
+    const [group, slot] = carouselSeat(n);
+    const angle = must(ANGLES[(group + 1) % 3], "desk angle");
     const travel = step * PER_STEP * 0.94;
-    const spin = (slot / 9) * Math.PI * 2 + travel / RING;
+    const spin = must(RING_FILL[slot], "ring place") * (Math.PI * 2) / 9 - Math.PI / 2 + travel / RING;
     const a = rad(angle);
     const centre = round(DISH_R + 0.4, 4.5, angle);
     const across = Math.cos(spin) * RING;
     const at: Vec = [centre[0] + Math.cos(a) * across, centre[1] + Math.sin(spin) * RING, centre[2] - Math.sin(a) * across];
     return unit(at, slot * 37 + travel * FLIP_PER_UNIT, slot * 40 + travel * YAW_PER_UNIT, 0, 1);
-  });
+  };
   k.moving["wire:desks"] = { ...LANDING_BODY };
 
   // How we report: one relay trefoil round the station, out and high over each dish and in and low past the mast
@@ -415,30 +468,35 @@ export function buildWireRig(): Rig {
   k.formations["wire:relay"] = (n, step) => onLoop(relay, n, UNIT_COUNT, step * PER_STEP);
   k.moving["wire:relay"] = { ...LANDING_BODY };
 
-  // Answered: three swept-back radar arms of nine wheel round the mast over the dishes, rising to their tips.
+  // Answered: three swept-back radar arms of nine wheel round the mast over the dishes, rising to their tips. The relay
+  // before it ends with cube n at n / 27 of the way round its loop, so each arm takes a run of nine neighbours from the
+  // stretch of the loop just behind it and every cube runs on round the mast into its arm.
   const SWEEP = 210;
-  k.formations["wire:sweep"] = dealt(22, (n, step) => {
-    const arm = n % 3;
-    const slot = Math.floor(n / 3);
+  k.formations["wire:sweep"] = (n, step) => {
+    const q = (n + 11) % UNIT_COUNT;
+    const arm = Math.floor(q / 9);
+    const slot = q % 9;
     const theta = must(ANGLES[arm], "arm angle") + step * SWEEP - slot * 12;
     const r = 0.8 + slot * 0.24;
     return unit(round(r, 3.0 + slot * 0.13 + Math.sin(rad(step * 360 + slot * 40)) * 0.12, theta), slot * 30 + step * 400, theta, 0, 1);
-  });
+  };
   k.moving["wire:sweep"] = { ...LANDING_BODY };
 
   // Uplink: three broadcast fans of nine fan out of the uplink head, each cube pulsing out along its own ray and back
-  // while the fans turn round the mast.
+  // while the fans turn round the mast. Each fan takes a whole sweep arm's nine, the fan a little further round, so the
+  // cubes run on round the mast out of the sweep.
   const FAN_TURN = 60;
-  k.formations["wire:burst"] = dealt(22, (n, step) => {
-    const fan = n % 3;
-    const slot = Math.floor(n / 3);
+  k.formations["wire:burst"] = (n, step) => {
+    const q = (n + 1) % UNIT_COUNT;
+    const fan = Math.floor(q / 9);
+    const slot = 8 - (q % 9);
     const spread = ((slot % 3) - 1) * 20;
     const lift = rad(-12 + Math.floor(slot / 3) * 20);
     const theta = must(ANGLES[fan], "fan angle") + step * FAN_TURN + spread;
     const reach = 1.25 + 2.0 * (0.5 - 0.5 * Math.cos((step * 1.2 + slot / 9) * Math.PI * 2));
     const at = round(0.3 + Math.cos(lift) * reach, HEAD_Y + Math.sin(lift) * reach, theta);
     return unit(at, slot * 31 + step * 300, theta + slot * 7, 0, 1);
-  });
+  };
   k.moving["wire:burst"] = { ...LANDING_BODY };
 
   // Idle: the ticker band steps a tile at a time and some flaps flip, the dishes slew and nod on staggered timings,

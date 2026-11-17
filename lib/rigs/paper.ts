@@ -3,8 +3,8 @@ import { Group, type Material, type Object3D } from "three";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { must } from "@/lib/must";
 import { LANDING_BODY, LANDING_ORBIT, createKit, deg, frac, path, tilt, unit, yaw, type Formation, type Rig, type Vec } from "@/lib/rigs/kit";
-import { MAST, PAPER, PAPER_BODY, PRESS, STACK, delivered, sheetY } from "@/lib/rigs/states/paper";
-import type { RigState, Unit } from "@/lib/rigs/types";
+import { MAST, PAPER, PRESS, STACK, sheetY } from "@/lib/rigs/states/paper";
+import type { RigState } from "@/lib/rigs/types";
 
 const S = PAPER.scale;
 const TURN = Math.PI * 2;
@@ -44,21 +44,157 @@ function perState(build: (s: RigState) => (t: number) => Vec) {
 }
 
 /**
- * Which slot of `to` each cube takes so it travels as far as it can from where `from` left it: the longest
- * cube-to-slot moves are taken first, each cube and each slot once.
+ * Every formation the cubes take on the paper stage, by name, placing slot `m` in world space at `step` of its hold.
+ * SLOT_ORDERS decides which cube takes which slot.
  */
-function farthest(from: Unit[], to: Unit[]): number[] {
-  const moves = from.flatMap((a, n) => to.map((b, m) => ({ n, m, d: Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) })));
-  moves.sort((p, q) => q.d - p.d);
-  const order: number[] = Array.from({ length: from.length }, () => -1);
-  const taken = new Set<number>();
-  for (const { n, m } of moves) {
-    if (order[n] !== -1 || taken.has(m)) continue;
-    order[n] = m;
-    taken.add(m);
-  }
-  return order;
+export function paperShapes(): Record<string, Formation> {
+  const shapes: Record<string, Formation> = {};
+
+  // Hero and end: three orbit rings round the press at bed, web and masthead height, tilted apart and turning against
+  // each other. The hero centres them on the orbit, where the landing engine's swarm sits, and turns them at the landing
+  // orbit's pace; the end chapter parks them with the press and turns them the better part of half a turn a hold, as
+  // the body formations move.
+  const TIERS = [
+    { r: 3.1, y: 0.9, tilt: 10, phase: 0, dir: 1 },
+    { r: 2.8, y: 2.6, tilt: -12, phase: 60, dir: -1 },
+    { r: 2.4, y: 4.3, tilt: 8, phase: 120, dir: 1 },
+  ];
+  const rings =
+    (pace: number): Formation =>
+    (m, step, s) => {
+      const tier = must(TIERS[m % 3], "orbit tier");
+      const a = (Math.floor(m / 3) / 9) * TURN + tier.dir * step * TURN * pace;
+      const p = yaw(tilt([Math.sin(a) * tier.r, 0, Math.cos(a) * tier.r], tier.tilt), tier.phase);
+      const [cx, cz] = s.parts?.engine ? centre(s) : [0, 0];
+      return unit([cx + p[0], p[1] + tier.y, cz + p[2]], 0, deg(a), 0, 1);
+    };
+  shapes["paper:orbit"] = rings(0.19);
+  shapes["paper:rings"] = rings(0.42);
+
+  // Type riding the web: a loop round the press, running low along the front at web height from the roll towards the
+  // folder, then climbing round the delivery end to pass high behind the masthead and dropping back round the roll.
+  const webLoop = perState((s) => {
+    const mid = (BED.from + BED.to) / 2;
+    return loop(
+      Array.from({ length: 32 }, (_, i): Vec => {
+        const a = (i / 32) * TURN;
+        return toWorld(s, [mid + Math.cos(a) * 3.0, PRESS.webY + (1 - Math.sin(a)) * 1.5, Math.sin(a) * 2.8]);
+      }),
+    );
+  });
+  shapes["paper:web"] = (m, step, s) => {
+    const t = m / UNIT_COUNT + step * 0.5;
+    return unit(webLoop(s)(frac(t)), 0, t * 720, 0, 1);
+  };
+
+  // Type inked by the rollers: a ring of nine wrapped round each printing unit, just outboard of its uprights, turning
+  // against its neighbours as the rollers do.
+  shapes["paper:rollers"] = (m, step, s) => {
+    const u = Math.floor(m / 9);
+    const dir = u % 2 ? -1 : 1;
+    const a = ((m % 9) / 9) * TURN + dir * step * TURN * 0.5;
+    const ux = must(PRESS.units[u], "unit");
+    return unit(toWorld(s, [ux - 0.32, 2.8 + Math.cos(a) * 2.2, Math.sin(a) * 2.9]), 0, dir * deg(a), 0, 1);
+  };
+
+  // Type collecting into the stack: in lanes either side of the press from the roll end up and over onto the pile, back low
+  // along the outside; from the middle unit over the folder onto the pile and back up over the top.
+  const side = (z: number): Vec[] => {
+    const end = Math.sign(z) * 1.9;
+    const mid = (REEL.x + FOLDER.x) / 2;
+    return [
+      [REEL.x + 0.3, 3.2, end],
+      [mid, 5.0, z],
+      [STACK.x, 1.6, Math.sign(z) * 0.5],
+      [STACK.x, 0.8, end],
+      [mid, 0.8, z],
+      [REEL.x + 0.3, 0.8, end],
+    ];
+  };
+  const STREAMS: Vec[][] = [
+    side(2.8),
+    [
+      [must(PRESS.units[1], "middle unit"), 3.3, 0],
+      [FOLDER.x, 2.75, 0],
+      [STACK.x, 1.6, 0],
+      [(FOLDER.x + STACK.x) / 2, 4.0, 0],
+      [-1.2, 5.2, 0],
+    ],
+    side(-2.8),
+  ];
+  const stackLoops = STREAMS.map((points) => perState((s) => loop(points.map((p) => toWorld(s, p)))));
+  shapes["paper:stack"] = (m, step, s) => {
+    const u = Math.floor(m / 9);
+    const t = (m % 9) / 9 + step * 0.55;
+    return unit(must(stackLoops[u], "stack loop")(s)(frac(t)), 0, t * 360, 0, 1);
+  };
+  // The faq's answers run the stack's loops under their own slot order, so the sources chapter's last view, which
+  // collects the type into the stack, hands every cube on round the loops rather than back to where it started.
+  shapes["paper:answers"] = must(shapes["paper:stack"], "stack");
+
+  // Editions fanned through the air: three rings of type inclined round the press like an armillary, each turning
+  // against the one before it. Each ring takes its own radius, so where two rings cross their cubes pass a shell apart.
+  const FAN_R = [2.4, 2.65, 2.9];
+  shapes["paper:fan"] = (m, step, s) => {
+    const ring = Math.floor(m / 9);
+    const dir = ring % 2 ? -1 : 1;
+    const r = must(FAN_R[ring], "fan ring");
+    const a = ((m % 9) / 9) * TURN + dir * step * TURN * 0.45;
+    const [cx, cz] = centre(s);
+    const p = yaw(tilt([Math.sin(a) * r, 0, Math.cos(a) * r], 45), ring * 120);
+    return unit([cx + p[0], 2.9 * S + p[1], cz + p[2]], 0, dir * deg(a), 0, 1);
+  };
+
+  // The sources index: three belts of type running round the press at three heights, like the tabs of a card index.
+  const BELTS = [
+    { y: 1.3, a: 3.0, b: 2.9, r: 1.9 },
+    { y: 2.75, a: 2.85, b: 2.7, r: 1.8 },
+    { y: 4.75, a: 2.5, b: 2.4, r: 1.6 },
+  ];
+  const beltLoops = BELTS.map((belt) =>
+    perState((s) => {
+      const [cx, cz] = centre(s);
+      const corners: [number, number, number][] = [
+        [belt.a - belt.r, belt.b - belt.r, 0],
+        [-(belt.a - belt.r), belt.b - belt.r, Math.PI / 2],
+        [-(belt.a - belt.r), -(belt.b - belt.r), Math.PI],
+        [belt.a - belt.r, -(belt.b - belt.r), (3 * Math.PI) / 2],
+      ];
+      const points = corners.flatMap(([x, z, from]) =>
+        Array.from({ length: 5 }, (_, i): Vec => {
+          const a = from + (i / 4) * (Math.PI / 2);
+          return [cx + x + Math.cos(a) * belt.r, belt.y * S, cz + z + Math.sin(a) * belt.r];
+        }),
+      );
+      return loop(points);
+    }),
+  );
+  shapes["paper:index"] = (m, step, s) => {
+    const b = Math.floor(m / 9);
+    const dir = b % 2 ? -1 : 1;
+    const t = (m % 9) / 9 + dir * step * 0.45;
+    return unit(must(beltLoops[b], "belt")(s)(frac(t)), 0, dir * t * 360, 0, 1);
+  };
+
+  return shapes;
 }
+
+/** The hero's orbit turns at the landing orbit's timing; every other formation moves through a landing body cycle. */
+export const paperTiming = (name: string) => (name === "paper:orbit" ? LANDING_ORBIT : LANDING_BODY);
+
+// Which slot of each formation every cube takes, worked out ahead of time by lib/rigs/paper-orders.ts (run
+// scripts/paper-slot-orders.ts after changing a formation or the page's chapters; lib/rigs/paper-orders.test.ts fails
+// until the table matches).
+export const SLOT_ORDERS: Readonly<Record<string, readonly number[]>> = {
+  "paper:answers": [10, 9, 18, 7, 25, 24, 11, 4, 6, 17, 1, 19, 23, 12, 14, 5, 2, 13, 22, 8, 21, 20, 0, 26, 3, 15, 16],
+  "paper:fan": [3, 17, 2, 16, 9, 21, 20, 18, 1, 10, 15, 22, 0, 8, 11, 7, 14, 12, 19, 13, 6, 5, 25, 23, 24, 26, 4],
+  "paper:index": [2, 17, 3, 8, 15, 10, 4, 23, 20, 5, 9, 21, 6, 22, 24, 12, 11, 7, 13, 14, 25, 0, 26, 18, 1, 16, 19],
+  "paper:orbit": [19, 14, 13, 25, 22, 15, 10, 16, 5, 2, 26, 23, 4, 12, 9, 20, 8, 11, 7, 0, 24, 3, 21, 18, 6, 1, 17],
+  "paper:rings": [6, 2, 9, 5, 19, 13, 12, 8, 22, 3, 26, 23, 20, 0, 16, 24, 11, 10, 14, 15, 7, 4, 17, 21, 1, 18, 25],
+  "paper:rollers": [7, 15, 5, 14, 6, 20, 12, 2, 3, 1, 21, 11, 23, 10, 19, 24, 4, 13, 22, 0, 26, 17, 8, 18, 9, 25, 16],
+  "paper:stack": [21, 25, 10, 24, 11, 15, 26, 14, 12, 16, 1, 0, 6, 3, 13, 23, 22, 4, 5, 17, 8, 2, 9, 18, 7, 19, 20],
+  "paper:web": [0, 1, 2, 3, 4, 11, 8, 10, 6, 9, 7, 5, 13, 12, 14, 15, 16, 18, 17, 20, 19, 21, 22, 23, 24, 25, 26],
+};
 
 export function buildPaperRig(): Rig {
   // The engine scales the press; the ping and click plane rest on the bed's top in world space.
@@ -245,141 +381,11 @@ export function buildPaperRig(): Rig {
 
   k.units();
 
-  // Every formation places slot `m` in world space; the slot orders below decide which cube takes which slot.
-  const shapes: Record<string, Formation> = {};
-
-  // Hero and end: three orbit rings round the press at bed, web and masthead height, tilted apart and turning against
-  // each other. The hero centres them on the orbit, where the landing engine's swarm sits; a chapter that parks the press
-  // carries them with it.
-  const TIERS = [
-    { r: 3.1, y: 0.9, tilt: 10, phase: 0, dir: 1 },
-    { r: 2.8, y: 2.6, tilt: -12, phase: 60, dir: -1 },
-    { r: 2.4, y: 4.3, tilt: 8, phase: 120, dir: 1 },
-  ];
-  shapes["paper:orbit"] = (m, step, s) => {
-    const tier = must(TIERS[m % 3], "orbit tier");
-    const a = (Math.floor(m / 3) / 9) * TURN + tier.dir * step * TURN * 0.19;
-    const p = yaw(tilt([Math.sin(a) * tier.r, 0, Math.cos(a) * tier.r], tier.tilt), tier.phase);
-    const [cx, cz] = s.parts?.engine ? centre(s) : [0, 0];
-    return unit([cx + p[0], p[1] + tier.y, cz + p[2]], 0, deg(a), 0, 1);
-  };
-
-  // Type riding the web: a loop round the press, running low along the front at web height from the roll towards the
-  // folder, then climbing round the delivery end to pass high behind the masthead and dropping back round the roll.
-  const webLoop = perState((s) => {
-    const mid = (BED.from + BED.to) / 2;
-    return loop(
-      Array.from({ length: 32 }, (_, i): Vec => {
-        const a = (i / 32) * TURN;
-        return toWorld(s, [mid + Math.cos(a) * 3.0, PRESS.webY + (1 - Math.sin(a)) * 1.5, Math.sin(a) * 2.8]);
-      }),
-    );
-  });
-  shapes["paper:web"] = (m, step, s) => {
-    const t = m / UNIT_COUNT + step * 0.5;
-    return unit(webLoop(s)(frac(t)), 0, t * 720, 0, 1);
-  };
-
-  // Type inked by the rollers: a ring of nine wrapped round each printing unit, just outboard of its uprights, turning
-  // against its neighbours as the rollers do.
-  shapes["paper:rollers"] = (m, step, s) => {
-    const u = Math.floor(m / 9);
-    const dir = u % 2 ? -1 : 1;
-    const a = ((m % 9) / 9) * TURN + dir * step * TURN * 0.5;
-    const ux = must(PRESS.units[u], "unit");
-    return unit(toWorld(s, [ux - 0.32, 2.8 + Math.cos(a) * 2.2, Math.sin(a) * 2.9]), 0, dir * deg(a), 0, 1);
-  };
-
-  // Type collecting into the stack: in lanes either side of the press from the roll end up and over onto the pile, back low
-  // along the outside; from the middle unit over the folder onto the pile and back up over the top.
-  const side = (z: number): Vec[] => {
-    const end = Math.sign(z) * 1.9;
-    const mid = (REEL.x + FOLDER.x) / 2;
-    return [
-      [REEL.x + 0.3, 3.2, end],
-      [mid, 5.0, z],
-      [STACK.x, 1.6, Math.sign(z) * 0.5],
-      [STACK.x, 0.8, end],
-      [mid, 0.8, z],
-      [REEL.x + 0.3, 0.8, end],
-    ];
-  };
-  const STREAMS: Vec[][] = [
-    side(2.8),
-    [
-      [must(PRESS.units[1], "middle unit"), 3.3, 0],
-      [FOLDER.x, 2.75, 0],
-      [STACK.x, 1.6, 0],
-      [(FOLDER.x + STACK.x) / 2, 4.0, 0],
-      [-1.2, 5.2, 0],
-    ],
-    side(-2.8),
-  ];
-  const stackLoops = STREAMS.map((points) => perState((s) => loop(points.map((p) => toWorld(s, p)))));
-  shapes["paper:stack"] = (m, step, s) => {
-    const u = Math.floor(m / 9);
-    const t = (m % 9) / 9 + step * 0.35;
-    return unit(must(stackLoops[u], "stack loop")(s)(frac(t)), 0, t * 360, 0, 1);
-  };
-
-  // Editions fanned through the air: three rings of type inclined round the press like an armillary, each turning
-  // against the one before it.
-  shapes["paper:fan"] = (m, step, s) => {
-    const ring = Math.floor(m / 9);
-    const dir = ring % 2 ? -1 : 1;
-    const a = ((m % 9) / 9) * TURN + dir * step * TURN * 0.45;
-    const [cx, cz] = centre(s);
-    const p = yaw(tilt([Math.sin(a) * 2.9, 0, Math.cos(a) * 2.9], 45), ring * 120);
-    return unit([cx + p[0], 2.9 * S + p[1], cz + p[2]], 0, dir * deg(a), 0, 1);
-  };
-
-  // The sources index: three belts of type running round the press at three heights, like the tabs of a card index.
-  const BELTS = [
-    { y: 1.3, a: 3.0, b: 2.9, r: 1.9 },
-    { y: 2.75, a: 2.85, b: 2.7, r: 1.8 },
-    { y: 4.75, a: 2.5, b: 2.4, r: 1.6 },
-  ];
-  const beltLoops = BELTS.map((belt) =>
-    perState((s) => {
-      const [cx, cz] = centre(s);
-      const corners: [number, number, number][] = [
-        [belt.a - belt.r, belt.b - belt.r, 0],
-        [-(belt.a - belt.r), belt.b - belt.r, Math.PI / 2],
-        [-(belt.a - belt.r), -(belt.b - belt.r), Math.PI],
-        [belt.a - belt.r, -(belt.b - belt.r), (3 * Math.PI) / 2],
-      ];
-      const points = corners.flatMap(([x, z, from]) =>
-        Array.from({ length: 5 }, (_, i): Vec => {
-          const a = from + (i / 4) * (Math.PI / 2);
-          return [cx + x + Math.cos(a) * belt.r, belt.y * S, cz + z + Math.sin(a) * belt.r];
-        }),
-      );
-      return loop(points);
-    }),
-  );
-  shapes["paper:index"] = (m, step, s) => {
-    const b = Math.floor(m / 9);
-    const dir = b % 2 ? -1 : 1;
-    const t = (m % 9) / 9 + dir * step * 0.3;
-    return unit(must(beltLoops[b], "belt")(s)(frac(t)), 0, dir * t * 360, 0, 1);
-  };
-
-  // Slot orders: each body formation hands every cube the slot furthest from where the formation before it in the beat
-  // cycle leaves that cube, so every beat throws the whole swarm across the press the way a landing chapter does. The
-  // orbit is ordered against the first body formation, which follows it on the end chapter's first beat.
-  const reference: RigState = { name: "reference", cam: { rot: 0, pitch: 0, dist: 1, y: 0 }, parts: delivered(PAPER.sheets) };
-  const identity = Array.from({ length: UNIT_COUNT }, (_, n) => n);
-  const placed = (name: string, order: number[], step: number) => order.map((m) => must(shapes[name], name)(m, step, reference));
-  const orders: Record<string, number[]> = { [PAPER_BODY[0]]: identity };
-  PAPER_BODY.forEach((name, i) => {
-    const prev = PAPER_BODY[i - 1];
-    if (prev) orders[name] = farthest(placed(prev, must(orders[prev], prev), LANDING_BODY.reach), placed(name, identity, 0));
-  });
-  orders["paper:orbit"] = farthest(placed(PAPER_BODY[0], identity, 0), placed("paper:orbit", identity, LANDING_ORBIT.reach));
-  for (const [name, shape] of Object.entries(shapes)) {
-    const order = must(orders[name], `${name} slot order`);
+  // Each formation's slots, taken in the order SLOT_ORDERS gives them, and the landing timing it plays at.
+  for (const [name, shape] of Object.entries(paperShapes())) {
+    const order = must(SLOT_ORDERS[name], `${name} slot order`);
     k.formations[name] = (n, step, s) => shape(must(order[n], "slot"), step, s);
-    k.moving[name] = name === "paper:orbit" ? { ...LANDING_ORBIT } : { ...LANDING_BODY };
+    k.moving[name] = { ...paperTiming(name) };
   }
 
   // The press runs on idle: plate and blanket rollers turn against each other, the inkers and ductor with them, the roll

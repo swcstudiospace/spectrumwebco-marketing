@@ -138,16 +138,19 @@ export function buildCatalogueRig(): Rig {
 
   k.units();
 
-  // Hero: three tiers of nine counter-rotate round the vault, each tier riding a wave, on the landing orbit timing. A
-  // keyframe turns a tier a quarter radian, so no cube jumps more than a unit between keyframes.
+  // Hero: three tiers of nine counter-rotate round the vault, each tier riding a wave, on the landing orbit timing. The hero
+  // hold plays on the clock (arc rigs, lib/motion/spine.ts heroSway), so every tier runs the same 3.6 units of arc through
+  // it, the most its four keyframes carry with no cube jumping more than a unit between them. The tiers start three
+  // quarters of a turn round, which leaves every cube at the hold's end heading on towards its place in the atom, so the
+  // first window carries it on instead of back.
   const TIER_Y = [1.45, 2.55, 3.65];
   const TIER_R = [3.2, 2.95, 2.6];
   k.formations[CATALOGUE_ORBIT] = (n, step) => {
     const tier = Math.floor(n / 9);
     const dir = tier % 2 ? -1 : 1;
-    const a = TAU * ((n % 9) / 9 + tier / 27) + dir * step;
-    const y = must(TIER_Y[tier], "orbit tier height") + Math.sin(a * 3 + step * Math.PI) * 0.22;
     const r = must(TIER_R[tier], "orbit tier radius");
+    const a = TAU * ((n % 9) / 9 + tier / 27) + (dir * step * 3.6) / r + Math.PI * 1.5;
+    const y = must(TIER_Y[tier], "orbit tier height") + Math.sin(a * 3 + step * Math.PI) * 0.22;
     return unit([Math.sin(a) * r, y, Math.cos(a) * r], 34, deg(a), 17, 1);
   };
   k.moving[CATALOGUE_ORBIT] = { ...LANDING_ORBIT };
@@ -155,6 +158,14 @@ export function buildCatalogueRig(): Rig {
   // Body formations play sixteen keyframes in a hold. Each moves its cubes under a unit a keyframe and turns them at most
   // about 20 degrees, and keeps them outside the rack, so the straight line the spine draws between keyframes never cuts
   // through a module. Every figure stays centred on the reader.
+  //
+  // Windows run atom, lattice, conveyor, helix, fan and round again, and each figure's phase picks up where the one before
+  // it ends its hold, so a window change carries every cube on the way it was already moving instead of snapping it back
+  // (scripts/rig-motion-probe.ts "rewind"). The lattice, conveyor and helix deal the cubes alike: each atom ring splits into
+  // three arcs of three, every arc goes to the group just ahead of it (rings one and two a group further on than ring
+  // zero), and its ring sets the cubes' row or place in that group.
+  const group = (n: number) => (Math.floor((n % 9) / 3) + Math.min(1, Math.floor(n / 9))) % 3;
+  const place = (n: number) => Math.floor(n / 9) * 3 + (n % 3);
   const body: Record<(typeof CATALOGUE_BODY)[number], Formation> = {
     // Three tilted rings of nine orbit the study on the reader like an atom, each turning its own way while the set precesses.
     "catalogue:atom": (n, step) => {
@@ -167,27 +178,26 @@ export function buildCatalogueRig(): Rig {
     },
     // The index lattice: three panels of nine cards, a third of a turn apart, circle the vault half a turn and breathe in and out.
     "catalogue:lattice": (n, step) => {
-      const panel = Math.floor(n / 9);
-      const u = ((n % 3) - 1) * 0.56;
-      const v = (Math.floor((n % 9) / 3) - 1) * 0.56;
+      const panel = group(n);
+      const u = ((place(n) % 3) - 1) * 0.56;
+      const v = (Math.floor(place(n) / 3) - 1) * 0.56;
       const phi = TAU * (panel / 3 + step * 0.5) + Math.PI * 0.9;
       const r = 2.7 + 0.2 * Math.sin(TAU * step + panel * 2.1);
       return unit([Math.sin(phi) * r + Math.cos(phi) * u, 2.55 + v, Math.cos(phi) * r - Math.sin(phi) * u], 0, deg(phi), 0, 1);
     },
     // Three columns of nine circle the vault half a turn while each runs a conveyor: up the outside, down past the rack.
     "catalogue:conveyor": (n, step) => {
-      const column = Math.floor(n / 9);
-      const phi = TAU * (column / 3 + step * 0.5) + Math.PI * 1.25;
-      const p = TAU * ((n % 9) / 9 + step);
+      const column = group(n);
+      const phi = TAU * (column / 3 + step * 0.5) + (Math.PI * 11) / 12;
+      const p = TAU * (place(n) / 9 + step);
       const r = 2.62 + 0.4 * Math.cos(p);
       return unit([Math.sin(phi) * r, 2.45 + 1.15 * Math.sin(p), Math.cos(phi) * r], deg(p) * 0.5, deg(phi), 0, 1);
     },
     // Three strands of nine twist round the vault from the lid to over the boom, swelling and closing as they turn.
     "catalogue:helix": (n, step) => {
-      // Strands are dealt a third of a turn on from the other figures' groups, so the cubes cross the vault to reach them.
-      const strand = (Math.floor(n / 9) + 1) % 3;
-      const i = n % 9;
-      const a = TAU * (strand / 3 + step * 0.65) + i * 0.42 + Math.PI * 1.5;
+      const strand = group(n);
+      const i = place(n);
+      const a = TAU * (strand / 3 + step * 0.75) + i * 0.42 - Math.PI / 12;
       const pulse = TAU * step + i * 0.7;
       const r = 2.6 + 0.25 * Math.sin(pulse);
       return unit([Math.sin(a) * r, 1.3 + i * 0.32 + 0.2 * Math.cos(pulse + strand * 2.09), Math.cos(a) * r], deg(pulse) * 0.25, deg(a), 0, 1);
@@ -197,7 +207,7 @@ export function buildCatalogueRig(): Rig {
     "catalogue:fan": (n, step) => {
       const tier = Math.floor(n / 9);
       const i = (n % 9) - 4;
-      const a = TAU * (tier / 3 + step * 0.45) + i * 0.3 + Math.PI * 0.4;
+      const a = TAU * (tier / 3 + step * 0.6) + i * 0.3 + Math.PI;
       return unit([Math.sin(a) * 2.8, 1.6 + tier * 0.9 + Math.abs(i) * 0.06, Math.cos(a) * 2.8], 0, deg(a), i * (tier % 2 ? -8 : 8), 1);
     },
   };

@@ -52,6 +52,13 @@ const HANDOVER_MID = (1 + HANDOVER) / 2;
 // How far out a cube may swing: a little inside the choreography's field, so a cube bowing round the pad towards the
 // camera never reaches further into the chapter text than the widest preset does.
 const REACH = FIELD_RADIUS * 0.95;
+// The least centre distance two cubes keep through a hold: a cube's width and a little air. A hold's first and last
+// poses stay where the move puts them, so the seams between scenes come out untouched.
+const CLEARANCE = 0.3;
+const CLEARANCE_PASSES = 6;
+// The preset height cubes stay under while the related scene hands over into the download's fountain, until they land on
+// its crown: its view would show them rising through the top-right readout band.
+const RELATED_CEILING = 4.9;
 
 type Point = { x: number; y: number; z: number };
 
@@ -68,14 +75,18 @@ function inField(p: Point, heading: number): Point {
   return { x: p.x * c + p.z * s, y: FIELD_BASE + (p.y - FIELD_FLOOR) * FIELD_GAIN, z: -p.x * s + p.z * c };
 }
 
-// Hands the next formation's slots out so every cube flies as far as it can between two chapters: pairs of a cube's
-// rest and a free slot are taken longest first, then any two cubes trade slots while that lengthens their flights.
+// Hands the next formation's slots out. Between two chapters every cube flies as far as it can (`longest`): pairs of a
+// cube's rest and a free slot are taken longest first, then any two cubes trade slots while that lengthens their
+// flights. Otherwise the squares of the flights are kept as small as they can be, the same way round: then any two
+// cubes running straight to their slots at one pace stay at least 1/√2 of the closer of their rests' and their slots'
+// spacing apart.
 // `from` is where each cube rests, `to` where each slot rests.
-function farthest(from: Point[], to: Point[]): number[] {
+function pairUp(from: Point[], to: Point[], longest: boolean): number[] {
   const span = (n: number, m: number) => {
     const a = must(from[n], "rest");
     const b = must(to[m], "slot rest");
-    return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    return longest ? d : -d * d;
   };
   const pairs: [distance: number, cube: number, slot: number][] = [];
   from.forEach((_, n) => to.forEach((_, m) => pairs.push([span(n, m), n, m])));
@@ -105,20 +116,23 @@ function farthest(from: Point[], to: Point[]): number[] {
 
 // One hold over the gantry. `path` is the choreography's transit from this scene's preset to the next one's, played for
 // a slot; `own` is the choreography's move for the cube itself. `from` and `to` are each cube's slot at the start and the
-// end of the hold, `headings` the field's turn at either end, and `shift` slides the field across the floor.
-type Hold = { path: Move; own: Move; from: number[]; to: number[]; headings: readonly [number, number]; shift?: readonly [number, number] };
+// end of the hold, `headings` the field's turn at either end, and `shift` slides the field across the floor. `ceiling`
+// (preset height) keeps the cubes under it while they cross between their rests.
+type Hold = { path: Move; own: Move; from: number[]; to: number[]; headings: readonly [number, number]; shift?: readonly [number, number]; ceiling?: number };
 
 // Each cube follows its slot's path and, as the hold ends, hands over to its next slot's path, bowing out round the
 // build pad on the way instead of cutting through the product; the field turns to the next heading meanwhile. The cube
 // keeps its own turn and roll from `own`, so the yaw a beat leaves is the yaw the next one starts from. Units come out at
 // full size: the presets' smaller cubes read as specks against a machine this large.
-function fieldHold({ path, own, from, to, headings: [h0, h1], shift = [0, 0] }: Hold): Move {
+function fieldHold({ path, own, from, to, headings: [h0, h1], shift = [0, 0], ceiling = Number.POSITIVE_INFINITY }: Hold): Move {
   // The side each cube bows to: whichever way its chord's normal points away from the pad at mid-handover.
   const side = from.map((slot, n) => {
     const p = path(slot, HANDOVER_MID);
     const q = path(must(to[n], "next slot"), HANDOVER_MID);
     return (q.z - p.z) * (p.x + q.x) - (q.x - p.x) * (p.z + q.z) < 0 ? -1 : 1;
   });
+  // How far above the ceiling each cube rests at either end: it starts and lands there, and stays under it in between.
+  const over = from.map((slot, n) => [Math.max(0, path(slot, 0).y - ceiling), Math.max(0, path(must(to[n], "next slot"), 1).y - ceiling)] as const);
   return (n, t) => {
     const w = handover(t);
     const p = path(must(from[n], "slot"), t);
@@ -133,9 +147,108 @@ function fieldHold({ path, own, from, to, headings: [h0, h1], shift = [0, 0] }: 
       z *= REACH / reach;
     }
     const turn = h0 + (h1 - h0) * w;
-    const at = inField({ x, y: p.y + (q.y - p.y) * w, z }, turn);
+    const [start, end] = must(over[n], "rest over the ceiling");
+    const y = Math.min(p.y + (q.y - p.y) * w, ceiling + start * (1 - w) ** 4 + end * w ** 4);
+    const at = inField({ x, y, z }, turn);
     return { x: at.x + shift[0], y: at.y, z: at.z + shift[1], rotateX: p.rotateX + (q.rotateX - p.rotateX) * w, rotateY: o.rotateY + turn, rotateZ: o.rotateZ, scale: 1 };
   };
+}
+
+// Holds a hold's cubes CLEARANCE apart the way the spine plays it: it samples the hold at `frames` even steps and runs
+// each cube in a straight line between them. Walking the keyframes in order, a pair that would come closer than
+// CLEARANCE anywhere on its run from the last keyframe steps aside at this one, half each way, across the run, so two
+// cubes meeting head-on pass side by side. The last keyframe is the next scene's rest, so it stays exactly where the
+// move puts it and the run into it gives way at the keyframe before. The steps aside are kept as offsets from the move
+// and eased between keyframes.
+function apart(move: Move, frames: number): Move {
+  let offsets: Float64Array | null = null;
+  return (n, t) => {
+    const o = (offsets ??= clearanceOffsets(move, frames));
+    const u = move(n, t);
+    const step = Math.min(frames, Math.max(0, t * frames));
+    const k = Math.min(frames - 1, Math.floor(step));
+    const f = step - k;
+    const i = (k * UNIT_COUNT + n) * 3;
+    const j = i + UNIT_COUNT * 3;
+    return {
+      ...u,
+      x: u.x + o[i] + (o[j] - o[i]) * f,
+      y: u.y + o[i + 1] + (o[j + 1] - o[i + 1]) * f,
+      z: u.z + o[i + 2] + (o[j + 2] - o[i + 2]) * f,
+    };
+  };
+}
+
+// The steps aside `apart` takes: each cube's x, y, z offset from the move at every keyframe, solved the first time the
+// hold is sampled.
+function clearanceOffsets(move: Move, frames: number): Float64Array {
+  const raw = new Float64Array((frames + 1) * UNIT_COUNT * 3);
+  for (let k = 0; k <= frames; k++) {
+    for (let n = 0; n < UNIT_COUNT; n++) {
+      const u = move(n, k / frames);
+      const i = (k * UNIT_COUNT + n) * 3;
+      raw[i] = u.x;
+      raw[i + 1] = u.y;
+      raw[i + 2] = u.z;
+    }
+  }
+  const at = raw.slice();
+  for (let k = 1; k <= frames; k++) {
+    const last = (k - 1) * UNIT_COUNT * 3;
+    const here = k * UNIT_COUNT * 3;
+    let pushed = true;
+    for (let pass = 0; pass < CLEARANCE_PASSES && pushed; pass++) {
+      pushed = false;
+      for (let a = 0; a < UNIT_COUNT; a++) {
+        for (let b = a + 1; b < UNIT_COUNT; b++) {
+          const p = last + a * 3;
+          const q = last + b * 3;
+          const u = here + a * 3;
+          const v = here + b * 3;
+          // The pair's separation at the start of the run and how it changes over the run; a pair that starts further
+          // apart than the run can close never comes near.
+          const sx = at[q] - at[p];
+          const sy = at[q + 1] - at[p + 1];
+          const sz = at[q + 2] - at[p + 2];
+          const rx = at[v] - at[u] - sx;
+          const ry = at[v + 1] - at[u + 1] - sy;
+          const rz = at[v + 2] - at[u + 2] - sz;
+          const run = rx * rx + ry * ry + rz * rz;
+          const reach = CLEARANCE + Math.sqrt(run);
+          if (sx * sx + sy * sy + sz * sz >= reach * reach) continue;
+          // Where on the run they pass closest, and how close.
+          const f = run > 1e-12 ? Math.min(1, Math.max(0, -(sx * rx + sy * ry + sz * rz) / run)) : 1;
+          let mx = sx + rx * f;
+          let my = sy + ry * f;
+          let mz = sz + rz * f;
+          const miss = Math.hypot(mx, my, mz);
+          if (miss >= CLEARANCE) continue;
+          const level = Math.hypot(rx, rz);
+          if (miss > 1e-9) {
+            mx /= miss;
+            my /= miss;
+            mz /= miss;
+          } else if (level > 1e-9) {
+            [mx, my, mz] = [-rz / level, 0, rx / level];
+          } else {
+            [mx, my, mz] = [0, 1, 0];
+          }
+          // Moving one end of the run apart moves the closest pass apart by its share of the run.
+          const [one, other, share] = k < frames ? [u, v, f] : [p, q, 1 - f];
+          const push = (CLEARANCE - miss) / Math.max(share, 0.5) / 2;
+          at[one] -= mx * push;
+          at[one + 1] -= my * push;
+          at[one + 2] -= mz * push;
+          at[other] += mx * push;
+          at[other + 1] += my * push;
+          at[other + 2] += mz * push;
+          pushed = true;
+        }
+      }
+    }
+  }
+  for (let i = 0; i < at.length; i++) at[i] -= raw[i];
+  return at;
 }
 
 // One rig per study: an assembly gantry. A long build platform carries two rails; a bridge crane rides them between the
@@ -288,17 +401,19 @@ export function buildCasestudyRig(variant?: RigVariant): Rig {
   k.units();
   const c = choreographyFor(variant?.motif ?? DEFAULT_MOTIF, variant?.key ?? "");
   const register = (scene: string, move: Move) => {
-    k.formations[casestudyFormation(scene)] = move;
+    k.formations[casestudyFormation(scene)] = apart(move, c.tempo.frames);
     k.moving[casestudyFormation(scene)] = { frames: c.tempo.frames, reach: 1 };
   };
   // Scenes are numbered in page order: the hero is -1, the beats 0 up, and the fixed scenes run on after the last beat.
   const heading = (b: number) => c.direction * b * BEAT_YAW;
   const presetOf = (b: number) => beatPreset(c, b < 0 ? null : b);
   const rests = (preset: PresetName, b: number) => Array.from({ length: UNIT_COUNT }, (_, m) => inField(PRESETS[preset](m, 0), heading(b)));
-  // The slots scene b + 1 hands out to cubes resting in `slots` of scene b's preset.
+  // The slots scene b + 1 hands out to cubes resting in `slots` of scene b's preset. The hero's hold never plays: the spine
+  // runs each cube straight from the hero's rest, slid aside, to its first beat's slot, so those runs are kept short.
   const handOut = (slots: number[], from: PresetName, to: PresetName, b: number) => {
-    const here = rests(from, b);
-    return farthest(slots.map((m) => must(here[m], "rest")), rests(to, b + 1));
+    const [sx, sz] = b < 0 ? CASESTUDY.heroShift : [0, 0];
+    const here = rests(from, b).map((p) => ({ x: p.x + sx, y: p.y, z: p.z + sz }));
+    return pairUp(slots.map((m) => must(here[m], "rest")), rests(to, b + 1), b >= 0);
   };
   // Each cube's slot through the beats, from the hero's own order: `slots[b + 1]` is beat b's, one past the last beat too.
   const slots: number[][] = [Array.from({ length: UNIT_COUNT }, (_, n) => n)];
@@ -324,7 +439,8 @@ export function buildCasestudyRig(variant?: RigVariant): Rig {
     const b = beats + i;
     const to = last ? held : handOut(held, preset, next, b);
     const own = fixedMove(c, scene, turnBefore(c, beats));
-    register(scene, fieldHold({ path: transit(preset, next, c), own, from: held, to, headings: [heading(b), heading(last ? b : b + 1)] }));
+    const ceiling = scene === CASESTUDY_SCENES.related ? RELATED_CEILING : undefined;
+    register(scene, fieldHold({ path: transit(preset, next, c), own, from: held, to, headings: [heading(b), heading(last ? b : b + 1)], ceiling }));
     held = to;
   });
 

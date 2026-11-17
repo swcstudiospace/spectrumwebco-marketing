@@ -78,7 +78,7 @@ export const wireStates: StateTable = {
     },
     labels: ["board", "uplink"],
   }),
-  latest: st("Top story", [-32, -8, 23, 3.0], {
+  latest: st("Top story", [-60, -8, 23, 3.0], {
     formation: "wire:packets",
     glow: 2.0,
     phoneScale: 0.93,
@@ -94,12 +94,12 @@ export const wireStates: StateTable = {
     phoneScale: 0.82,
     phoneLift: -0.3,
     light: 10,
-    // Scanning the horizon while the stories stack up over the dishes.
+    // Scanning the horizon while the stories ride a carousel round the station.
     parts: { ...dishes((d) => aim(d, 0, 32, { feed: 0.9, beam: false })), scope: { y: 1.69 } },
     spin: { ticker: 90, uplink: 60 },
     labels: ["ticker"],
   }),
-  desks: st("The desks", [-22, -6, 23.5, 3.1], {
+  desks: st("The desks", [-60, -6, 23.5, 3.1], {
     dark: true,
     formation: "wire:desks",
     glow: 2.6,
@@ -154,13 +154,15 @@ export const wireStates: StateTable = {
 // (`latest.<desk>`) copy `latest` after this call, so they take its closer camera on purpose.
 nearerOnDesktop(wireStates, 0.93, ["hero", "faq"]);
 addListingWindows(wireStates, "archive", { engine: { x: WIRE.engineX } });
-// A window's hold carries the stacks on from where the window before it stopped (lib/rigs/wire.ts reads `lap`), steps
-// the ticker and turns the platform a third of a turn. A third keeps the three dishes on the same three seats, so the
-// packet lanes stay on the dishes whichever desk sits where.
+// Each window re-forms the stories into the next archive figure (lib/rigs/wire.ts opens it on the window's own camera,
+// so the cubes run on round the mast between windows), steps the ticker and turns the platform a third of a turn. A
+// third keeps the three dishes on the same three seats, so the packet lanes stay on the dishes whichever desk sits where.
+// Sixty windows are twenty laps of the three figures, so the wrap from the last window to the first changes figure too.
+const ARCHIVE_FIGURES = ["wire:stacks", "wire:tiers", "wire:crown"];
 for (let n = 1; n < LISTING_MAX_WINDOWS; n++) {
   const key = listingWindowScene("archive", n);
   const state = must(wireStates[key], `${key} state`);
-  wireStates[key] = { ...state, extra: { lap: n }, spin: { ...state.spin, platform: 120 } };
+  wireStates[key] = { ...state, formation: must(ARCHIVE_FIGURES[n % ARCHIVE_FIGURES.length], "archive figure"), spin: { ...state.spin, platform: 120 } };
 }
 const latest = must(wireStates.latest, "latest state");
 wireStates.empty = {

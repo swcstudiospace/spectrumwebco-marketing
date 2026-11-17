@@ -118,8 +118,8 @@ const DESK: Readonly<Record<string, readonly [share: number, rise: number]>> = {
   "3:paper:fan": [1.023, 0.225], "3:paper:index": [1.035, 0.3], "3:paper:rollers": [1.003, 0], "3:paper:stack": [1.077, 0.45], "3:paper:web": [0.999, 0],
   "4:paper:fan": [1.01, 0.225], "4:paper:index": [1.014, 0.3], "4:paper:rollers": [0.951, 0.375], "4:paper:stack": [1.004, 0.6], "4:paper:web": [0.981, 0.15],
   "5:paper:fan": [0.986, 0.45], "5:paper:index": [1.035, 0.75], "5:paper:rollers": [0.953, 0.375], "5:paper:stack": [1.016, 0.6], "5:paper:web": [0.943, 0.3],
-  "6:paper:fan": [0.943, 0.225], "6:paper:index": [0.934, 0.3], "6:paper:orbit": [0.855, 0.15], "6:paper:rollers": [0.843, 0.525], "6:paper:stack": [0.935, 0.6], "6:paper:web": [0.865, 0.15],
-  "7:paper:fan": [0.944, 0.3], "7:paper:index": [1.035, 0.45], "7:paper:rollers": [0.939, 0.375], "7:paper:stack": [1.418, 0.225], "7:paper:web": [0.947, 0.075],
+  "6:paper:fan": [0.943, 0.225], "6:paper:index": [0.934, 0.3], "6:paper:rings": [0.855, 0.15], "6:paper:rollers": [0.843, 0.525], "6:paper:stack": [0.935, 0.6], "6:paper:web": [0.865, 0.15],
+  "7:paper:answers": [1.418, 0.225], "7:paper:fan": [0.944, 0.3], "7:paper:index": [1.035, 0.45], "7:paper:rollers": [0.939, 0.375], "7:paper:web": [0.947, 0.075],
   "8:paper:fan": [0.958, 0.3], "8:paper:index": [1.024, 0.225], "8:paper:rollers": [0.979, -0.075], "8:paper:stack": [1, 0.15], "8:paper:web": [0.916, 0.375],
 };
 
@@ -132,8 +132,8 @@ const FIT: Readonly<Record<string, readonly [scale: number, lift: number]>> = {
   "3:paper:fan": [0.983, -0.56], "3:paper:index": [0.962, -0.58], "3:paper:rollers": [0.932, -0.4], "3:paper:stack": [0.962, -0.47], "3:paper:web": [0.916, -0.48],
   "4:paper:fan": [0.979, -0.41], "4:paper:index": [0.955, -0.4], "4:paper:rollers": [0.932, -0.58], "4:paper:stack": [0.943, -0.61], "4:paper:web": [0.968, -0.35],
   "5:paper:fan": [1.044, -0.4], "5:paper:index": [0.956, -0.75], "5:paper:rollers": [0.961, -0.47], "5:paper:stack": [0.939, -0.49], "5:paper:web": [0.921, -0.52],
-  "6:paper:fan": [1.076, -0.33], "6:paper:index": [1.014, -0.21], "6:paper:orbit": [1.076, -0.36], "6:paper:rollers": [1.018, -0.72], "6:paper:stack": [0.989, -0.61], "6:paper:web": [1.012, -0.36],
-  "7:paper:fan": [0.979, -0.46], "7:paper:index": [0.959, -0.46], "7:paper:rollers": [0.934, -0.56], "7:paper:stack": [0.948, -0.24], "7:paper:web": [1.012, -0.22],
+  "6:paper:fan": [1.076, -0.33], "6:paper:index": [1.014, -0.21], "6:paper:rings": [1.076, -0.36], "6:paper:rollers": [1.018, -0.72], "6:paper:stack": [0.989, -0.61], "6:paper:web": [1.012, -0.36],
+  "7:paper:answers": [0.948, -0.24], "7:paper:fan": [0.979, -0.46], "7:paper:index": [0.959, -0.46], "7:paper:rollers": [0.934, -0.56], "7:paper:web": [1.012, -0.22],
   "8:paper:fan": [1.044, -0.48], "8:paper:index": [0.96, -0.48], "8:paper:rollers": [0.934, -0.22], "8:paper:stack": [0.968, -0.02], "8:paper:web": [0.924, -0.96],
 };
 // The hero and desk heroes share one phone fit; on a desktop the hero keeps its own distance.
@@ -141,6 +141,8 @@ const HERO_FIT = { scale: 1.385, lift: -0.28 };
 
 /** Formations the cubes cycle through, section by section and beat by beat; the rig orders their slots in this cycle. */
 export const PAPER_BODY = ["paper:web", "paper:rollers", "paper:stack", "paper:fan", "paper:index"] as const;
+// The faq takes the answers, the stack's loops under their own slot order, and its views cycle on from them.
+const FAQ_BODY = PAPER_BODY.map((formation) => (formation === "paper:stack" ? "paper:answers" : formation));
 
 const heroState = (name: string, parts: Record<string, PartPose> = {}): RigState =>
   st(name, hero, {
@@ -196,8 +198,10 @@ export const paperStates: StateTable = {
     light: 6,
     labels: ["sources"],
   }),
+  // The sources chapter's last view collects the type into the stack; the answers carry it on round the same loops
+  // rather than wind it back.
   faq: st("Answered", must(cams[7], "faq camera"), {
-    formation: "paper:stack",
+    formation: "paper:answers",
     parts: { ...delivered(PAPER.sheets), ...press(ALL_ON, rollAt(PAPER.sections), -6) },
     spin: speed(300),
     glow: 1.4,
@@ -207,7 +211,7 @@ export const paperStates: StateTable = {
   // A fresh roll on the stand, the stack cleared for the next edition and the masthead raised over the press, tabs and all.
   end: st("Next edition", must(cams[6], "end camera"), {
     dark: true,
-    formation: "paper:orbit",
+    formation: "paper:rings",
     parts: {
       ...delivered(0),
       ...press(ALL_OFF, 1),
@@ -249,7 +253,7 @@ for (const key of Object.keys(paperStates)) {
   const engine = { x: PAPER.engineX * Math.cos(turn), z: -PAPER.engineX * Math.sin(turn) };
   paperStates[key] = { ...chapter, parts: { ...chapter.parts, engine } };
   const roll = chapter.parts?.roll?.scale ?? 1;
-  addBeatViews(paperStates, key, { body: PAPER_BODY, sway: { engine } });
+  addBeatViews(paperStates, key, { body: key === "faq" ? FAQ_BODY : PAPER_BODY, sway: { engine } });
   for (let b = 0; b <= BEAT_VIEWS; b++) {
     const scene = beatViewScene(key, b);
     const state = must(paperStates[scene], `${scene} state`);

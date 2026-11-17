@@ -1,7 +1,6 @@
 import { animate } from "animejs";
 import { BoxGeometry, Group, Mesh, TorusGeometry, type Material, type Object3D } from "three";
-import { BODY_MOVE, createKit, deg, LANDING_BODY, ORBIT_MOVE, unit, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
-import { UNIT_COUNT } from "@/lib/engine/parts";
+import { BODY_MOVE, createKit, deg, LANDING_BODY, ORBIT_MOVE, unit, yaw, type Kit, type Rig, type Vec } from "@/lib/rigs/kit";
 import { must } from "@/lib/must";
 import { BOOK, FOLDED, type Popup } from "@/lib/rigs/states/book";
 
@@ -26,9 +25,25 @@ const LIFT = 0.07;
 const SPREAD = BOOK.stand + POP_BASE;
 const REST = SPREAD + 0.14;
 const CREST = SPREAD + 2.75;
-// Formations that count their cubes from the far end, so in the beat cycles (BOOK_BODIES) each cube leaves the bottom
-// of one formation for the top of the next, or the reverse, rather than keeping its height.
-const LAST = UNIT_COUNT - 1;
+// How each formation is dealt to the cubes and set round the spine: cube `i` takes slot `slots[i]`, and the whole
+// formation turns `turn` degrees about the spine. A transit carries every cube along its own arc (lib/motion/arc.ts
+// arcPoints, keyed by the cube) from where its last hold left it, so the tables were searched over the page's scene
+// sequence (scripts/rig-motion-probe.ts book): in flight cubes keep at least a cube clear of each other, and on any beat
+// no more than one cube in six heads back against the way its hold was carrying it. Rise and settle sit on the pages,
+// so they never turn.
+const BOOK_ORDER: Record<string, { turn: number; slots: readonly number[] }> = {
+  "book:orbit": { turn: 195, slots: [2, 11, 22, 23, 24, 25, 26, 0, 1, 20, 3, 4, 5, 6, 7, 8, 9, 10, 21, 12, 13, 14, 15, 16, 17, 18, 19] },
+  "book:fan": { turn: 135, slots: [4, 18, 1, 7, 22, 11, 10, 16, 20, 8, 3, 0, 13, 17, 2, 15, 6, 21, 5, 14, 9, 12, 26, 25, 19, 24, 23] },
+  "book:spiral": { turn: 0, slots: [16, 14, 22, 18, 5, 6, 3, 7, 15, 4, 23, 26, 21, 12, 13, 9, 25, 2, 1, 11, 20, 10, 0, 24, 19, 17, 8] },
+  "book:arch": { turn: 0, slots: [22, 17, 18, 5, 15, 12, 16, 13, 21, 19, 20, 3, 0, 24, 25, 14, 23, 8, 2, 9, 26, 4, 6, 7, 1, 10, 11] },
+  "book:wheel": { turn: 300, slots: [0, 19, 18, 7, 8, 14, 21, 9, 15, 2, 16, 3, 13, 10, 11, 12, 20, 23, 25, 22, 26, 1, 6, 17, 4, 24, 5] },
+  "book:letters": { turn: 60, slots: [25, 23, 15, 19, 2, 18, 9, 20, 12, 14, 13, 5, 1, 6, 7, 17, 4, 16, 26, 10, 0, 24, 22, 3, 8, 11, 21] },
+  "book:rise": { turn: 0, slots: [18, 15, 17, 22, 4, 3, 8, 21, 10, 5, 20, 13, 0, 12, 14, 26, 11, 25, 7, 2, 19, 23, 16, 24, 9, 6, 1] },
+  "book:tower": { turn: 0, slots: [16, 20, 14, 9, 18, 26, 5, 23, 6, 22, 1, 19, 10, 2, 25, 7, 8, 21, 0, 4, 24, 17, 3, 15, 12, 13, 11] },
+  "book:skyline": { turn: 0, slots: [23, 5, 22, 26, 2, 15, 1, 14, 0, 13, 16, 12, 25, 11, 24, 10, 4, 9, 3, 8, 21, 7, 20, 6, 19, 17, 18] },
+  "book:settle": { turn: 0, slots: [0, 5, 19, 7, 8, 9, 10, 11, 12, 13, 14, 24, 15, 17, 18, 6, 20, 21, 22, 23, 16, 25, 4, 26, 1, 2, 3] },
+  "book:bound": { turn: 0, slots: [6, 15, 1, 25, 22, 16, 3, 14, 4, 23, 0, 8, 21, 5, 20, 11, 17, 7, 12, 2, 18, 19, 13, 9, 24, 10, 26] },
+};
 
 // A point `r` out from the spine's vertical axis at bearing `a` (radians from +z toward +x), at height `y`. The cube
 // diagrams are laid out round that axis so they fill the stage from any side the camera walks to.
@@ -211,24 +226,29 @@ export function buildBookRig(): Rig {
   };
   k.moving["book:orbit"] = { ...ORBIT_MOVE };
 
-  // Letters lift off both pages, swirl up past the pop-up on their own side and fan out into a crown above the book.
-  // Every cube is somewhere on that path, and a hold carries each one half of the way, so the stream never wraps back
-  // to the pages mid-hold.
+  // Letters lift off both pages, swirl up past the pop-up on their own side and fan out into a crown above the book,
+  // the whole stream winding round the spine as it climbs. Every cube is somewhere on that path, and a hold carries each
+  // one half of the way, so the stream never wraps back to the pages mid-hold.
   k.formations["book:rise"] = (n, step) => {
     const side = n % 2 ? 1 : -1;
     const j = Math.floor(n / 2);
     const col = j % 3;
     const row = Math.floor(j / 3) % 5;
     const from: Vec = [side * (1.2 + col * 0.5), REST, -1.1 + row * 0.55];
-    const via: Vec = [side * 2.0, CREST + 0.4, from[2] * 0.5];
+    // Each column climbs its own lane, so the stream stays three lanes wide past the pop-up.
+    const via: Vec = [side * (2.0 + col * 0.5), CREST + 0.4, from[2] * 0.5];
     const to = radial((side > 0 ? 0 : Math.PI) + Math.PI * (0.12 + 0.76 * (j / 13)), 3.05, CREST + 1.3);
-    const t = ((n * 13) % 27) / 54 + step;
+    // Each side's cubes start evenly spaced along the stream, neighbours on the stream five letters apart on the page (two
+    // columns over and a row or two down), and the two sides sit half a slot out of phase.
+    const t = ((j * 3) % 14) / 28 + (side > 0 ? 1 / 56 : 0) + step;
     const e = ease(t);
     const u = 1 - e;
     const r = Math.sin(Math.PI * t) * 0.35;
     const a = n * 2.4 + t * TAU * 1.2;
     const at = (i: 0 | 1 | 2) => u * u * from[i] + 2 * u * e * via[i] + e * e * to[i];
-    return unit([at(0) + side * Math.abs(Math.sin(a)) * r, at(1), at(2) + Math.cos(a) * r], t * 220, deg(a), t * 90);
+    const wind = e * Math.PI * 1.3;
+    const p: Vec = [at(0) + side * Math.abs(Math.sin(a)) * r, at(1), at(2) + Math.cos(a) * r];
+    return unit(yaw(p, deg(wind)), t * 220, deg(a + wind), t * 90);
   };
   k.moving["book:rise"] = { ...BODY_MOVE };
 
@@ -242,8 +262,7 @@ export function buildBookRig(): Rig {
 
   // Card towers built of cubes off the book's four corners, two cubes a floor and three floors high, their floors
   // springing up and down in turn as pop-ups do when the page moves; three cubes ride the crest above the pop-up.
-  k.formations["book:tower"] = (i, step) => {
-    const n = LAST - i;
+  k.formations["book:tower"] = (n, step) => {
     if (n >= 24) {
       const a = ((n - 24) / 3) * TAU - step * TAU * 1.5;
       return unit(radial(a, 0.7, CREST + 1.5), 0, deg(a), 45);
@@ -287,14 +306,15 @@ export function buildBookRig(): Rig {
   };
   k.moving["book:settle"] = { ...BODY_MOVE };
 
-  // Three arches of cubes vaulting the spread like a pop-up dome, turning slowly; each cube pulses along and out from
-  // its arch.
-  k.formations["book:arch"] = (i, step) => {
-    const n = LAST - i;
+  // Three arches of cubes vaulting the spread like a pop-up dome, wheeling round the spine; each cube pulses along and
+  // out from its arch.
+  k.formations["book:arch"] = (n, step) => {
     const bow = n % 3;
     const j = Math.floor(n / 3);
-    const yawA = (bow / 3) * Math.PI + step * TAU * 0.25;
-    const b = Math.PI * (0.12 + 0.76 * (j / 8)) + 0.05 * Math.sin(step * TAU * 2 + j * 0.6);
+    const yawA = (bow / 3) * Math.PI + step * TAU * 0.55;
+    // The bows meet over the spine, so each one's cubes sit a third of a slot along from the next bow's: no two share the
+    // apex.
+    const b = Math.PI * (0.12 + 0.76 * ((j + (bow - 1) / 3) / 8)) + 0.1 * Math.sin(step * TAU * 2 + j * 0.6);
     const r = 3.1 + 0.15 * Math.sin(step * TAU + j * 0.5 + bow);
     return unit(radial(yawA, Math.cos(b) * r, SPREAD + 0.1 + Math.sin(b) * r * 1.25), 0, deg(yawA), deg(b) - 90);
   };
@@ -302,8 +322,7 @@ export function buildBookRig(): Rig {
 
   // A wheel of cubes lying over the spread like the pop-up wheel tipped on its side: eighteen on a wide rim and nine on
   // a small one over the crest, both turning while their tilt walks round the book.
-  k.formations["book:wheel"] = (i, step) => {
-    const n = LAST - i;
+  k.formations["book:wheel"] = (n, step) => {
     const outer = n < 18;
     const j = outer ? n : n - 18;
     const a = (j / (outer ? 18 : 9)) * TAU + step * TAU * (outer ? 1 : -1.5);
@@ -313,27 +332,30 @@ export function buildBookRig(): Rig {
   };
   k.moving["book:wheel"] = { ...LANDING_BODY };
 
-  // A page of letters hinged above the pop-up along the spine, turning over from right to left through the hold, its
-  // far rows trailing like a curling sheet.
+  // A page of letters hinged above the pop-up along the spine, turning over from right to left through the hold while
+  // its lines scroll along the hinge and the hinge swings round the book, its far rows trailing like a curling sheet.
   k.formations["book:letters"] = (n, step) => {
     const col = n % 3;
     const row = Math.floor(n / 3);
     const turn = Math.PI * (0.08 + step * 1.68) - row * 0.045 * Math.sin(step * TAU);
     const d = 0.8 + col * 0.6;
-    const hinge = step * TAU * 0.3;
-    const along = -2.2 + row * 0.55;
+    const hinge = step * TAU * 1.2;
+    const along = (row - 4) * 0.51 + (step - 0.25) * 2.4;
     const out = Math.cos(turn) * d;
     return unit([out * Math.cos(hinge) + along * Math.sin(hinge), CREST - 0.2 + Math.sin(turn) * d, along * Math.cos(hinge) - out * Math.sin(hinge)], 0, deg(hinge), deg(turn));
   };
   k.moving["book:letters"] = { ...BODY_MOVE };
 
-  // The intro's fan: three fans of leaves standing round the spine, each opening its rays out over the pages.
+  // The intro's fan: three fans of leaves standing round the spine, turning about it while their rays open out over the
+  // pages and sweep across from one side to the other.
   k.formations["book:fan"] = (n, step) => {
     const fan = n % 3;
     const ray = Math.floor(n / 3) % 3;
     const j = Math.floor(n / 9);
-    const yawF = (fan / 3) * Math.PI + step * TAU * 0.15;
-    const phi = Math.PI * (0.5 + (ray - 1) * (0.16 + step * 0.5));
+    const yawF = (fan / 3) * Math.PI + step * TAU * 1.2;
+    // Each fan leans its middle ray a little off the spine, so the three middle rays never share a centre.
+    const sweep = (step - 0.25) * 2.4;
+    const phi = Math.PI * (0.5 + (ray - 1) * (0.16 + step * 0.3)) + (fan - 1) * 0.18 + sweep;
     const r = 2.3 + j * 0.55;
     return unit(radial(yawF, Math.cos(phi) * r, SPREAD + 0.85 + Math.sin(phi) * r), 0, deg(yawF), deg(phi) - 90);
   };
@@ -344,10 +366,20 @@ export function buildBookRig(): Rig {
     const col = n % 9;
     const layer = Math.floor(n / 9);
     const a = step * TAU;
-    const y = CREST + 0.6 + layer * 0.45 + 0.12 * Math.sin(step * TAU * 3 + col * 0.7);
+    const y = CREST + 0.6 + layer * 0.5 + 0.12 * Math.sin(step * TAU * 3 + col * 0.7);
     return unit(radial(a, (col - 4) * 0.75, y), 0, deg(a), 0);
   };
   k.moving["book:bound"] = { ...LANDING_BODY };
+
+  for (const [name, { turn, slots }] of Object.entries(BOOK_ORDER)) {
+    const place = must(k.formations[name], `${name} formation`);
+    k.formations[name] = (i, step, s) => {
+      const u = place(must(slots[i], `${name} slot`), step, s);
+      if (!turn) return u;
+      const [x, , z] = yaw([u.x, u.y, u.z], turn);
+      return { ...u, x, z, rotateY: (u.rotateY ?? 0) + turn };
+    };
+  }
 
   // Only the top leaf of each stack breathes: the right stack's top lifts its fore edge, the left stack's top lifts the
   // other way, so neither ever dips into the page block. Which leaf tops a stack follows the turned pages.

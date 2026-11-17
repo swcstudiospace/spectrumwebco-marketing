@@ -28,6 +28,31 @@ const CREEP = 0.2;
 // hold ends somewhere new; twenty-four samples keep every unit within a world unit of its last keyframe.
 const SWEEP = { frames: 24, reach: 0.96 } as const;
 
+// Laps per unit of hold step for the formations that circulate: a hold carries every cube about as far as the landing
+// engine's bodies carry theirs. The latest post plays half a step in eight keyframes (BODY_MOVE), so its type runs
+// slower, no further between keyframes than the gap between two characters.
+const TYPE_LAPS = 1.5;
+const RIFFLE_LAPS = 1.2;
+const INDEX_LAPS = 0.7;
+const MAIL_LAPS = 1.15;
+// How much faster a belt's return run goes than the rest of it.
+const RETURN = 2.5;
+
+// A point `s` turns round a flat belt: a straight run `run` long, a half turn of radius `r`, the run back and the other
+// half turn. Returns [along, across]: the first run goes from +run/2 to -run/2 at across 0, the return run comes back at
+// across 2r, `fast` times as quick as the rest of the belt (a carriage return), so most cubes ride the first run.
+function belt(s: number, run: number, r: number, fast: number): [number, number] {
+  const turn = Math.PI * r;
+  let d = frac(s) * (run + 2 * turn + run / fast);
+  if (d < run) return [run / 2 - d, 0];
+  d -= run;
+  if (d < turn) return [-run / 2 - Math.sin(d / r) * r, r - Math.cos(d / r) * r];
+  d -= turn;
+  if (d < run / fast) return [-run / 2 + d * fast, 2 * r];
+  d -= run / fast;
+  return [run / 2 + Math.sin(d / r) * r, r + Math.cos(d / r) * r];
+}
+
 // One draw call per material for a list of repeated pieces (key caps, stems, ridges), with the edge lines merged too.
 function merged(k: Kit, list: BufferGeometry[], material: Material) {
   const geo = mergeGeometries(list);
@@ -305,45 +330,49 @@ function formations(k: Kit) {
   };
   k.moving["library:orbit"] = { ...ORBIT_MOVE };
 
-  // Latest: three lines of type standing off the page. The paper feeds them up and the carriage carries them left
-  // through the hold; each character bobs as it is struck. The lines follow wherever the state puts the sheet.
+  // Latest: three lines of type standing off the page. Each line is a ribbon of type running round a flat belt: the run
+  // nearest the camera creeps left as the carriage carries a typed line, the far run flies back right like a carriage
+  // return, so the type ripples along every line through the hold while the paper feeds the lines up and the carriage
+  // creeps left. The lines follow wherever the state puts the sheet.
   k.formations["library:feature"] = (u, step, s: RigState) => {
     const n = slot(u, "feature");
     const [tx, ty, tz] = sheetTop(s.parts);
     const line = Math.floor(n / 9);
-    const col = n % 9;
+    const [along, across] = belt((n % 9) / 9 + line / 27 + step * TYPE_LAPS + LIBRARY.turn.feature / 360, 3.0, 0.3, RETURN);
     const down = 0.32 + line * 0.5 - step * 0.6;
-    const out = 0.45 + line * 0.12 + Math.sin(step * TAU * 2 + col * 0.8 + rad(LIBRARY.turn.feature)) * 0.1;
+    const out = 0.9 + line * 0.12 - across;
     return unit(
-      [tx + (col - 4) * 0.31 - step * 0.62, ty - down * Math.cos(lean) + out * Math.sin(lean), tz + down * Math.sin(lean) + out * Math.cos(lean)],
+      [tx + along - step * 0.62, ty - down * Math.cos(lean) + out * Math.sin(lean), tz + down * Math.sin(lean) + out * Math.cos(lean)],
       -LIBRARY.lean,
-      col * 10 + step * 90,
+      along * 40,
       0,
       1,
     );
   };
   k.moving["library:feature"] = { ...BODY_MOVE };
 
-  // Archive: the finished manuscript, nine pages of three cubes piled behind the machine, riffling as a wave runs up the
-  // pile.
+  // Archive: the finished manuscript riffled like a flip book, nine pages of three cubes standing round the binding behind
+  // the machine, the whole book turning over and over through the hold.
   k.formations["library:manuscript"] = (u, step) => {
     const n = slot(u, "manuscript");
     const page = Math.floor(n / 3);
-    const wave = Math.sin(step * TAU + page * 0.7);
-    const heading = rad(LIBRARY.turn.manuscript + page * 11 + wave * 24);
-    const along = ((n % 3) - 1) * 0.3;
-    const [px, py, pz] = LIBRARY.pile;
-    return unit([px + Math.sin(heading) * along + wave * 0.1, py + page * 0.46 + wave * 0.05 * page, pz + Math.cos(heading) * along], 0, deg(heading), 0, 1);
+    const r = 0.7 + (n % 3) * 0.45;
+    const a = (page / 9 + step * RIFFLE_LAPS + LIBRARY.turn.manuscript / 360) * TAU;
+    const h = rad(LIBRARY.binding);
+    const [px, py, pz] = LIBRARY.book;
+    const flat = Math.cos(a) * r;
+    return unit([px + Math.cos(h) * flat, py + Math.sin(a) * r, pz - Math.sin(h) * flat], deg(a), LIBRARY.binding, 0, 1);
   };
   k.moving["library:manuscript"] = { ...SWEEP };
 
-  // Topics: the index fanned like a hand of cards from the lit bank, three arcs of cards that fold half shut and open
-  // again through the hold while the whole fan rocks.
+  // Topics: the index fanned like a hand of cards from the lit bank, three arcs of cards. Each arc is a belt: the cards
+  // deal slowly along the front of the fan toward the camera's right, tuck round its end and fly back behind it.
   const arcs = [
     { r: 1.4, count: 7, from: 0 },
     { r: 2.1, count: 9, from: 7 },
     { r: 2.8, count: 11, from: 16 },
   ];
+  const FAN = rad(78);
   k.formations["library:index"] = (u, step, s: RigState) => {
     const n = slot(u, "index");
     const ring = n < 7 ? 0 : n < 16 ? 1 : 2;
@@ -351,25 +380,32 @@ function formations(k: Kit) {
     const lamp = s.parts?.lamp ?? lampPose(2);
     const py = (lamp.y ?? 0) + 0.25;
     const pz = (lamp.z ?? 0) + 0.2 - ring * 0.28;
-    const open = 1 - 0.32 * Math.sin(step * Math.PI) ** 2;
-    const a = rad((((n - arc.from) / (arc.count - 1)) * 2 - 1) * 78 * open + Math.sin(step * TAU) * 10 + (ring - 1) * 4);
-    return unit([Math.sin(a) * arc.r, py + Math.cos(a) * arc.r, pz], 0, LIBRARY.turn.index + ring * 30, -deg(a), 1);
+    const [along, across] = belt((n - arc.from) / arc.count - step * INDEX_LAPS + LIBRARY.turn.index / 360, 2 * FAN * arc.r, 0.15, RETURN);
+    const a = along / arc.r;
+    return unit([Math.sin(a) * arc.r, py + Math.cos(a) * arc.r, pz - across], 0, ring * 30 + deg(a) * 0.5, -deg(a), 1);
   };
   k.moving["library:index"] = { ...SWEEP };
 
-  // Follow: three lanes of mail leave the top of the page on high arcs out to the camera's right and come back low, each
-  // a closed loop the cubes ride round through the hold.
+  // Follow: three lanes of mail leave the top of the page, side by side square to their heading, on high arcs out to the
+  // camera's right and come back low, each a closed loop the cubes ride round through the hold. The lanes splay apart, so
+  // no lane crosses another.
   k.formations["library:mail"] = (u, step, s: RigState) => {
     const n = slot(u, "mail");
     const lane = n % 3;
     const [tx, ty, tz] = sheetTop(s.parts);
+    const middle = rad(LIBRARY.mail);
+    const side = (lane - 1) * 0.7;
     const head = rad(LIBRARY.mail + (lane - 1) * 24);
-    const reach = 3.2 - lane * 0.2;
-    const a = (Math.floor(n / 3) / 9 + lane / 27 + step) * TAU + rad(LIBRARY.turn.mail);
+    const reach = 3.5 - lane * 0.2;
+    const a = (Math.floor(n / 3) / 9 + lane / 27 + step * MAIL_LAPS) * TAU + rad(LIBRARY.turn.mail);
     const along = (1 - Math.cos(a)) / 2;
     const lift = Math.sin(a) * (Math.sin(a) > 0 ? 1 : 0.5);
     return unit(
-      [tx + Math.sin(head) * reach * along, ty + 0.3 - 1.1 * along + lift, tz + 0.25 + Math.cos(head) * reach * along],
+      [
+        tx + Math.cos(middle) * side + Math.sin(head) * reach * along,
+        ty + 0.3 - 1.1 * along + lift,
+        tz + 0.25 - Math.sin(middle) * side + Math.cos(head) * reach * along,
+      ],
       0,
       deg(head) + 90 * along,
       0,

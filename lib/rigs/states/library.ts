@@ -34,22 +34,25 @@ export const LIBRARY = {
   shown: 0.7,
   sheet: { w: 2.3, h: 2.8 },
   spools: { x: 1.4, y: 1.6, z: -0.3 },
-  // The finished manuscript piles up behind the machine on the archive camera's open side.
-  pile: [-1.55, 1.12, -2.15] as Point,
-  // Heading (degrees round y from +z) the follow scene's mail flies out along: the follow camera's screen right.
-  mail: 50,
+  // The finished manuscript turns round its binding behind the machine on the archive camera's open side: the binding's
+  // centre, and its heading (degrees round y from +z), square to the pages' turn.
+  book: [-1.9, 2.65, -2.5] as Point,
+  binding: 210,
+  // Heading (degrees round y from +z) the follow scene's mail flies out along: to the follow camera's screen right and
+  // away behind the machine, clear of the index fanned over the keys before it.
+  mail: 95,
   order: {
     orbit: [19, 1],
-    feature: [8, 5],
-    manuscript: [8, 8],
-    index: [8, 6],
-    mail: [10, 3],
+    feature: [1, 19],
+    manuscript: [23, 21],
+    index: [26, 7],
+    mail: [26, 11],
     spiral: [19, 5],
     keys: [23, 16],
     reel: [23, 15],
     sheets: [10, 7],
   } satisfies Record<Shape, readonly [number, number]>,
-  turn: { orbit: 190, feature: 10, manuscript: 260, index: 60, mail: 120, spiral: 130, keys: 30, reel: 280, sheets: 200 } satisfies Record<Shape, number>,
+  turn: { orbit: 190, feature: 60, manuscript: 0, index: 300, mail: 270, spiral: 130, keys: 30, reel: 280, sheets: 200 } satisfies Record<Shape, number>,
 };
 
 const LEAN = (LIBRARY.lean * Math.PI) / 180;
@@ -105,7 +108,7 @@ export const libraryStates: StateTable = {
     glow: 1.9,
     light: 12,
     spin: { spoolL: 300, spoolR: 300 },
-    parts: machine({ carriage: -0.45, paper: 0.5, bank: 3, lever: -16 }),
+    parts: machine({ carriage: 0.45, paper: 0.5, bank: 2, lever: -16 }),
     labels: ["latest"],
   }),
   archive: st("Archive", [150, -22, 19.6, 2.25], {
@@ -113,7 +116,7 @@ export const libraryStates: StateTable = {
     glow: 1.5,
     light: 10,
     spin: { spoolL: 360, spoolR: 360 },
-    parts: machine({ carriage: 0.1, paper: 0.75, bank: 0, lever: 0 }),
+    parts: machine({ carriage: 0.1, paper: 0.75, bank: 3, lever: 0 }),
     labels: ["stacks"],
   }),
   topics: st("Index", [12, -28, 19.2, 1.95], {
@@ -121,7 +124,7 @@ export const libraryStates: StateTable = {
     glow: 1.3,
     light: 9,
     spin: { spoolL: 180, spoolR: 180 },
-    parts: machine({ carriage: 0.45, paper: 0.95, bank: 2, lever: 12 }),
+    parts: machine({ carriage: -0.45, paper: 0.95, bank: 0, lever: 12 }),
     labels: ["catalog"],
   }),
   follow: st("Library", [-40, -8, 20.2, 2.75], {
