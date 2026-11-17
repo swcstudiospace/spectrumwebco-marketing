@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LockIcon } from "@/components/Lock";
-import { formatDate } from "@/lib/blog";
 import { guidesCopy } from "@/lib/content";
+import { formatDate } from "@/lib/dates";
 import type { Guide } from "@/lib/guides";
 import { ContentCard } from "@/components/ContentCard";
 import "@/app/content-card.css";

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { blog } from "@/lib/content";
-import { formatDate, type Post } from "@/lib/blog";
+import type { Post } from "@/lib/blog";
+import { formatDate } from "@/lib/dates";
 import { ContentCard } from "@/components/ContentCard";
 import "@/app/content-card.css";
 
