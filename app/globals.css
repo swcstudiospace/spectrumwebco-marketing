@@ -130,12 +130,12 @@ textarea {
 }
 
 /* reveal.ts splits headings into words, each inside an overflow:clip wrapper the words rise out of. Headings run at
-   line-height 1, so a bare wrapper is exactly 1em tall and shaves the descenders of g, p and y. The padding gives the
-   clip box room below the baseline, and the equal negative margin keeps every line where it was. */
+   line-height 1, so a bare wrapper is exactly 1em tall and shaves descenders (g, p, y) and tall ascenders. The padding
+   gives the clip box room above and below the glyphs, and the equal negative margin keeps every line where it was. */
 [data-split] span:has(> [data-word]) {
   display: inline-block;
-  padding-bottom: 0.18em;
-  margin-bottom: -0.18em;
+  padding-block: 0.18em;
+  margin-block: -0.18em;
 }
 
 @keyframes hero-in {
