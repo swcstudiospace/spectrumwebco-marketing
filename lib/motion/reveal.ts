@@ -143,25 +143,36 @@ type Settling = {
 
 // Linked progress within this of its scroll target counts as arrived: a ten-thousandth of the reveal's pass.
 const CONVERGED = 1e-4;
+// anime's smoothing takes one step per frame, tuned for 60 frames a second.
+const FRAME_MS = 1000 / 60;
+// The most steps one late frame catches up on: a second at 60 fps, enough to close all but 0.3% of the distance.
+const MAX_CATCH_UP = 60;
+// The settler lets go this long after the scroll that started it, whether or not every reveal has arrived.
+const GIVE_UP_MS = 4000;
 
 /**
  * Smoothed scroll sync advances a reveal one step per frame, and only while anime's scroll container is awake: a
  * scroll event wakes it for 500 ms, and each frame that moves a synced animation renews that window. A device drawing
  * fewer than two frames a second lets the window lapse between frames, and a reveal freezes part-way in (blurred,
  * below full opacity) until the next scroll. After the scroll (or bind) that set new targets, the settler checks every
- * in-view reveal once a frame and, only while the container sleeps, takes the step anime would have taken. A reveal is in
- * view while its scroll progress lies strictly between 0 and 1, read from the scroll position rather than from anime's
- * own in-view flag, which only a step updates (a reveal the container slept through before its first step would never
- * count). It holds the engine awake (idle.ts `wake`) until every in-view reveal has reached its target, then stops. On a
- * device that keeps the window open it never steps anything, so reveal timing is unchanged there.
+ * in-view reveal once a frame and, only while the container sleeps, takes the steps anime would have taken at 60 fps
+ * over the time since the last frame (at most MAX_CATCH_UP), so a slow device arrives in a few frames instead of
+ * creeping for a minute. A reveal is in view while its scroll progress lies strictly between 0 and 1, read from the
+ * scroll position rather than from anime's own in-view flag, which only a step updates (a reveal the container slept
+ * through before its first step would never count). It holds the engine awake (idle.ts `wake`) until every in-view
+ * reveal has reached its target, or GIVE_UP_MS after the scroll that started it, then stops. On a device that keeps the
+ * window open it never steps anything, so reveal timing is unchanged there.
  */
 export function createSettler(
   observers: readonly Settling[],
   frame: (step: () => void) => number,
   cancel: (id: number) => void,
   hold: () => () => void,
+  now: () => number = () => performance.now(),
 ) {
   let id = 0;
+  let started = 0;
+  let last = 0;
   let release: (() => void) | null = null;
   const done = () => {
     release?.();
@@ -169,19 +180,33 @@ export function createSettler(
   };
   const step = () => {
     id = 0;
+    const t = now();
+    const steps = Math.min(MAX_CATCH_UP, Math.max(1, Math.round((t - last) / FRAME_MS)));
+    last = t;
     let open = false;
+    // Whether each container slept through this frame, read before any step: a step wakes the container again.
+    const asleep = new Map<Settling["container"], boolean>();
     for (const o of observers) {
-      const target = o.progress;
-      if (target <= 0 || target >= 1 || Math.abs(o.linked.progress - target) < CONVERGED) continue;
-      open = true;
-      if (o.container.scrollTicker.paused) o.handleScroll();
+      let sleeping = asleep.get(o.container);
+      if (sleeping === undefined) asleep.set(o.container, (sleeping = o.container.scrollTicker.paused));
+      if (!sleeping) {
+        if (o.progress > 0 && o.progress < 1 && Math.abs(o.linked.progress - o.progress) >= CONVERGED) open = true;
+        continue;
+      }
+      for (let n = 0; n < steps; n++) {
+        const target = o.progress;
+        if (target <= 0 || target >= 1 || Math.abs(o.linked.progress - target) < CONVERGED) break;
+        open = true;
+        o.handleScroll();
+      }
     }
-    if (!open) return done();
+    if (!open || t - started >= GIVE_UP_MS) return done();
     release ??= hold();
     id = frame(step);
   };
   return {
     kick() {
+      started = last = now();
       if (!id) id = frame(step);
     },
     stop() {

@@ -170,16 +170,19 @@ function slowPage(frameGap: number, settle: boolean) {
       holds++;
       return () => releases++;
     },
+    () => now,
   );
   if (settle) settler.kick();
+  let arrivedAt = -1;
   for (let i = 0; i < 400; i++) {
     now += frameGap;
     // The engine tick: the lapsed wake window pauses the ticker first, then a running ticker steps the reveal.
     if (now > container.wakeUntil) container.scrollTicker.paused = true;
     if (!container.scrollTicker.paused) step();
     for (const fn of frames.splice(0)) fn();
+    if (arrivedAt < 0 && Math.abs(reveal.linked.progress - reveal.progress) < 1e-4) arrivedAt = i + 1;
   }
-  return { progress: reveal.linked.progress, settlerSteps, holds, releases, pending: frames.length };
+  return { progress: reveal.linked.progress, arrivedAt, settlerSteps, holds, releases, pending: frames.length };
 }
 
 describe("createSettler", () => {
@@ -187,14 +190,36 @@ describe("createSettler", () => {
     expect(slowPage(750, false).progress).toBeLessThan(0.1);
   });
 
-  it("brings the reveal to its scroll target on a device drawing under two frames a second", () => {
+  it("brings the reveal to its scroll target within a few frames on a device drawing under two frames a second", () => {
     const run = slowPage(750, true);
     expect(run.progress).toBeCloseTo(0.5, 3);
     expect(run.settlerSteps).toBeGreaterThan(0);
+    // Each late frame catches up on the steps a 60 fps frame rate would have taken, so it arrives in a few frames.
+    expect(run.arrivedAt).toBeGreaterThan(0);
+    expect(run.arrivedAt).toBeLessThanOrEqual(3);
     // It held the engine awake once, let go on arrival and scheduled no further frames.
     expect(run.holds).toBe(1);
     expect(run.releases).toBe(1);
     expect(run.pending).toBe(0);
+  });
+
+  it("always terminates: a reveal that never reaches its target is let go after the give-up window", () => {
+    let now = 0;
+    let calls = 0;
+    const stuck = { progress: 0.5, linked: { progress: 0 }, container: { scrollTicker: { paused: true } }, handleScroll: () => calls++ };
+    const frames: (() => void)[] = [];
+    let releases = 0;
+    createSettler([stuck], (fn) => frames.push(fn), () => {}, () => () => releases++, () => now).kick();
+    let ran = 0;
+    while (frames.length && ran < 10_000) {
+      now += 16;
+      ran++;
+      for (const fn of frames.splice(0)) fn();
+    }
+    expect(frames).toHaveLength(0);
+    expect(now).toBeLessThanOrEqual(4016);
+    expect(releases).toBe(1);
+    expect(calls).toBeGreaterThan(0);
   });
 
   it("never steps a reveal itself while anime keeps the window open", () => {
