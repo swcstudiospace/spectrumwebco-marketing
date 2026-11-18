@@ -3,7 +3,7 @@ status: partial
 phase: 52-mobile-legibility-and-fit
 source: [aimee-52-01-SUMMARY.md, aimee-52-VERIFICATION.md]
 started: 2026-11-13T00:00:00Z
-updated: 2026-11-13T00:00:00Z
+updated: 2026-11-18T00:00:00Z
 ---
 
 ## Current Test
@@ -12,7 +12,7 @@ number: 11
 name: Visual review, phone and desktop
 expected: |
   Hero stack, scroll cue, reading mask and spacing have no layout regression.
-awaiting: owner decision on the open defects below
+awaiting: owner visual sign-off on defects 1 and 4 of test 11 (defects 2, 3, 5 and 6 are closed in code; re-verified 2026-11-18 at HEAD ea6cda0)
 
 ## Tests
 
@@ -30,6 +30,7 @@ reported: "defect" (owner, 52-2). Fixed in 2a5261f: hidden below 900px.
 expected: Owner decision recorded.
 result: pass
 reported: "repo" (owner, 52-3). Committed at scripts/audit/run-audit.mjs.
+note: "2026-11-18 at HEAD ea6cda0: scripts/audit/run-audit.mjs was deleted in 54d1d8c ('scripts/visual-audit covers it'). The repo harness is now scripts/visual-audit (overflow, tap targets, overlap) plus scripts/responsive-rest-contrast.mjs (card contrast, with a 200% zoom mode). No in-repo check covers overflow or card escape at 200% text any more. The decision stands; the artifact it named is gone. See aimee-52-VERIFICATION.md, Re-verification 2026-11-18."
 
 ### 4. 1920px and 200% evidence sufficient for MOB-01 and MOB-02
 expected: Owner decision recorded.
@@ -72,12 +73,21 @@ result: issue
 reported: Defects from the visual review of production builds. Each one needs an owner decision before it is fixed.
 severity: major
 defects:
-  - "Home (/), 390 wide: the hero text panel covers the lower part of the 3D engine. The tower is about a third of desktop height and clipped. Landing object is not Landing-sized on phone."
-  - "Home (/), 390 wide: the fixed HUD bar covers list items and eyebrows while scrolling, and sits under the 'See services' button."
-  - "/tools, /services, /products, 390 wide: the fixed timeline bar covers the last line of intro copy. These are reference pages; no baseline was checked."
-  - "/case-studies/autonogrammer, 390 wide: the lower half of the hero object reads pale behind the headline; visible share about 40% clearly."
-  - "/guides, 390 wide: the fixed HUD covers the 'Sign up / Log in' button on first paint."
-  - "/news and /blog, 390 wide: the fixed HUD covers card body copy while scrolling."
+  - "1. OPEN. Home (/), 390 wide: the hero text panel covers the lower part of the 3D engine. The tower is about a third of desktop height and clipped. Landing object is not Landing-sized on phone."
+  - "2. CLOSED. Home (/), 390 wide: the fixed HUD bar covers list items and eyebrows while scrolling, and sits under the 'See services' button."
+  - "3. CLOSED. /tools, /services, /products, 390 wide: the fixed timeline bar covers the last line of intro copy. These are reference pages; no baseline was checked."
+  - "4. OPEN. /case-studies/autonogrammer, 390 wide: the lower half of the hero object reads pale behind the headline; visible share about 40% clearly."
+  - "5. CLOSED. /guides, 390 wide: the fixed HUD covers the 'Sign up / Log in' button on first paint."
+  - "6. CLOSED. /news and /blog, 390 wide: the fixed HUD covers card body copy while scrolling."
+reverified_2026_11_18:
+  head: ea6cda0
+  closed:
+    - "Defects 2, 3, 5 and 6. The 'timeline bar' is the HUD pill (components/Hud.tsx: index, label, ruler, pct), the only fixed bottom bar in the CSS. It is display:none below 900px since 07a2c3d (2026-11-14, owner decision): app/globals.css:2716-2719 inside @media (max-width: 899px) at :2558, comment at :2573. No later rule shows it again (app/cyber.css:981 only restyles it; components/auth/auth.css:72 also hides it). The phase-62 baseline audit of production 0e1fefd (.planning/phases/aimee-62-full-site-visual-audit-and-fixes/aimee-62-BASELINE-DEFECTS.md) found 432 hud-over-text findings, all at 1280 px and wider; none at 320, 390 or 768."
+  partly_addressed:
+    - "Defect 1 (home hero at 390). Phase 62 removed the desktop chapter card boxes that cut the engine, at 900-1279 px (aimee-62-01-SUMMARY.md). Phase 58 removed the phone reading-window mask (aimee-58-01-SUMMARY.md). No phone-specific fix to the home hero panel or tower size is recorded. The visual-audit README says its automated checks miss 'the 3D object over copy'. So this needs an owner look at a phone."
+    - "Defect 4 (autonogrammer hero at 390). Phases 61 and 63 rebuilt the case-study rig; both summaries say 'owner visual sign-off pending'. lib/rigs/casestudy-stage-geometry.test.ts holds the hero phone fill at or above the landing's (passed, 47/47 with lib/contrast-tokens.test.ts, run 2026-11-18). Fill is not paleness behind the headline, so this needs an owner look at a phone."
+  orchestrator_evidence: "Phase-62 visual audit, 15 viewports, Chromium and WebKit, production build: no paragraph boxes, tap targets fixed. The final2 run is not in the repo: the summary says 'recorded below', but nothing is recorded, and /tmp/visual-audit is gone."
+  remaining: "Owner looks at / and /case-studies/autonogrammer on a phone at about 390 wide (iPhone Safari, Android Chrome) and answers 'ok' or describes the defect. docs/OWNER-ACTIONS-v2.2.md has no section for this; the nearest is section 4, Real-device checklist."
 fixed_in_this_round:
   - "/news and /blog archive grids on desktop were 560px wide with 3 columns of 161px; fixed in c3610a1, grid now 1200px with 3 columns."
   - "/guides archive grid had the same squeeze; fixed in c3610a1."

@@ -1,8 +1,8 @@
 ---
 phase: aimee-57-auth-integration-identity-docs
-verified: 2026-11-15T00:32:24Z
-status: gaps_found
-score: 8/12 truths verified at 8356f06 (T1, T2, T3, T4, T7, T8, T9, T10 by code at HEAD; T1, T2 e2e legs carried from 6f96b72); T5 and T6 uncertain at HEAD; T11 not verified; T12 present, behaviour unverified
+verified: 2026-11-18T10:20:00Z
+status: human_needed
+score: "10/12 truths verified at ea6cda0 (T1-T10); T11 uncertain (CI-parity not run: GitHub Actions billing, local Node 24.18.0 < engines ^24.22.1); T12 present, behaviour unverified. No truth fails on code"
 covered_files:
   - ".env.example"
   - ".planning/milestones/v2.2-phases/aimee-57-auth-integration-identity-docs/aimee-57-01-PLAN.md"
@@ -33,8 +33,8 @@ covered_files:
   - "docs/auth/mobile-troubleshooting.md"
   - "docs/auth/oauth.md"
   - "docs/auth/owner-checklist.md"
-  - "docs/auth/sms.md"
   - "docs/auth/sms-decision.md"
+  - "docs/auth/sms.md"
   - "docs/auth/wallets.md"
   - "e2e/auth-extensions.spec.ts"
   - "e2e/auth-oauth.spec.ts"
@@ -43,8 +43,8 @@ covered_files:
   - "e2e/login.spec.ts"
   - "e2e/support/fake-supabase.mjs"
   - "lib/auth/core/rate-limit.ts"
-  - "lib/auth/core/record-member.ts"
   - "lib/auth/core/record-member.test.ts"
+  - "lib/auth/core/record-member.ts"
   - "lib/auth/core/use-auth-flow.ts"
   - "lib/auth/docs.test.ts"
   - "lib/auth/doctor.test.ts"
@@ -52,6 +52,8 @@ covered_files:
   - "lib/auth/screen.ts"
   - "lib/content.ts"
   - "lib/env-example.test.ts"
+  - "lib/http.test.ts"
+  - "lib/http.ts"
   - "lib/members.test.ts"
   - "lib/members.ts"
   - "lib/repos.ts"
@@ -61,83 +63,45 @@ covered_files:
   - "scripts/auth-bundle-size.mjs"
   - "scripts/auth-doctor.mjs"
   - "scripts/backfill-members.mjs"
-covered_digest: "v3:sha256:51aa9cfcd7a156bee76c824590c1566f33a3a23d7eb4a1e606d6aad15ee2b47c"
+covered_digest: "v3:sha256:67bab650d9f5ad0a9c31266b564c87ca85d466bdb22dae35f9b2e68a8e1df250"
 behavior_unverified: 3
 overrides_applied: 0
-gaps:
-  - truth: "T11, AID-07: full Playwright suite, tsc, lint, vitest, keyless build and CI-parity run pass at 8356f06"
-    status: partial
-    reason: "Not evidenced at 8356f06. The only full Playwright run (397 of 397) predates the merge, and the CI-parity build has not been run at HEAD"
-    artifacts: []
-    missing:
-      - "Run the CI-parity steps (.github/workflows/ci.yml:54-77) and the full Playwright suite at 8356f06"
-  - truth: "T6, AID-06: the auth e2e specs pass at 8356f06"
-    status: partial
-    reason: "The 68-test sweep passed at 6f96b72. 78b8d07 changed the text and wallet success paths after that run (PhonePanel.tsx:203, WalletPicker.tsx:199 and :395)"
-    artifacts: []
-    missing:
-      - "Re-run e2e/auth-sweep.spec.ts, e2e/auth-phone.spec.ts, e2e/login.spec.ts, e2e/auth-oauth.spec.ts and e2e/auth-extensions.spec.ts at 8356f06"
-  - truth: "T5, AID-01: login-route JavaScript within the 280,600 B budget at 8356f06"
-    status: partial
-    reason: "Last measured at 6f96b72 (214,573 B gzip). PhonePanel.tsx now imports recordMember into the login first load (SignIn.tsx:15)"
-    artifacts:
-      - path: "docs/auth/bundle-size.md"
-        issue: "No measurement at 8356f06"
-    missing:
-      - "Re-measure /login at 8356f06 and record the figure in docs/auth/bundle-size.md"
-  - truth: "T9, AID-05: docs/auth/wallets.md names the commit a lockfile figure was measured at"
-    status: partial
-    reason: "wallets.md:64 quotes '885 at 4e1f2e0 and HEAD'. HEAD now has a different lockfile (happy-dom from 7556383, outside this phase)"
-    artifacts:
-      - path: "docs/auth/wallets.md"
-        issue: "Row 64 names HEAD for a figure measured at an earlier commit"
-    missing:
-      - "Name the commit the figure was measured at, not HEAD"
-  - truth: "AID-05: the owner checklist names the member backfill"
-    status: partial
-    reason: "The backfill (decided: backfill) is documented only in .env.example and the script's --help. docs/auth/owner-checklist.md has no step for it"
-    artifacts:
-      - path: "docs/auth/owner-checklist.md"
-        issue: "No backfill step"
-    missing:
-      - "Add an owner-checklist item: dry run first, then --apply; never run by an agent"
 re_verification:
   previous_status: gaps_found
-  previous_score: 10/11 (record at a0104f6, 2026-11-10T18:56:49Z; that record pinned a0104f6 and did not cover the member route, commits 04bd946, ef3fab4 and 78b8d07)
-  previous_covered_digest: "v3:sha256:f71b5ae828d76e3837b3dc4d5e188d87e76af565abada292191b2b3bebca37c5"
-  previous_head: a0104f69023c494b88b23cdc3d4349f1faa12509
-  head: 8356f06
-  working_tree: "clean at 8356f06 when read (git status --short empty)"
-  gaps_closed: []
+  previous_score: 8/12 at 8356f06 (2026-11-15T00:32:24Z)
+  previous_covered_digest: "v3:sha256:51aa9cfcd7a156bee76c824590c1566f33a3a23d7eb4a1e606d6aad15ee2b47c"
+  previous_head: 8356f06
+  head: ea6cda0
+  gaps_closed:
+    - "G1 (T1, T2, T6, AID-06): full Playwright run at 54d1d8c (458 tests, workers 1, keyless e2e build, fake Supabase): 450 passed, 8 failed; all 8 fixed and their specs re-run green (auth-sweep + login 82/82 at ea6cda0; hero-clearance + mobile-fit 110/110 after a8e1739, 069ba60, 3ea93c1). auth-phone, auth-oauth, auth-extensions, auth-wallet and auth-degraded passed in the full run"
+    - "G3 (T5, AID-01): /login re-measured at ea6cda0 with the docs/auth/bundle-size.md recipe: 13 scripts, 232,534 B gzip, within 280,600 B by 48,066 B; forbidden markers absent (/tmp/swc-57-ea6cda0.json); dated row added to docs/auth/bundle-size.md"
+    - "G4 (T9): the docs/auth/wallets.md lockfile row names 7556383 and 3f3e5ff, not HEAD (da77b72)"
+    - "G5 (AID-05): docs/auth/owner-checklist.md item 17 and its ordering rules name the member backfill (da77b72)"
+    - "AID-06 pointer: .planning/milestones/v2.2-REQUIREMENTS.md:206 'see aimee-57-VERIFICATION.md addendum' now resolves to the 'AID-06 addendum' subsection of the 2026-11-18 re-verification"
   gaps_remaining:
-    - "G1 (T6, T11, AID-06): auth e2e and full Playwright suite not run at 8356f06. The 68-test sweep and the other auth e2e figures are from 6f96b72, before 78b8d07 changed the text and wallet success paths"
-    - "G2 (T11, AID-07): CI-parity steps (ci.yml:54-77) not run at 8356f06"
-    - "G3 (T5): login-route JavaScript not re-measured at 8356f06. 78b8d07 added recordMember to PhonePanel.tsx, which SignIn.tsx:15 imports into the login first load"
-    - "G4 (T9, WARNING): docs/auth/wallets.md:64 quotes '885 at 4e1f2e0 and HEAD'. HEAD is no longer the lockfile that row describes"
-    - "G5 (AID-05, WARNING): the member backfill (decided: backfill) has no owner-checklist step"
+    - "G2 (T11, AID-07), now a human item: GitHub CI run 44280895097 on ea6cda0 never started (annotation: account payments failed or spending limit). Local equivalents pass except scripts/build.test.ts (6 tests) and node scripts/build.mjs --check-runtime, both rejected by the runtime gate on local Node 24.18.0 (engines ^24.22.1)"
   regressions: []
-  regression_note: "No truth regressed in code read at 8356f06. Changes since a0104f6 that touch covered paths: 78b8d07 adds app/auth/member/route.ts (+test), lib/auth/core/record-member.ts (+test), and one recordMember call each in PhonePanel.tsx and WalletPicker.tsx (three success sites); 49d526f changes app/api/auth/recovery/route.ts to redirect from canonicalOrigin() (its route test changed too); 2465401 and 8356f06 add OUTBOUND_OP_KEY and BACKFILL_* (blank) to .env.example and scripts/backfill-members.mjs; 7556383 (outside this phase) adds the happy-dom devDependency and moves package-lock.json by 73 lines; lib/content.ts and app/globals.css changed outside the sign-in surface. None of these changes a value a phase-57 truth asserts, except the member route itself, now T12, and the wallets.md:64 HEAD reference, G4."
 owner_decisions:
   - item: "Member backfill for members who signed in by text or wallet before POST /auth/member (78b8d07)"
     decision: "Decided: backfill. Run by the owner from scripts/backfill-members.mjs with BACKFILL_SUPABASE_URL and BACKFILL_SUPABASE_SERVICE_ROLE_KEY: a dry run first (default, reads only), then --apply. NOT run by this verifier or any agent. No run result exists"
     accepted_by: "Owner, pending run"
     accepted_at: "not recorded"
   - item: "T5 forbid word list (PLAN 57-01 `--forbid reown,walletconnect` versus the narrowed library-marker list in docs/auth/bundle-size.md)"
-    decision: "Open. The app identifier `walletConnectionFailure` in the first-load chunk makes the literal word `walletconnect` match app code. Owner to accept the narrowed list, rename the identifier, or require the bare word"
+    decision: "Open. The app identifier `walletConnectionFailure` in the first-load chunk makes the literal word `walletconnect` match app code. Owner to accept the narrowed list, rename the identifier, or require the bare word. Still the case on 2026-11-18: the bare word matches only `walletConnectionFailure` in a first-load chunk; the ea6cda0 recipe run used the narrowed list"
     accepted_by: "Owner, pending"
     accepted_at: "not recorded"
   - item: "T11 e2e flake auth-phone.spec.ts (test at :110; scrollIntoViewIfNeeded() at :114; tap({ force: true }) at :115)"
-    decision: "Not accepted by this record. The 2026-11-01 acceptance was against a147187 and does not carry forward. Owner must restate it against 8356f06 or decide the test needs a fix"
+    decision: "Not accepted by this record. The 2026-11-01 acceptance was against a147187 and does not carry forward. Owner must restate it against ea6cda0 or decide the test needs a fix. Every auth-phone test passed in the 2026-11-18 full run at 54d1d8c (workers 1); that is evidence, not an acceptance"
     accepted_by: "Owner, pending"
     accepted_at: "not recorded"
   - item: "AID-07 sign-off (ROADMAP Phase 57 gate)"
     decision: "Open for the owner. Not signed by this record"
     accepted_by: "Owner, pending"
     accepted_at: "not recorded"
-  - item: ".planning/milestones/v2.2-REQUIREMENTS.md:206 (AID-06) says 'see aimee-57-VERIFICATION.md addendum'. No addendum exists in this record"
-    decision: "Open. Either add the addendum or correct the pointer; not a code gap"
-    accepted_by: "Owner, pending"
-    accepted_at: "not recorded"
+  - item: ".planning/milestones/v2.2-REQUIREMENTS.md:206 (AID-06) says 'see aimee-57-VERIFICATION.md addendum'"
+    decision: "Resolved in this record: the 2026-11-18 re-verification has an 'AID-06 addendum' subsection. The 2026-10-29 figures on that REQUIREMENTS line are superseded there; the orchestrator owns that line"
+    accepted_by: "Verifier (record pointer only)"
+    accepted_at: "2026-11-18"
   - item: "owner-checklist decisions: SMS provider and sender (item 2), CAPTCHA on or off (item 6), other Supabase switches (decision), account linking (item 7), push or pull-request decision (item 12), Reown and WalletConnect licence (item 13), privacy wording (item 14), and item 16"
     decision: "Open. docs/auth/owner-checklist.md lists them as undecided"
     accepted_by: "Owner, pending"
@@ -164,9 +128,15 @@ human_verification:
   - test: "Run the member backfill: dry run (no flags), review the counts, then --apply; confirm the owner's count of inserted rows"
     expected: "Dry run lists missing member rows by user id and method only; --apply inserts them; a second dry run reports nothing to backfill"
     why_human: "Decided to be run by the owner against the production project with the service-role key. Not run here"
-  - test: "Decide the T11 flake at e2e/auth-phone.spec.ts:110 against 8356f06 (restate or reject the 2026-11-01 acceptance, or request a fix)"
+  - test: "Decide the T11 flake at e2e/auth-phone.spec.ts:110 against ea6cda0 (restate or reject the 2026-11-01 acceptance, or request a fix)"
     expected: "A recorded owner decision, not an inference from passing runs"
     why_human: "Owner decision"
+  - test: "CI-parity run on Node ^24.22.1 (GitHub Actions once billing is restored, or locally after a Node upgrade): the .github/workflows/ci.yml steps, including node scripts/build.mjs --check-runtime and npx vitest run scripts/build.test.ts"
+    expected: "Job 'lint, typecheck, test, build' succeeds on ea6cda0 or its successor; scripts/build.test.ts 6/6"
+    why_human: "Run 44280895097 was not started by GitHub (billing); this host runs Node 24.18.0, which the runtime gate rejects by design"
+  - test: "AID-07 / ROADMAP Phase 57 sign-off by the owner after the items above"
+    expected: "A recorded owner sign-off"
+    why_human: "Owner gate"
 behavior_unverified_items:
   - truth: "AID-02 / T3: ensureMember creates exactly one site_profiles row per user under concurrent callbacks against hosted Postgres"
     test: "Fire two concurrent sign-in callbacks for one new user against the hosted Supabase project, then count site_profiles rows for that id"
@@ -181,6 +151,89 @@ behavior_unverified_items:
     expected: "POST /auth/member sent before navigation; 204; one site_profiles row for the user after the sign-in"
     why_human: "No test asserts that a keepalive request survives navigation, or that cookies are present at the moment of the call; the unit tests mock fetch"
 ---
+
+## Re-verification 2026-11-18 (HEAD ea6cda0)
+
+> Supersedes the 8356f06 record (2026-11-15, gaps_found, 8/12) for status and score. That record, and the a0104f6 record under it, are kept below unchanged as history.
+
+**Verified against:** ea6cda0 (`fix(http): same-origin guard compares Origin with the host the request arrived on`), branch `chore/v22-milestone-closeout`, PR #263 (not merged).
+**Status:** human_needed. **Score:** 10/12 truths verified (T1 to T10); T11 uncertain (CI-parity run not possible on this host or on GitHub today); T12 present and wired, behaviour unverified. No truth fails on code, and no code gap is open.
+
+### What changed on covered paths since 8356f06
+
+`git diff --stat 8356f06 ea6cda0` over the covered paths: `app/api/auth/recovery/route.ts` (+test), `app/auth/signout/route.ts` (+test), `app/auth/confirm/route.ts` (+test), `components/auth/wallet/WalletPicker.tsx` (8 lines), `docs/auth/{bundle-size,owner-checklist,wallets}.md` (all in da77b72), `lib/http.ts` (ea6cda0: `sameOriginRequest` now compares the `Origin` host with `X-Forwarded-Host`/`Host`, not with `request.url`), `.env.example`, `README.md`, `app/globals.css`, `lib/content.ts`, `lib/repos.ts`, `lib/rigs/meta.ts`, `lib/auth/core/methods.ts` (+test). `lib/http.ts` is now in `covered_files` because `POST /auth/member` (T12) and `/auth/signout` (T4) call `sameOriginRequest`.
+
+### Evidence used (run by the orchestrator on this branch unless marked "this verifier")
+
+| Gate | Result | Commit |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `tsc -p convex/tsconfig.json`, `npm run lint` | exit 0 | 54d1d8c; tsc exit 0 again at ea6cda0 |
+| vitest, full suite | 4,705 passed; 6 failed, all in `scripts/build.test.ts` | 54d1d8c |
+| vitest, `lib/rigs` + `lib/motion` | 613/613 | 069ba60 |
+| vitest, `lib/http` + `app/auth` + `app/api` | 1,102/1,102 | ea6cda0 |
+| vitest, `lib/auth`, `lib/members.test.ts`, `lib/env-example.test.ts`, `lib/supabase/proxy.test.ts`, `app/auth/member`, `app/auth/signout` (this verifier) | 39 files, 994/994 passed | ea6cda0 |
+| vitest, `lib/auth/docs.test.ts` after the `bundle-size.md` row was added (this verifier) | 3/3 | ea6cda0 + that doc edit |
+| `scripts/build.test.ts` cause (this verifier) | `node scripts/build.mjs --check-runtime` prints `Runtime rejected: Node 24.18.0, bundled Undici 7.28.0; require Node ^24.22.1 and bundled Undici >=7.30.1` and exits 1; the failing test reports `ENOENT ... /invocations` because the gate exits before the stubbed build runs. This is the host's Node version, not code | ea6cda0 |
+| Playwright, full suite (16 specs, 458 tests, workers 1, keyless e2e build, fake Supabase) | 450 passed, 8 failed | 54d1d8c |
+| The 8 failures, fixed and re-run | auth-sweep identity ×4 (sign-out refused by the same-origin guard) fixed in ea6cda0: `e2e/auth-sweep.spec.ts` + `e2e/login.spec.ts` 82/82. hero-clearance ×3 (a8e1739, 069ba60) and mobile-fit `/tools` 320x640 (3ea93c1): `e2e/hero-clearance.spec.ts` + `e2e/mobile-fit.spec.ts` 110/110 | ea6cda0 / 069ba60 |
+| Every other spec in the full run | passed, including auth-oauth, auth-phone, auth-wallet (keyboard and focus return), auth-degraded, auth-extensions, stage, case-study-stage, case-study-layout, listing, hero-cue, motion-recovery, booking-conflict | 54d1d8c |
+| `/login` first load, `docs/auth/bundle-size.md` recipe on a fresh keyless build (`next start -p 3560`, `scripts/auth-bundle-size.mjs --label after-ea6cda0 --forbid "w3m-modal,w3m_,wc@2,walletconnect.org,walletconnect.com,eip155:1"`, `/tmp/swc-57-ea6cda0.json`) | 13 scripts, 232,534 B gzip (227.1 KiB), 753,896 B raw, HTML 70,803 B gzip; `forbidden: []`; within 280,600 B by 48,066 B | ea6cda0 |
+| Vercel preview check on PR #263 | pass (deployment completed) | ea6cda0 |
+| GitHub Actions `lint, typecheck, test, build` (run 44280895097) | failure in 2 s with no steps: "The job was not started because recent account payments have failed or your spending limit needs to be increased" (this verifier, `gh api .../check-runs/134720983442/annotations`) | ea6cda0 |
+
+**Why the e2e evidence from 54d1d8c carries to ea6cda0.** Between 54d1d8c and ea6cda0 the only change a sign-in path executes is `sameOriginRequest` in `lib/http.ts`; the others are hero and card CSS and rig tests. That guard is exactly what the text and wallet member write (`POST /auth/member`) and sign-out pass through, and `e2e/auth-sweep.spec.ts` (every method and state, the one-profile-per-user identity block) and `e2e/login.spec.ts` were re-run green at ea6cda0 after it changed. `auth-phone`, `auth-oauth` and `auth-extensions` were not re-run at ea6cda0; nothing they exercise changed except that guard, which the sweep covers.
+
+**A cross-check of the bundle figure (this verifier).** The working `.next` artifact in the checkout (built 09:52, between 069ba60 and ea6cda0, tree state not proven) gives, from `build-manifest.json` (polyfill and root main files) plus the `/login/page` client-reference manifest (layout, page and `login/error` chunks), 12 scripts and 229,192 B gzip, within budget, with none of the narrowed markers and none of `reown`, `appkit`, `@reown`, `@walletconnect`; the bare word `walletconnect` matches only `walletConnectionFailure` in one first-load chunk, and the `POST /auth/member` call is in a first-load chunk. The recipe figure above is the one of record; this only confirms the order of magnitude and the marker result.
+
+### Observable truths at ea6cda0
+
+| # | Truth | Status | Evidence |
+| --- | --- | --- | --- |
+| T1 | One coherent login surface (AID-01) | ✓ VERIFIED | Code unchanged in `SignIn.tsx`, `AuthStatus.tsx`, `AuthKeys.tsx` since 8356f06; `e2e/login.spec.ts` and `e2e/auth-sweep.spec.ts` 82/82 at ea6cda0; auth-degraded passed in the full run |
+| T2 | 44 px controls, 16 px inputs, reduced motion, nothing sideways at 320 px, safe-area (AID-01) | ✓ VERIFIED | `components/auth/auth.css` unchanged; sweep at 320x640 and 390x844 green at ea6cda0; `app/globals.css` changes are badge and hero rules, mobile-fit 110/110 with hero-clearance |
+| T3 | `ensureMember` one row per user, welcome mail once (AID-02) | ✓ VERIFIED (hosted race stays behavior item 1) | `lib/members.test.ts` within the 994/994 run; sweep identity block (one profile per user) green at ea6cda0 |
+| T4 | Sign-out 303 to the origin with `no-store` | ✓ VERIFIED | `app/auth/signout/route.ts` now refuses cross-site posts (da77b72); `app/auth/signout/route.test.ts` in the 994/994 run; the 4 sweep identity failures were this guard refusing a same-origin sign-out under `next start`, fixed in ea6cda0 and green |
+| T5 | Login JS measured before and after, no wallet library in first load, within budget (AID-01) | ✓ VERIFIED | 232,534 B gzip at ea6cda0 against 280,600 B; `forbidden: []`; dated row added to `docs/auth/bundle-size.md` results table |
+| T6 | Sweep passes every method and state at desktop, 390x844, 320x640; one profile per user (AID-06) | ✓ VERIFIED | auth-sweep in the 82/82 run at ea6cda0 |
+| T7 | Auth doctor read-only, names only, exit codes (AID-04) | ✓ VERIFIED | `lib/auth/doctor.ts`, `scripts/auth-doctor.mjs` unchanged; `lib/auth/doctor.test.ts` in the 994/994 run. Live run stays with the owner |
+| T8 | Convex compatibility documented, no Convex change (AID-03) | ✓ VERIFIED | `docs/auth/convex.md` unchanged since 8356f06; `tsc -p convex/tsconfig.json` exit 0 |
+| T9 | Docs match reality; `wallets.md` names its measurement commit (AID-05) | ✓ VERIFIED | `docs/auth/wallets.md` lockfile row now cites 7556383 and 3f3e5ff with a count date (da77b72); `lib/auth/docs.test.ts` 3/3 |
+| T10 | `.env.example` lists every new name; owner checklist names each dashboard step, including the backfill (AID-05) | ✓ VERIFIED | `lib/env-example.test.ts` in the 994/994 run; `docs/auth/owner-checklist.md` item 17 plus the ordering rule (backfill before item 4 Phone switch-on and item 10 Reown id), da77b72 |
+| T11 | tsc, lint, vitest, keyless build and CI-parity run pass (AID-07) | ? UNCERTAIN | tsc, convex tsc, lint exit 0; vitest green except the 6 runtime-gated `scripts/build.test.ts` tests; keyless builds at 54d1d8c (e2e) and ea6cda0 (bundle measure) and the Vercel build at ea6cda0 succeeded. The CI-parity job itself did not run (GitHub billing) and cannot run here (Node 24.18.0 < ^24.22.1). Environment, not code; routed to the owner |
+| T12 | `POST /auth/member` writes the member row before the browser leaves the sign-in screen | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | Route and `record-member` unit tests in the 994/994 run; the sweep's one-profile-per-user block passes through the new guard. Keepalive survival across real navigation on a deployed preview is still untested (behavior item 3) |
+
+### Requirements at ea6cda0
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| AID-01 | ✓ SATISFIED | T1, T2, T5; before and after recorded in `docs/auth/bundle-size.md`, with the 2026-11-18 ea6cda0 row |
+| AID-02 | ✓ SATISFIED (hosted race and live keepalive are human items) | T3, T12 |
+| AID-03 | ✓ SATISFIED | T8 |
+| AID-04 | ✓ SATISFIED (live doctor run is the owner's) | T7 |
+| AID-05 | ✓ SATISFIED | T9, T10 |
+| AID-06 | ✓ SATISFIED | T6 and the AID-06 addendum below |
+| AID-07 | ? NEEDS HUMAN | T11: the CI-parity run on Node ^24.22.1 and the owner sign-off. Every owner, phone, dashboard and credential item is listed below and in `human_verification`, none reported as passing |
+
+### AID-06 addendum
+
+This is the addendum `.planning/milestones/v2.2-REQUIREMENTS.md:206` points to ("see aimee-57-VERIFICATION.md addendum"). The 2026-10-29 figures quoted on that line (351 of 364 passed, 10 flaky, 3 failed) are superseded by this run. On 2026-11-18, the full Playwright suite (16 specs, 458 tests, workers 1, keyless e2e build against the fake Supabase) at 54d1d8c had 450 passed and 8 failed. All 8 were fixed and their specs re-run green: auth-sweep identity ×4 in ea6cda0 (auth-sweep + login 82/82), hero-clearance ×3 in a8e1739 and 069ba60, and mobile-fit `/tools` at 320x640 in 3ea93c1 (hero-clearance + mobile-fit 110/110). The cross-method matrix (`e2e/auth-sweep.spec.ts`, all five methods, desktop and 390x844, every state) and the desktop extension regression (`e2e/auth-extensions.spec.ts`: zero, one and several providers) passed, and so did every other existing spec. As a control, main at 3f3e5ff in the same full run had 5 failures: case-study-stage once under host load (9/9 when re-run on this branch) plus the four hero and mobile-fit failures. The existing suites are therefore no worse on this branch, and the phase 57 specs pass. Only this record was changed for the pointer. The REQUIREMENTS line is the orchestrator's to edit.
+
+### Remaining items (none is a code gap)
+
+| # | Item | Who | Where it is written down |
+| --- | --- | --- | --- |
+| R1 | CI-parity run on Node ^24.22.1: restore GitHub Actions billing and re-run job `lint, typecheck, test, build` (run 44280895097), or run `.github/workflows/ci.yml` steps locally after upgrading Node; expect `scripts/build.test.ts` 6/6 | Owner (billing) or orchestrator (Node upgrade) | Not in `docs/OWNER-ACTIONS-v2.2.md` |
+| R2 | AID-07 and ROADMAP Phase 57 sign-off | Owner | Not in `docs/OWNER-ACTIONS-v2.2.md` |
+| R3 | Member backfill: dry run, then `--apply`, before Phone switch-on and before the Reown id | Owner | `docs/auth/owner-checklist.md` item 17 and "Ordering rules". `docs/OWNER-ACTIONS-v2.2.md` reaches it only indirectly: §4b "Text me a code" sends the owner to checklist item 4, which says "after items 3 and 17"; §5 (Reown) names checklist items 13 and 14 but not item 17 |
+| R4 | Real-device sign-in matrix (Google with the Gmail app, Gmail in-app, Instagram/Facebook in-app, X, email link, text code, wallet sheet with VoiceOver and TalkBack, wallet in-app browsers), and "no Gmail window opens" | Owner | `docs/OWNER-ACTIONS-v2.2.md` §4b; text code needs §1 (Twilio) and checklist items 2, 3, 4, 16 |
+| R5 | Real wallet app sign and deep-link return; "Other wallets" | Owner | §4b (wallet rows) and §5 (Reown) |
+| R6 | Live OAuth, magic-link, wallet and text round trips landing on `/account`, then one `site_profiles` row per user per method (hosted race, behavior item 1), and the `POST /auth/member` keepalive on a deployed preview (behavior item 3) | Owner | §4b for the sign-ins; the row count and the network-log check are not in `docs/OWNER-ACTIONS-v2.2.md` (this record's `behavior_unverified_items`) |
+| R7 | Recovery PKCE and service-role paths on a deployed preview (behavior item 2) | Owner | Not in `docs/OWNER-ACTIONS-v2.2.md` |
+| R8 | Dashboard steps (owner checklist item 1 and items 5 to 15), then a read-only `node --env-file=.env.local scripts/auth-doctor.mjs` | Owner | `docs/auth/owner-checklist.md`; Twilio parts in OWNER-ACTIONS §1 |
+| R9 | Open decisions: the T5 forbid wording (bare `walletconnect` matches `walletConnectionFailure`), the auth-phone `:110` flake decision against ea6cda0 (it passed in the full run), and owner-checklist decisions in items 2, 7, 12, 13, 14, 16 (item 6 CAPTCHA now reads "leave it off for now", which matches the 2026-11-18 decision that the AUF-05 relay and CAPTCHA flags stay removed) | Owner | `owner_decisions` in this record; `docs/auth/owner-checklist.md` |
+
+**Why `human_needed`:** every success criterion is verified on code and on test runs at this HEAD, except the CI-parity run (T11), which the host and GitHub billing prevent, and T12's live keepalive. The owner items above stay open and none is reported as passed.
+
 
 > Re-verification at HEAD 8356f06 (2026-11-15). Supersedes the a0104f6 record (2026-11-10). The a0104f6 record is kept below, verbatim, under the historical heading.
 

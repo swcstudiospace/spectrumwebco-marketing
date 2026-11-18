@@ -175,8 +175,17 @@ Use `https://www.spectrumweb.co/login`. Sign out between tries.
 | **Wallet sheet**: tap the wallet key | The sheet opens; with VoiceOver/TalkBack on, focus stays inside it; closing it (close button, Android Back, or on a laptop the **Escape** key) returns focus to the wallet key. On a laptop, Tab never leaves the sheet | AWL-06 |
 | **Wallet apps**: open the login page in the MetaMask, Phantom, Trust, Coinbase Wallet or OKX in-app browser (whichever you have) | One "Continue with …" button; the signing prompt shows `www.spectrumweb.co`; no transaction or network prompt; you land on your account page | AWL-02, AWL-03, AWL-05 |
 | **Text me a code**: only once texting is fully switched on for sign-in (Twilio from step 1, plus owner-checklist items 2, 3, 4 and 16: the sign-in sender `AUTH_SMS_SENDER`, the `SEND_SMS_HOOK_SECRET`, and the Phone switch in Supabase, in that order). Until then the key reads **Soon**: record that and skip | A 6-digit code arrives from the chosen sender; the keyboard is numeric and offers to fill the code; the page does not zoom; a pasted `482 915` is accepted; a wrong code says it did not match | ASM-01, ASM-03 |
+| **X with no confirmed email**: sign in with an X account that has no email on it | You land on your account page, which shows your **@handle** | AOA-04 |
+| **Old browser or JavaScript off**: on your oldest phone (or with JavaScript switched off in the browser settings), open `/login` and tap Google | Google still opens and you return signed in: the keys are plain links that work without scripts | AOA-01 |
+| **Back from Google or X**: start Google, then press the phone's Back button on Google's page | You are back on `/login` and the keys are tappable again (not stuck on "Opening…") | AOA-04 |
+| **Open-in-wallet links**: in Safari, Chrome and Samsung Internet (if you have it), tap a wallet's open-in-app link; once, reload the page while the wallet app is open | The wallet app opens your login page; after a reload you can carry on or start again with a clear message | AWL-01, AWL-05 |
+| **One account per person**: sign in twice with the same method, then sign out and in again | `/account` shows the same name each time, and sign-out returns you to the home page | AID-02, AID-06 |
+| **Password reset** (only if email sign-in with a password is on): use **Trouble signing in?**, open the email | The link opens the site signed in and takes you to your account page | AID-05 |
+| **Phone layout**: on each phone at normal size, look at the home page's first screen and at `/case-studies/autonogrammer` | Home: the text panel does not hide the 3D tower. Autonogrammer: the 3D object reads clearly behind the headline, not washed out | MOB-01, UAT 52-11 (items 1 and 4) |
 
 **Send back:** the two tables filled in (devices, versions, pass or fail, references). No screenshots in the repo; keep them yourself.
+
+**Dashboards (read-only, any time):** follow [owner-checklist.md](./auth/owner-checklist.md) items 8, 9 and 11 to confirm the Supabase site and redirect URLs, the Google and X provider switches, and that Vercel's `NEXT_PUBLIC_SITE_URL` is the production address. Then run `node scripts/auth-doctor.mjs` and send back its summary (it prints names and states only, never secrets). Closes the dashboard half of **AOA-05** and **AID-04**.
 
 ---
 
@@ -184,7 +193,7 @@ Use `https://www.spectrumweb.co/login`. Sign out between tries.
 
 **Why.** The **Other wallets** button, for wallets without a direct link (Rainbow and others), is hidden and not even included in the site until a Reown project id is set. Closes the live check for **phase 55: AWL-04**.
 
-**First** settle the two decisions in [owner-checklist.md](./auth/owner-checklist.md) items 13 and 14: accept the Reown licence terms (a commercial licence is needed beyond 500 monthly signed-in users), and approve the privacy wording naming WalletConnect (Reown). Setting the id is the moment that code starts shipping.
+**First**, if anyone has already signed up on the site, run the member backfill in [owner-checklist.md](./auth/owner-checklist.md) item 17 (a dry run, then `--apply`). The licence terms and the WalletConnect privacy wording (items 13 and 14) were decided on 2026-11-15, so nothing else needs settling. Setting the id is the moment that code starts shipping.
 
 1. Go to dashboard.reown.com, sign up, **Create project**, type **App** (web), name it "Spectrum Web Co".
 2. In the project's **Domain** / allowed-domains settings, add `spectrumweb.co` and `www.spectrumweb.co`. Save. (Without this the wallet list is refused.)

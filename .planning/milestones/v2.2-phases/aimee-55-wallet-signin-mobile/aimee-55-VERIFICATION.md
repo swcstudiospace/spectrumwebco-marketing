@@ -1,8 +1,8 @@
 ---
 phase: aimee-55-wallet-signin-mobile
-verified: "2026-11-15T00:24:52Z"
-status: gaps_found
-score: "6 of 8 AWL requirements code-verified at HEAD 8356f06 (AWL-01 to AWL-05 and AWL-07). AWL-08: figures verified and the GHSA-mrhx-c7xc-m3w5 acceptance is owner-recorded (SECURITY T-55-13), but happy-dom, a new devDependency, has no written justification (gap). AWL-06: the focus-return proof still needs a live run (owner gap)."
+verified: "2026-11-18T10:02:18Z"
+status: human_needed
+score: "7 of 8 AWL requirements verified at HEAD ea6cda0 (AWL-01 to AWL-07), and all four roadmap success criteria are met in code. AWL-08 is accepted by the owner, but the record of that decision is not on this HEAD yet: the dependency rows are now complete (happy-dom row added, figures current), and the one new high advisory id on the production tree, GHSA-fc5q-39xc-vjpf (picomatch, reached through the Reown chain), is covered by the owner's dated exception in docs/security/dependency-exceptions.md, which is on PR #264 and not merged. Live phone and relay behaviour can only be checked by the owner."
 covered_files:
   - ".planning/milestones/v2.2-phases/aimee-55-wallet-signin-mobile/aimee-55-01-PLAN.md"
   - ".planning/milestones/v2.2-phases/aimee-55-wallet-signin-mobile/aimee-55-01-SUMMARY.md"
@@ -21,7 +21,9 @@ covered_files:
   - "components/auth/wallet/WalletPicker.tsx"
   - "components/auth/wallet/WalletRelay.tsx"
   - "components/auth/wallet/wallet.css"
+  - "docs/OWNER-ACTIONS-v2.2.md"
   - "docs/auth/bundle-size.md"
+  - "docs/auth/owner-checklist.md"
   - "docs/auth/wallets.md"
   - "e2e/auth-extensions.spec.ts"
   - "e2e/auth-phone.spec.ts"
@@ -32,6 +34,7 @@ covered_files:
   - "lib/auth/core/errors.test.ts"
   - "lib/auth/core/errors.ts"
   - "lib/auth/core/login-failure.ts"
+  - "lib/auth/core/methods.test.ts"
   - "lib/auth/core/methods.ts"
   - "lib/auth/core/record-member.ts"
   - "lib/auth/core/types.ts"
@@ -72,61 +75,115 @@ covered_files:
   - "package.json"
   - "public/licenses/reown-appkit-license.md"
   - "public/licenses/walletconnect-community-license.md"
-covered_digest: "v3:sha256:86b6d56cc49c483d1f8b329d601a9ee73c1c46e53a18e3812e968171911e47b2"
-behavior_unverified: 2
+covered_digest: "v3:sha256:d28835b76d4a566b502f916c9fc77ea7d2f6916f80dff1f376885e31cc7776e4"
+behavior_unverified: 1
 overrides_applied: 0
 re_verification:
   previous_status: gaps_found
-  previous_score: "6/8 at HEAD 931fbcc (AWL-06 focus-return gap; AWL-08 advisory acceptance pending owner)"
-  previous_head: 931fbcc
-  verified_head: 8356f06
-  previous_covered_digest: "v3:sha256:292b264d02aa8cc217affc38d694ebfffc97890508d3a38796eb7f686c1dd5cb"
+  previous_score: "6 of 8 at HEAD 8356f06 (AWL-06 focus-return proof; AWL-08 happy-dom justification)"
+  previous_head: 8356f06
+  verified_head: ea6cda0
+  previous_covered_digest: "v3:sha256:86b6d56cc49c483d1f8b329d601a9ee73c1c46e53a18e3812e968171911e47b2"
   gaps_closed:
-    - "AWL-08 advisory acceptance: owner decision recorded for GHSA-mrhx-c7xc-m3w5 in aimee-55-SECURITY.md T-55-13 ('ACCEPTED (SEC-16) by the project owner, 2026-11-15', line 61). This is a decision, not a code change."
-    - "SECURITY.md stale package count: T-55-13 now says 226 packages (lines 61 and 97); no '224' remains. Measured: 226 production lockfile entries added since 301b2d3, none removed."
-    - "WalletPanel picker boundary (carried gap): WalletPanel.dom.test.tsx (added in 7469606) covers the fallback copy, Try again, and the wallet_library_failed report. Its pass is not observed in this pass (behavior_unverified)."
-    - "AWL-08 wallets.md:64 false 'no existing entry changed' clause: still corrected at HEAD."
-  gaps_remaining:
-    - "AWL-06 focus return: the live Playwright trace is still required (owner gap; Gaps, item 1). The useSheet focus code changed since 931fbcc: mount and unmount moved from useEffect to useLayoutEffect (WalletPicker.tsx:53, introduced by 9188502)."
-    - "AWL-08 justification: happy-dom 21.0.4 (devDependency, package.json:54) has no written justification in docs/auth/wallets.md (Gaps, item 2)."
-    - "AWL-08 table stale: wallets.md:64 says 885 lockfile entries at HEAD; HEAD has 891. wallets.md:80 says fixAvailable is false for every @reown/appkit* package; @reown/appkit-scaffold-ui reports true."
-    - "AWL-07 not measured at HEAD. PhonePanel.tsx (phase 56, statically imported by SignIn.tsx:15) now imports record-member.ts, so first-load bytes changed after the last recorded measurement."
-    - "Dead fields: AuthMethods.relay and AuthMethods.captcha (methods.ts:84) have no reader in components, lib or app (Gaps, item 4)."
-    - "Carried: a page-level reload during hand-off is unit-tested only (behavior_unverified)."
-  regressions: "None established by inspection. Covered wallet code changed since 931fbcc only in WalletPicker.tsx (useSheet layout effect; recordMember on the verified branches), WalletPanel.tsx (catalog-failure guard) and methods.ts (relay and captcha flags). The net diff of every other covered wallet module is empty. No test was run in this pass, so no regression is observed, only found absent by reading."
-  note: "The pin 931fbcc is not an ancestor of main HEAD 8356f06 (merge-base 46022624; 931fbcc sits on feat/mob-closeout-2). 'Changed since the pin' is therefore a content diff between two branch tips, not a history walk. Re-derived at HEAD 8356f06 with a clean tree (git status empty). The phase directory moved to .planning/milestones/v2.2-phases/; the old .planning/phases path does not exist. No tests, Playwright, lint, typecheck or build were run in this pass."
-human_verification:
-  - test: "Reown relay: set NEXT_PUBLIC_REOWN_PROJECT_ID, open Other wallets on iPhone Safari and Android Chrome, connect Rainbow, sign in, return to the tab."
-    expected: "Session lands on /account, or 'Sign in again' recovers a lost session."
-    why_human: "Live WalletConnect relay and a real wallet app. Needs the owner's Reown project id and the licence decision (SECURITY T-55-10)."
-  - test: "Live web3 grant, Ethereum and Solana, against the real GoTrue (project xpfoidcvbwmpbwodjvqb)."
-    expected: "A user session is created and the page goes to /account; no transaction or network prompt appears."
-    why_human: "Live provider. The grant creates a user, so only the owner runs it. Not run here."
-  - test: "In-wallet browsers (MetaMask, Phantom, Trust, Coinbase Wallet, OKX) on an iPhone and an Android phone."
-    expected: "One 'Continue with <wallet>' action; the signature prompt shows www.spectrumweb.co and the statement; the session lands on /account."
-    why_human: "Device and third-party wallet behaviour."
-  - test: "Open-in-wallet links tapped from iPhone Safari, Android Chrome and Samsung Internet."
-    expected: "Each link opens the login page in the wallet browser. Record which links fail. Samsung Internet is untested everywhere."
-    why_human: "Device; Samsung Internet not tested."
-  - test: "The owner's older phone (model, OS and browser unknown): does the page hydrate, and do the wallet anchors work without JavaScript?"
-    expected: "Anchors open the page in the wallet app; hydration status is recorded."
-    why_human: "Device. The browser floor is Safari 16.4 and Chrome 94 (wallets.md Browser floor)."
-  - test: "Reload the login page on a phone during a wallet hand-off."
+    - "AWL-06 focus return: e2e/auth-wallet.spec.ts:299 'keyboard: Tab stays in the sheet, Escape closes it and focus returns to the key' (toBeFocused at :313) passed in the orchestrator's full Playwright run at 54d1d8c: 458 tests on workers 1, and every auth-wallet test passed. None of the covered wallet files changed between 54d1d8c and ea6cda0 (git diff --stat 54d1d8c HEAD touches only app/globals.css, lib/http*, lib/rigs/* and the newsletter route test)."
+    - "AWL-08 happy-dom justification: docs/auth/wallets.md:66 now has the happy-dom 21.0.4 row (MIT; devDependency only; six lockfile entries; never in the bundle; used only by ListingGrid.dom.test.tsx and WalletPanel.dom.test.tsx through a per-file environment)."
+    - "AWL-08 stale figures: wallets.md:64 now gives 891 lockfile entries (measured at HEAD: node -e Object.keys(lock.packages).length = 891), and wallets.md:81 lists @reown/appkit-scaffold-ui as fixAvailable true."
+    - "Dead fields: AuthMethods.relay and .captcha, plus reownProjectId and turnstileSiteKey, are removed from lib/auth/core/methods.ts (aabca48, #257), matching the owner decision AUF-05 that the relay and CAPTCHA flags stay removed. A grep of components, lib and app finds no reader."
+    - "Tests at HEAD: the WalletPanel DOM test and the wallet-panel test now ran here: npx vitest run over lib/auth/wallet, components/auth/wallet, lib/auth/core/{methods,errors}.test.ts, lib/auth/screen.test.ts and lib/auth/{oauth,sms}/errors.test.ts gives 18 files, 504 of 504 passed at ea6cda0."
+    - "AWL-07 at HEAD: e2e/auth-wallet.spec.ts:549 ('no wallet script is in the first JavaScript', which checks that no initial script contains eip6963:announceProvider) and :571 (no w3m-modal relay script and no third-party request before the tap) passed in the full run at 54d1d8c. That build set NEXT_PUBLIC_REOWN_PROJECT_ID (e2e/support/env.mjs:30), so the relay is built in and still not in the first load. The before and after sizes are recorded in docs/auth/bundle-size.md."
+    - "Owner licence decision (T-55-10, with T-55-11 and T-55-12): decided by the owner on 2026-11-15 (keep the build gate and the licence copy, keep the privacy copy, keep CAPTCHA off). Recorded in commit aec2e82. That commit is not an ancestor of ea6cda0 (it sits on branch docs/verify-phases-55-57-at-head), so aimee-55-SECURITY.md:88-90 at HEAD still read 'Open'. Records only."
+  gaps_remaining: []
+  regressions: "None. Since 8356f06 the covered wallet code changed in two places. WalletPicker.tsx:72-75 also hides the .swc-toasts live region behind the sheet (da77b72). methods.ts dropped the dead flags. Unit tests pass 504 of 504 at HEAD, and the full e2e run at 54d1d8c passed every wallet test."
+advisory:
+  - finding: "GHSA-fc5q-39xc-vjpf (picomatch <=4.0.7, high) reaches the production tree only through the phase 55 relay: @reown/appkit-universal-connector > @walletconnect/types > @walletconnect/keyvaluestorage 1.1.1 > unstorage 1.17.6 > anymatch 3.1.3 > picomatch 2.3.2. It is a new advisory id. The statement 'No new advisory id' at docs/auth/wallets.md:81 is now out of date at HEAD."
+    category: security
+    reason: "Owner decision 2026-11-18: upgrade where a fix exists, otherwise a dated exception. docs/security/dependency-exceptions.md on PR #264 (origin/chore/deps-advisories, de1e6b7) records picomatch, the zod 3.x copies and the Reown chain, with a recheck by 2026-12-18. That file is not on ea6cda0. Merge PR #264, and add a cross-reference from wallets.md:81 to the exceptions file."
+    evidence_status: "npm audit --omit=dev --json at ea6cda0 (read-only): 0 critical, 20 high, 1 moderate. The high entries come through two advisory ids, GHSA-mrhx-c7xc-m3w5 and GHSA-fc5q-39xc-vjpf. The moderate one is next 16.4.3; 16.4.6 is in PR #262."
+  - finding: "AWL-06 focus return failed intermittently in earlier runs (about 1 in 15 to 1 in 30). It passed in the one full run at 54d1d8c, and that single run does not show the flake is gone."
+    category: other
+    reason: "Not a blocker: the test exists and passes on the current code, and the owner checks the real device in OWNER-ACTIONS section 4b, 'Wallet sheet'. If CI flakes on auth-wallet.spec.ts:313 again, trace document.activeElement at Escape."
+    evidence_status: "full e2e run at 54d1d8c (orchestrator)"
+  - finding: "CONTEXT D-18 says to use the Vitest node project only. The happy-dom environment, set per file, departs from that. The deviation is now justified in wallets.md:66 but not noted in CONTEXT."
+    category: other
+    reason: "Records only. It does not gate anything."
+    evidence_status: "WalletPanel.dom.test.tsx:1"
+behavior_unverified_items:
+  - truth: "A reload during a wallet hand-off resumes or restarts cleanly (AWL-05)."
+    test: "On a phone, start a wallet hand-off, then reload /login."
     expected: "'Welcome back' to continue, or the restart notice after a stale record."
-    why_human: "No e2e test of a page-level reload; only the reducer and storage logic are unit-tested (behavior_unverified)."
-  - test: "Vendor items from wallets.md 'Unverified on device': Trust on iOS open_url, Backpack v1 versus unversioned path, OKX universal link, classic Coinbase dapp browser after August 2026."
-    expected: "Each link works or is recorded as broken."
-    why_human: "Vendor behaviour, device only."
-  - test: "Owner decisions T-55-11 (privacy wording), T-55-12 (CAPTCHA) and the Reown licence notice placement (T-55-10)."
-    expected: "Owner confirms the wording and placement."
-    why_human: "Owner decisions still open in aimee-55-SECURITY.md (lines 88 to 90)."
-  - test: "Supabase dashboard, read-only: Web3 Ethereum and Solana enabled; https://www.spectrumweb.co/** in the redirect allow-list; rate_limit_web3 decision. Vercel project Node.js 22 or newer (@wallet-standard/app and base declare engines node >=22; @supabase/auth-js declares >=22.0.0)."
-    expected: "Each setting matches the owner steps in wallets.md."
-    why_human: "Provider dashboard and hosting, owner only."
-  - test: "Keyboard focus return in the picker, desktop: run e2e/auth-wallet.spec.ts 'keyboard: Tab stays in the sheet' repeatedly with a Playwright trace that records document.activeElement at Escape and 100 ms later."
-    expected: "Focus lands on the wallet key after Escape on every run; if it does not, the cause is found and fixed, or the flake is accepted in writing."
-    why_human: "Intermittent in earlier runs (about 1 in 15 to 1 in 30). One passing run in the full suite does not settle it. Needs a live browser run on HEAD 8356f06."
+    why_human: "Only the reducer and storage logic are unit-tested (flow.test.ts, relay-session.test.ts). No e2e test reloads the page during a hand-off."
+human_verification:
+  - test: "OWNER-ACTIONS section 5, Reown: create the project, allow-list both domains, set NEXT_PUBLIC_REOWN_PROJECT_ID in Production, redeploy. Then use Other wallets > Rainbow on iPhone Safari and on Android Chrome."
+    expected: "The session lands on /account, or 'Sign in again' recovers it."
+    why_human: "Needs the live WalletConnect relay, a real wallet app and the owner's Reown project id (AWL-04, SC2 relay path). The licence was decided on 2026-11-15, so only the id and the live run are left."
+  - test: "OWNER-ACTIONS section 4b, 'Wallet sheet' row: with VoiceOver or TalkBack on, open the wallet key; close the sheet with the close button, Android Back, and Escape on a laptop."
+    expected: "Focus stays inside the sheet and returns to the wallet key when it closes."
+    why_human: "Real screen readers (AWL-06, SC3 'screen reader'). The Playwright proof is keyboard-only."
+  - test: "OWNER-ACTIONS section 4b, 'Wallet apps' row: open /login in the MetaMask, Phantom, Trust, Coinbase Wallet or OKX browser."
+    expected: "One 'Continue with …' button; the prompt shows www.spectrumweb.co; no transaction or network prompt; the page lands on /account."
+    why_human: "Device and third-party wallets, plus the first live web3 grant against GoTrue, which creates a user (AWL-02, AWL-03, AWL-05)."
+  - test: "Not in OWNER-ACTIONS. These are in docs/auth/wallets.md 'Device checks still pending' and 'Unverified on device', and owner-checklist item 1: tap the open-in-wallet links from iPhone Safari, Android Chrome and Samsung Internet; reload during a hand-off; the owner's older phone; the vendor link quirks (Trust iOS open_url, Backpack path, OKX universal link, classic Coinbase browser)."
+    expected: "Each link works or is recorded as broken; the hydration state of the old phone is recorded."
+    why_human: "Device only. These are not mapped to an OWNER-ACTIONS section. Main may add them to section 4b, or accept them as post-v2.2 device notes."
+  - test: "Merge PR #264. It carries docs/security/dependency-exceptions.md, the owner's dated exception for GHSA-fc5q-39xc-vjpf and GHSA-mrhx-c7xc-m3w5 through the Reown chain, with a recheck by 2026-12-18."
+    expected: "The exception record is on the branch that ships, so the audit clause of AWL-08 holds on that tree."
+    why_human: "Depends on a merge, not on code. The owner decision exists, but its record is not on ea6cda0."
 ---
+
+## Re-verification 2026-11-18 (HEAD ea6cda0)
+
+Branch `chore/v22-milestone-closeout`, HEAD **ea6cda0** (PR #263, not merged), clean tree. Status **human_needed**. There are no code gaps. All four roadmap success criteria and AWL-01 to AWL-07 are verified at this HEAD. AWL-08 depends on PR #264 merging, which carries the owner's dated exception. Live phone and relay checks are for the owner.
+
+### What I ran in this pass
+
+- `npx vitest run lib/auth/wallet components/auth/wallet lib/auth/core/methods.test.ts lib/auth/core/errors.test.ts lib/auth/screen.test.ts lib/auth/oauth/errors.test.ts lib/auth/sms/errors.test.ts`: **18 files, 504 of 504 passed** at ea6cda0. This includes `WalletPanel.dom.test.tsx` and `wallet-panel.test.ts`, which no earlier pass of this record had run.
+- `npm audit --omit=dev --json`, read-only: 0 critical, 20 high, 1 moderate. The high entries come through two advisory ids. GHSA-mrhx-c7xc-m3w5 (zod 3.x) is accepted in SECURITY T-55-13. **GHSA-fc5q-39xc-vjpf** (picomatch 2.3.2) is new; `npm ls picomatch --omit=dev` shows it arrives only through `@reown/appkit-universal-connector`. The moderate one is `next` 16.4.3; the fix, 16.4.6, is in PR #262.
+- `Object.keys(package-lock.json packages).length` = 891, matching wallets.md:64.
+- `git diff --stat 54d1d8c HEAD`: no covered wallet or auth file changed after the full e2e run (only `app/globals.css`, `lib/http*`, `lib/rigs/*` and the newsletter route test).
+- `gsd-tools query verification.fingerprint` (output under Digest below).
+
+### Evidence I cite but did not run (orchestrator, this branch)
+
+- tsc, `tsc -p convex/tsconfig.json` and eslint exit 0 at 54d1d8c, and tsc exits 0 at ea6cda0.
+- Full Playwright run at 54d1d8c (16 specs, 458 tests, workers 1, keyless e2e build with a fake Supabase): every test in `auth-wallet.spec.ts` passed, including the keyboard and focus-return test, and so did `auth-degraded` and `auth-extensions`. The 8 failures were auth-sweep identity (4), hero-clearance (3) and mobile-fit /tools (1), none of them in a wallet path. All 8 were fixed and re-run green: `auth-sweep` with `login` 82/82 at ea6cda0, and `hero-clearance` with `mobile-fit` 110/110.
+- lib/http, app/auth and app/api: 1,102/1,102 at ea6cda0. This covers the same-origin guard change in ea6cda0, which sign-out goes through (`SignOutForm.tsx` clears the relay storage).
+
+### Criteria at ea6cda0
+
+| # | Criterion | Verdict | Evidence |
+|---|---|---|---|
+| SC1 / AWL-01 | The registry builds open-in-wallet links from the canonical origin; excluded wallets are listed with reasons | ✓ VERIFIED | `registry.ts`, `links.ts` unchanged since 8356f06; `registry.test.ts` and `links.test.ts` in the 504/504 |
+| SC2 / AWL-02, 03, 04 | Injected, in-wallet and relay paths sign a message only, through signInWithWeb3, for both chains | ✓ VERIFIED (code) | `evm.ts` method allow-list, `solana.ts` connects before it signs, `relay.ts` lazy import behind the env gate; unit tests 504/504; the e2e relay test at `auth-wallet.spec.ts:571` passed in the full run. The live relay and the live grant are human items (section 5 and section 4b) |
+| SC3 / AWL-05, 06 | Distinct states and errors, resume after a reload, keyboard and screen reader at 320 px | ✓ VERIFIED (keyboard, 320 and 390 px); reload resume is ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | `auth-wallet.spec.ts:299-313` passed in the full run; `WalletPicker.tsx` useSheet now also hides `.swc-toasts` (da77b72). Reload resume is unit-tested only. The screen reader check is human (section 4b) |
+| SC4 / AWL-07 | No wallet code in the first /login JavaScript; sizes before and after recorded | ✓ VERIFIED | `auth-wallet.spec.ts:549` (no `eip6963:announceProvider` in the initial scripts) and `:571` (no `w3m-modal` and no third-party request before the tap) passed on a build with the Reown id set (`e2e/support/env.mjs:30`); sizes in `docs/auth/bundle-size.md` |
+| SC4 / AWL-08 | Every dependency justified and audited; no new high or critical advisory | ⚠️ owner-accepted, pending the PR #264 merge | Justification is complete: wallets.md:63-66 has rows for `@wallet-standard/app`, both Reown packages, `@supabase/auth-js` and **happy-dom** (new). The audit has one new id, GHSA-fc5q-39xc-vjpf, through the Reown chain. It is covered by the owner's upgrade-then-exception decision, but `docs/security/dependency-exceptions.md` exists only on PR #264. wallets.md:81 still says "No new advisory id" |
+
+**Score:** 7 of 8 AWL requirements verified, plus AWL-08 accepted by the owner pending the PR #264 merge. 1 truth present but behaviour-unverified (reload resume). Every gap from the 8356f06 record is closed.
+
+### Records for Main (outside this directory; not edited here)
+
+1. Cherry-pick **aec2e82** (owner defaults for T-55-10, T-55-11 and T-55-12, decided on 2026-11-15). On this HEAD, `aimee-55-SECURITY.md:88-90` still show them as open. OWNER-ACTIONS section 5 still says to "first settle" owner-checklist items 13 and 14, which were already decided on 2026-11-15.
+2. Merge PR #264, and point wallets.md:81 at `docs/security/dependency-exceptions.md` for GHSA-fc5q-39xc-vjpf.
+3. In REQUIREMENTS.md, the caveat on AWL-08 mentions only the zod advisory; add picomatch, with a reference to the exceptions file.
+
+### Remaining owner items, mapped to OWNER-ACTIONS-v2.2.md
+
+| Item | Section |
+|---|---|
+| Reown project id, allow-list both domains, redeploy, Rainbow on iPhone and Android (AWL-04) | §5 "Other wallets" (Reown) |
+| Wallet sheet with VoiceOver and TalkBack, focus return (AWL-06) | §4b, "Wallet sheet" row |
+| In-wallet browsers and the live web3 grant landing on /account (AWL-02, 03, 05) | §4b, "Wallet apps" row |
+| Open-in-wallet links from Safari, Chrome and Samsung Internet; reload during a hand-off; the older phone; vendor link quirks | **not in OWNER-ACTIONS**: wallets.md "Device checks still pending" and owner-checklist item 1 |
+
+### Digest
+
+The verbatim output of `node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint .planning/milestones/v2.2-phases/aimee-55-wallet-signin-mobile <69 source files>`, run from the repository root at ea6cda0: `covered_digest: "v3:sha256:d28835b76d4a566b502f916c9fc77ea7d2f6916f80dff1f376885e31cc7776e4"`. The covered set is the 8356f06 set plus `lib/auth/core/methods.test.ts`, `docs/auth/owner-checklist.md` and `docs/OWNER-ACTIONS-v2.2.md`.
+
+_Verifier: gsd-verifier, re-verification at HEAD ea6cda0. Targeted vitest, read-only npm audit and npm ls, git diff and grep, fingerprint. No builds or e2e run by me._
+
+---
+
+## Earlier record (HEAD 8356f06, 2026-11-15), kept for history
 
 > Verifier update (2026-11-15, HEAD 8356f06). Re-derived at HEAD from a clean tree. The GHSA-mrhx-c7xc-m3w5 acceptance is recorded as an owner decision in aimee-55-SECURITY.md T-55-13. AWL-06 focus return still needs a live run. Status stays `gaps_found`, for AWL-06 and the happy-dom justification gap.
 

@@ -1,11 +1,11 @@
 ---
 phase: aimee-56-text-signin-readiness
-verified: 2026-11-12T08:21:38Z
+verified: 2026-11-18T10:05:00Z
 status: human_needed
-score: 3/7 truths VERIFIED at b8ab49f (truths 1, 4, 6); truths 2 and 5 are PRESENT_BEHAVIOR_UNVERIFIED (device and live-key behaviour); truths 3 and 7 are UNCERTAIN (WARNING: must-have wording, and Playwright not run in this pass)
+score: 5/7 truths VERIFIED at ea6cda0 (truths 1, 3, 4, 6, 7); truths 2 and 5 are PRESENT_BEHAVIOR_UNVERIFIED (real-device behaviour, and Turnstile with a site key, which the owner keeps off)
 covered_files:
-  - .planning/phases/aimee-56-text-signin-readiness/aimee-56-01-PLAN.md
-  - .planning/phases/aimee-56-text-signin-readiness/aimee-56-01-SUMMARY.md
+  - .planning/milestones/v2.2-phases/aimee-56-text-signin-readiness/aimee-56-01-PLAN.md
+  - .planning/milestones/v2.2-phases/aimee-56-text-signin-readiness/aimee-56-01-SUMMARY.md
   - app/api/auth/sms-hook/route.test.ts
   - app/api/auth/sms-hook/route.ts
   - components/auth/AuthKeys.tsx
@@ -33,54 +33,123 @@ covered_files:
   - lib/auth/sms/phone.ts
   - lib/sms.test.ts
   - lib/sms.ts
-covered_digest: "v3:sha256:381dcbac4011a4e3ad4edd7a2eb64b880873d3cb8cc4aced955d119dfe767a37"
-verified_commit: b8ab49f
+covered_digest: "v3:sha256:fada6c085ef52ec9e7ea24ec47403a95b9d499dcecf8b62c94d7c97e38475d76"
+verified_commit: ea6cda0
 behavior_unverified: 2
 behavior_unverified_items:
   - truth: "Autofill and WebOTP on iOS Safari and Android Chrome, paste with spaces or a dash, numeric keypad, no-zoom focus, 320 px layout on the owner's older phone"
-    test: "Real device: request a code, use keyboard autofill and WebOTP where offered, paste '482 915' and 'G-482915'"
-    expected: "Single numeric field fills; spaced or dashed paste accepted; no zoom on focus; panel fits at 320 px"
-    why_human: "Real browser and device behaviour. Code paths are present (lib/auth/sms/otp.ts normalizeCode, OtpField.tsx numeric/one-time-code with no maxLength, PhonePanel.tsx WebOTP feature-detected); the hardware half is not observable here"
+    test: "OWNER-ACTIONS-v2.2.md §4b row 'Text me a code' on each phone, once texting is switched on (§1 plus owner-checklist items 2, 3, 4 and 16)"
+    expected: "A 6-digit code arrives from the chosen sender; numeric keyboard offers to fill it; no zoom; a pasted '482 915' is accepted; a wrong code says it did not match"
+    why_human: "Real browser and device behaviour. The simulated half passed in the full e2e run at 54d1d8c (auth-phone: pasted '482 915' verifies, inputmode numeric, no sideways overflow at 320 px); the hardware half is not observable here"
   - truth: "Turnstile widget lifecycle with NEXT_PUBLIC_TURNSTILE_SITE_KEY set (render, token gating of Send and Resend, reset after each attempt, remove on unmount)"
-    test: "Build with the site key set (owner-set build variable), open the Text panel at 320 px and 390 px, send, read the reset"
+    test: "Only when the owner lifts the CAPTCHA-off decision (docs/auth/owner-checklist.md §6): build with the site key, open the Text panel at 320 px and 390 px, send, read the reset"
     expected: "Widget renders; a token enables Send and Resend; reset after each attempt; removed on unmount"
-    why_human: "Needs a real Cloudflare site key and a real browser. The e2e build has no key, and no unit test mounts TurnstileWidget.tsx. With no key the no-op path is code-verified"
+    why_human: "Needs a real Cloudflare key in a real browser. The owner keeps CAPTCHA off (owner-checklist §6, SEC-02), so the with-key path is not a shipped path in v2.2. The no-key path is e2e-verified (auth-phone: no Turnstile request without a site key) and the lazy loader is unit-tested (captcha.test.ts, 5 cases)"
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
-  previous_score: "3/7 truths VERIFIED at a0104f6 (truths 1, 4, 6); truths 2 and 5 PRESENT_BEHAVIOR_UNVERIFIED; truths 3 and 7 UNCERTAIN"
-  previous_covered_digest: "v3:sha256:ba20b756dd1f77e0cf93f35ef8db5a6ecd4c007b9929b838e57cd8d132dc4e92"
-  previous_head: a0104f6
-  head: b8ab49f
-  reason: "Stale: the stored covered_digest no longer matched the current covered tree. Re-run to regenerate the report. Git shows no change to any covered source, test, e2e or docs file between a0104f6 and b8ab49f; the only covered-file change in range is aimee-56-01-SUMMARY.md (+2 lines)."
+  previous_score: "3/7 truths VERIFIED at b8ab49f (truths 1, 4, 6); truths 2 and 5 PRESENT_BEHAVIOR_UNVERIFIED; truths 3 and 7 UNCERTAIN"
+  previous_covered_digest: "v3:sha256:381dcbac4011a4e3ad4edd7a2eb64b880873d3cb8cc4aced955d119dfe767a37"
+  previous_head: b8ab49f
+  head: ea6cda0
   changes_since_previous:
-    - "aimee-56-01-SUMMARY.md: two lines added since a0104f6. Summary content only."
-    - "No covered source, test, e2e or docs file differs between a0104f6 and b8ab49f."
-  gaps_closed: []
+    - "Phase archived to .planning/milestones/v2.2-phases/; covered PLAN and SUMMARY paths updated."
+    - "components/auth/phone/PhonePanel.tsx +2 lines (78b8d07, phase 57): `void recordMember()` before `flow.succeed()` on a verified code. No other covered source, test, e2e or docs file changed between b8ab49f and ea6cda0."
+    - "No covered file changed between 54d1d8c (full e2e run) and ea6cda0, so that run applies to this HEAD."
+    - "ASM-02 reworded by owner decision 2026-11-18 to match CONTEXT D-01 (provider disabled, codes disabled and send failed share one 'text sign-in unavailable' message)."
+  gaps_closed:
+    - "W1: ASM-02 wording now matches D-01 and lib/auth/sms/codes.ts; truth 3 VERIFIED."
+    - "W2: e2e/auth-phone.spec.ts (390x844 and 320 projects) passed in the orchestrator's full Playwright run at 54d1d8c (450/458 passed; the 8 failures were auth-sweep, hero-clearance and mobile-fit, all since fixed and re-run green); truth 7 VERIFIED."
   gaps_remaining:
-    - "W1 (must-have wording, owner): truth 3 says every Supabase phone failure maps to 'a distinct code and message'. lib/auth/sms/codes.ts maps phone_provider_disabled, otp_disabled and sms_send_failed to one sms_unavailable code, as CONTEXT D-01 requires. Not a code defect. Owner to reword the must-have to D-01 or split the codes."
-    - "W2 (evidence): e2e/auth-phone.spec.ts was not run in this pass (needs the dev server). Last recorded run: 15 passed at 6eaa6b3, identical spec code. Re-run this one spec before shipping."
-    - "W3 (record residue, owner): aimee-56-01-SUMMARY.md ASM-04 row and the 'Hook code-shape check' deviation line still state /^\\d{4,10}$/. route.ts builds OTP_SHAPE from SMS_OTP_LENGTH = 6 (exactly six digits), per the 2026-11-04 owner decision. Owner to correct the SUMMARY. This verifier does not edit the SUMMARY."
+    - "W3 (record residue, outside this verifier's edit scope): aimee-56-01-SUMMARY.md line 84 (ASM-04 row) and line 94 (deviation bullet) still state the hook code-shape check is /^\\d{4,10}$/. app/api/auth/sms-hook/route.ts:14 builds OTP_SHAPE from SMS_OTP_LENGTH = 6 (exactly six digits). Not a code defect; the SUMMARY record needs correcting."
   regressions: []
 human_verification:
-  - test: "H-1 Hosted Supabase: read the Phone toggle, the Send SMS hook configuration and rate limits, then one hook delivery after the owner enables Phone"
-    expected: "Phone provider OFF until the hook secret and sender are live. Payload carries metadata.uuid. Rate-limit wording keeps 'after N seconds'. phone_provider_disabled while off. The 3500 ms provider budget fits the 5 s hook allowance"
-    why_human: "Dashboard state and hosted GoTrue and hook behaviour are outside the evidence set. Nothing was read or written on the hosted project for this verification"
-  - test: "H-2 Device: one-time-code autofill and WebOTP on iOS Safari and Android Chrome, on the owner's older phone, with paste of '482 915' and 'G-482915', numeric keypad, no-zoom focus and the 320 px layout"
+  - test: "H-1 Hosted Supabase and hook delivery: OWNER-ACTIONS-v2.2.md §4b prerequisite (owner-checklist items 2, 3, 4 and 16: AUTH_SMS_SENDER, SEND_SMS_HOOK_SECRET, then the Phone switch), plus owner-checklist §5 (lower 'SMS sent per hour' to about 10 after Phone is on)"
+    expected: "Phone provider stays OFF until the hook secret and sender are live; the Text key reads Soon until then; after it is on, one hook delivery carries metadata.uuid and fits the 5 s hook budget"
+    why_human: "Dashboard state and hosted GoTrue and hook behaviour. Supabase project read ACTIVE_HEALTHY on 2026-11-18; the Phone toggle and hook configuration were not read or changed by this verifier"
+  - test: "H-2 Device: OWNER-ACTIONS-v2.2.md §4b row 'Text me a code' on iPhone Safari and Android Chrome (includes the owner's older phone at 320 px)"
     expected: "Autofill fills the single numeric field; spaced or dashed paste accepted; no zoom on focus; panel fits at 320 px"
     why_human: "Real browser and device behaviour"
-  - test: "H-3 Turnstile: build with NEXT_PUBLIC_TURNSTILE_SITE_KEY set, then open the Text panel at 320 px and 390 px, send and read the reset"
+  - test: "H-4 Handset delivery through the chosen provider and sender: OWNER-ACTIONS-v2.2.md §1 (Twilio number, TWILIO_* in Vercel, redeploy) then §4b row 'Text me a code'"
+    expected: "Code arrives from the configured sender, is accepted once, and a wrong code shows otp_invalid"
+    why_human: "Live carrier and provider behaviour. Nothing was sent, called or paid for in this verification"
+  - test: "H-3 Turnstile with a site key: deferred by the owner's CAPTCHA-off decision (docs/auth/owner-checklist.md §6); not an OWNER-ACTIONS-v2.2 step"
     expected: "Widget renders; a token enables Send and Resend; reset after each attempt; removed on unmount"
-    why_human: "Owner-set build variable and a real Cloudflare key in a real browser"
-  - test: "H-4 Handset: a real sign-in code to an Australian handset through the chosen provider and sender (Twilio or Mobile Message)"
-    expected: "Code arrives from the configured sender, is accepted once, and a wrong code shows otp_invalid. Nothing was sent, called or paid for in this verification"
-    why_human: "Live carrier and provider behaviour. Provider and sender are an owner decision (sms-decision.md, recommendation section)"
-  - test: "H-5 Playwright: re-run e2e/auth-phone.spec.ts at 390x844 (W2)"
-    expected: "All tests in the spec pass against e2e/support/fake-supabase.mjs"
-    why_human: "Not executed in this verification pass"
+    why_human: "Real Cloudflare key in a real browser; only relevant once CAPTCHA is enabled"
 ---
 
 # Phase 56: Text Sign-in Readiness Verification Report
+
+## Re-verification 2026-11-18 (HEAD ea6cda0)
+
+**Phase Goal:** Text me a code is built, safe against abuse and honest about cost: disabled with an explanation until configured, with a sign-in code sender apart from the meeting-text number and a dated decision record for free and branded SMS
+**Verified:** 2026-11-18T10:05:00Z, commit ea6cda0 (branch chore/v22-milestone-closeout, PR #263)
+**Status:** human_needed. Every code-side criterion is verified on this HEAD; what remains is live and device behaviour that only the owner can run.
+**Re-verification:** Yes, after the 2026-11-12 report at b8ab49f (3/7, W1 to W3 open).
+
+**Evidence used (this pass):**
+- Vitest, run by this verifier at ea6cda0: `npx vitest run app/api/auth/sms-hook lib/auth/sms lib/sms.test.ts lib/auth/core`: 16 files, 517 tests passed, exit 0.
+- Orchestrator runs on this branch (cited, not re-run): tsc, `tsc -p convex/tsconfig.json` and eslint exit 0 at 54d1d8c, tsc exit 0 at ea6cda0; full vitest at 54d1d8c 4,705 passed (only failures: 6 in `scripts/build.test.ts`, local Node 24.18 below engines ^24.22.1); full Playwright at 54d1d8c (16 specs, 458 tests, workers 1, keyless e2e build, fake Supabase): 450 passed, and `e2e/auth-phone.spec.ts` was not among the 8 failures (auth-sweep x4, hero-clearance x3, mobile-fit x1, all fixed and re-run green at a8e1739, 069ba60, 3ea93c1 and ea6cda0).
+- `git diff --stat 54d1d8c ea6cda0` over every covered file: empty. `git diff b8ab49f ea6cda0` over covered files: only `components/auth/phone/PhonePanel.tsx` +2 (`recordMember`, phase 57).
+- Owner decision 2026-11-18: ASM-02 reworded to CONTEXT D-01 (`.planning/REQUIREMENTS.md:184`).
+- Source read at ea6cda0 for the line references below. No builds, no sends, no hosted or provider calls.
+
+### Success criteria (ROADMAP)
+
+| # | Criterion | Status | Evidence at ea6cda0 |
+| --- | --- | --- | --- |
+| SC1 | Mobile ergonomics (16 px, one-time-code autofill, cooldown, expiry, masking) | ✓ VERIFIED (code and simulated device); real phones H-2 | `lib/auth/sms/otp.ts:6,17` (`SMS_OTP_LENGTH = 6`, `normalizeCode`); `otp.test.ts` passes; auth-phone e2e at 390x844 and 320: masked number, `inputmode="numeric"`, pasted `482 915` verifies as `482915` (spec lines 120-154), resend and expiry clocks (line 182), no sideways overflow (line 99) |
+| SC2 | Supabase phone errors map to distinct messages; unconfigured state explained | ✓ VERIFIED (against reworded ASM-02) | `lib/auth/sms/codes.ts`: `phone_provider_disabled`, `otp_disabled`, `sms_send_failed` → one `sms_unavailable`; `otp_expired`, `captcha_failed`, `validation_failed` → their own codes; `errors.ts:14,27` rate limit → `rate_limited` with the server's retry-after; `messages.ts` gives each its own text and action, `sms_unavailable` and `country_unsupported` carry `other_method`. e2e: rate-limit cases (line 211), "a provider that refuses ends in a message, never a dead end" (line 233, asserts the `sms_unavailable` text) |
+| SC3 | Hook uses a separate sender, enforces the allow-list, never logs a code or full number | ✓ VERIFIED (code); live delivery H-4 | `route.ts:14` `OTP_SHAPE` six digits; `lib/sms.ts` `authSmsConfig` (`AUTH_SMS_SENDER`, then `TWILIO_FROM`); `route.test.ts` and `lib/sms.test.ts` pass (sender selection, masked log, refusals). e2e: non-Australian numbers refused before any request (line 246) |
+| SC4 | Decision record dated, sourced and honest; tests cover the flow at 390x844 | ✓ VERIFIED | `docs/auth/sms-decision.md` (unchanged since b8ab49f, content checked in the prior pass); auth-phone spec defines the 390x844 project (line 68) and its 10 tests passed in the full run at 54d1d8c, with no covered change since |
+
+### Observable truths (PLAN must-haves)
+
+| # | Truth | Status | Change since b8ab49f |
+| --- | --- | --- | --- |
+| 1 | AU normaliser shared by client and hook; masked number | ✓ VERIFIED | unchanged; tests pass |
+| 2 | Code step: paste, numeric and one-time-code, 60 s cooldown, 300 s expiry, 5 attempts, WebOTP | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | simulated half now e2e-evidenced (paste, numeric, cooldown, five-wrong lockout at line 255); real-phone autofill and WebOTP still H-2 |
+| 3 | Failures map to codes and messages with an action; disabled Soon key; runtime refusal ends in `sms_unavailable` | ✓ VERIFIED | was UNCERTAIN (W1); the owner reworded ASM-02 to D-01, which the code implements |
+| 4 | Separate sender, numeric-only meeting texts, signed hook, six-digit shape, allow-list, 3500 ms, one redacted log line | ✓ VERIFIED | unchanged; tests pass |
+| 5 | Turnstile lazy, token as `options.captchaToken`, nothing loads without a key, no dependency | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | no-key path e2e-verified (line 91); `PhonePanel.tsx:161` passes the token; no Turnstile package in `package.json`; with-key lifecycle untested, and deferred by the owner's CAPTCHA-off decision (owner-checklist §6) |
+| 6 | Dated, sourced decision record; operator page matches code | ✓ VERIFIED | unchanged |
+| 7 | Vitest and Playwright 390x844 coverage | ✓ VERIFIED | was UNCERTAIN (W2); Playwright passed in the full run |
+
+**Score:** 5/7 verified; 2 present, behaviour unverified. No truth FAILED.
+
+### Requirements
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| ASM-01 | ✓ SATISFIED (code and simulated device); real phones H-2 | SC1 |
+| ASM-02 | ✓ SATISFIED (reworded 2026-11-18) | SC2 |
+| ASM-03 | ✓ SATISFIED (code); handset H-4 | SC3 |
+| ASM-04 | ✓ SATISFIED (code; Turnstile with a key deferred by owner decision) | SC3, truth 5; rate limits and CAPTCHA are documented owner steps (owner-checklist §5, §6) |
+| ASM-05 | ✓ SATISFIED | SC4 |
+| ASM-06 | ✓ SATISFIED | Vitest 517/517 at ea6cda0; Playwright auth-phone passed at 54d1d8c (no covered change since) |
+
+### Anti-patterns
+
+| File | Line | Pattern | Severity | Impact |
+| --- | --- | --- | --- | --- |
+| `aimee-56-01-SUMMARY.md` | 84, 94 | Stale `/^\d{4,10}$/` code-shape statement (W3) | ⚠️ Warning | Record only; `route.ts:14` is exactly six digits. Outside this verifier's edit scope |
+
+No `TBD`, `FIXME` or `XXX` markers in covered files. No stubs.
+
+### Remaining owner items (mapped to docs/OWNER-ACTIONS-v2.2.md)
+
+1. **§1 Turn on production texting (Twilio)**: number, `TWILIO_*` in Vercel, redeploy. Prerequisite for H-4.
+2. **§4b row "Text me a code"**: after owner-checklist items 2, 3, 4 and 16 (`AUTH_SMS_SENDER`, `SEND_SMS_HOOK_SECRET`, Phone switch, in that order), on iPhone Safari and Android Chrome. Closes H-1, H-2 and H-4 (ASM-01, ASM-03). Until texting is on, record "Soon" and skip.
+3. **owner-checklist §5**: lower "SMS sent per hour" to about 10 once Phone is on.
+4. **Not a v2.2 step:** Turnstile with a site key (H-3), deferred while the owner keeps CAPTCHA off (owner-checklist §6). If accepted as out of scope, add an override for truth 5's with-key half.
+
+### Gaps summary
+
+No blocking gaps. W1 and W2 are closed. W3 is a SUMMARY record fix outside this verifier's scope. Status is `human_needed` because the live and device items above are owner-run.
+
+---
+
+## Prior report (2026-11-12, b8ab49f)
 
 **Phase Goal:** Text me a code is built, safe against abuse and honest about cost: disabled with an explanation until configured, with a sign-in code sender apart from the meeting-text number and a dated decision record for free and branded SMS
 **Verified:** 2026-11-12T08:21:38Z

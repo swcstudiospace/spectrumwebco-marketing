@@ -40,8 +40,9 @@ Same machine (a shared Linux host under heavy load; byte counts do not depend on
 | branch before the size work (`2f6cd82`) | 13 | 333,087 B (325.3 KiB) | 1,180,450 B (1,152.8 KiB) | 67,555 B |
 | after the size work | 12 | 211,594 B (206.6 KiB) | 684,877 B (668.8 KiB) | 67,566 B |
 | change against `914669a` | +1 | -55,648 B (-54.3 KiB, -20.8%) | -224,158 B (-218.9 KiB) | +4,146 B |
+| re-measured at `ea6cda0` (2026-11-18, keyless build, same script and `--forbid` list) | 13 | 232,534 B (227.1 KiB) | 753,896 B (736.2 KiB) | 70,803 B |
 
-The goal was the `914669a` figure plus 5 % (at most 280,600 B); the first load is now 20.8 % smaller than `914669a`, because the Supabase client, which `914669a`'s old sign-in also carried in its first load, now loads on demand. Chunk names are content hashes and differ between builds, so only totals and chunk identity by size are comparable.
+The goal was the `914669a` figure plus 5 % (at most 280,600 B). The 2026-11-18 re-measure at `ea6cda0` (after the text and wallet member write, `POST /auth/member`) is within it by 48,066 B, and none of the `--forbid` markers is in its first-load scripts (`/tmp/swc-57-ea6cda0.json`, label `after-ea6cda0`). At the size work the first load was 20.8 % smaller than `914669a`, because the Supabase client, which `914669a`'s old sign-in also carried in its first load, now loads on demand. Chunk names are content hashes and differ between builds, so only totals and chunk identity by size are comparable.
 
 ### What was done
 

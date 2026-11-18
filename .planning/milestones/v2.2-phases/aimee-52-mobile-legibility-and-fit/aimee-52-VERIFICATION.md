@@ -1,43 +1,135 @@
 ---
 phase: aimee-52-mobile-legibility-and-fit
-verified: 2026-11-12T08:21:07Z
-status: human_needed
-score: "0 of 4 roadmap success criteria verified by evidence at HEAD b8ab49f; all 4 present in code and unverified at HEAD for the audited runtime behaviour. MOB-01 and MOB-04 open. MOB-02 and MOB-03 are ticked in REQUIREMENTS.md but their measured evidence predates later changes to covered paths (see Scope)."
+verified: 2026-11-18T10:15:00Z
+status: gaps_found
+score: "1 of 4 roadmap success criteria verified at HEAD ea6cda0 (SC3/MOB-03). SC2/MOB-02 is verified at 320-1920 px but not at 200% text. SC1/MOB-01 is present and unmeasured at HEAD. SC4/MOB-04 fails: the in-repo harness has no recorded zero-defect run at HEAD, and nothing in the repo checks 200% text any more."
 covered_files:
-  - .planning/phases/aimee-52-mobile-legibility-and-fit/aimee-52-01-PLAN.md
-  - .planning/phases/aimee-52-mobile-legibility-and-fit/aimee-52-01-SUMMARY.md
+  - .planning/milestones/v2.2-REQUIREMENTS.md
+  - .planning/milestones/v2.2-phases/aimee-52-mobile-legibility-and-fit/aimee-52-01-PLAN.md
+  - .planning/milestones/v2.2-phases/aimee-52-mobile-legibility-and-fit/aimee-52-01-SUMMARY.md
+  - .planning/milestones/v2.2-phases/aimee-52-mobile-legibility-and-fit/aimee-52-UAT.md
   - app/contact/page.tsx
   - app/cyber.css
   - app/globals.css
   - app/members.css
   - app/news/news.css
+  - components/Hud.tsx
+  - components/auth/auth.css
   - components/seo/seo.css
   - e2e/mobile-fit.spec.ts
   - lib/contrast-tokens.test.ts
   - lib/motion/nav.ts
   - lib/motion/spine.ts
-covered_digest: "v3:sha256:20466134f075511e3d5174157014e5d88ffcda9c3aeba4d2553ac22ddd81b69e"
-behavior_unverified: 4
+  - lib/rigs/casestudy-stage-geometry.test.ts
+  - scripts/responsive-rest-contrast.mjs
+  - scripts/visual-audit/audit.spec.ts
+covered_digest: "v3:sha256:398539a0dfa9c99a76440d4977f8ba806bcc0a745cbdd3055a002b1a3b92d069"
+behavior_unverified: 2
 overrides_applied: 0
 re_verification:
-  previous_status: human_needed (record at committed HEAD 69d2a54, verified 2026-11-04T21:28:20Z)
-  gaps_closed: "None. No measured result from the 69d2a54 record is carried to HEAD a0104f6 without the re-derivation in Scope."
-  gaps_remaining: "Owner decisions P5, 2, 3, 4 and P6 (open, not recorded here). Browser evidence at HEAD: 200% reduced motion; normal motion at 1536 and 1920 px; desktop contrast under the changed chapter surfaces; touch targets at 768 px and below; figure-caption cell; the full audit harness on the final build. No phase SECURITY.md."
-  regressions: "None found in covered paths by code reading. Covered paths changed between a0104f6 and b8ab49f: app/globals.css (case-study stage mask and clip-path, chapter scroll-margin, max-height:500px band) and lib/motion/spine.ts (cached copy boxes and label placement sweep). Neither change has a measurement at HEAD."
-security_gate: "No SECURITY.md exists for this phase. Gap recorded; not created by this verification."
+  previous_status: human_needed (2026-11-12, HEAD b8ab49f, 0 of 4)
+  previous_score: "0 of 4"
+  gaps_closed:
+    - "Owner decisions P5, 2, 3, 4 and P6 are recorded (UAT tests 1-5)."
+    - "SC2 at 320-1920 px: e2e/mobile-fit.spec.ts passes at HEAD after the badge fix 3ea93c1."
+    - "SC3: touch-target rules cover touch tablets, and the phase-62 audit reports tap targets fixed."
+    - "UAT 11 defects 2, 3, 5 and 6 (fixed HUD over copy on phones): the HUD is hidden below 900px (07a2c3d)."
+  gaps_remaining:
+    - "SC4/MOB-04 harness. See gaps."
+    - "SC2 at 200% text size. See gaps."
+    - "SC1 runtime contrast at HEAD. Phase 62 removed the desktop card surfaces, and no measurement is recorded after that."
+    - "UAT 11 defects 1 and 4 need an owner look at a phone."
+  regressions:
+    - "scripts/audit/run-audit.mjs, the harness named by owner decision 52-3 and the source of aimee-52-audit-result.json, was deleted in 54d1d8c."
+gaps:
+  - truth: "SC4/MOB-04: the audit harness reports zero contrast, overflow and card-escape defects on the final build"
+    status: failed
+    reason: "54d1d8c deleted scripts/audit/run-audit.mjs, which produced the only zero-defect run (aimee-52-audit-result.json, phase-52 head, before phases 58-63). Its replacements have no recorded run at HEAD. scripts/visual-audit does not check contrast (its README says so) and has no 200% text mode. scripts/responsive-rest-contrast.mjs checks card contrast only. The phase-62 summary says its final2 run is 'recorded below', but nothing is recorded and /tmp/visual-audit no longer exists."
+    artifacts:
+      - path: "scripts/visual-audit/audit.spec.ts"
+        issue: "No 200% text pass and no contrast check."
+      - path: "scripts/responsive-rest-contrast.mjs"
+        issue: "Present (contrast, with a 200% zoom mode). No run recorded at HEAD."
+    missing:
+      - "Run scripts/responsive-rest-contrast.mjs and npm run audit:visual on the production build of HEAD, and save the outputs in the repo."
+      - "Restore a 200% text overflow and card-escape check, for example a zoom project in e2e/mobile-fit.spec.ts, or a zoom mode in scripts/visual-audit."
+  - truth: "SC2/MOB-02: no chip, tag, badge or bubble leaves its card, and nothing scrolls sideways, at 200% text size"
+    status: partial
+    reason: "320-1920 px is guarded and passes at HEAD. 200% text was last measured on the phase-52 head (UAT tests 6 and 10), before phases 58-63 rewrote listings, cards and phone rhythm and before 3ea93c1. No in-repo check covers it now."
+    artifacts:
+      - path: "e2e/mobile-fit.spec.ts"
+        issue: "Viewports 320, 360, 390, 414, 768, 1024 and 1920 at 100% text only (:28-36)."
+    missing:
+      - "A 200% text run at 320 and 390 px on HEAD, with a guard in the repo."
+behavior_unverified_items:
+  - truth: "SC1/MOB-01: every audited card text meets WCAG AA at 320-1920 px"
+    test: "node scripts/responsive-rest-contrast.mjs <w> <h> normal|reduce 0|1 <out> <pages.json> on the production build of HEAD, at 320, 390, 768, 1024, 1440 and 1920."
+    expected: "0 unique p05 failures for card text."
+    why_human: "Browser run on a production build; the verifier may not run builds or e2e. Phase 62 removed the 0.92-white desktop card surfaces in favour of a glyph halo. Its summary says 'contrast measured equal or higher', but no artifact is recorded."
+  - truth: "SC2/MOB-02 at 200% text size"
+    test: "See gap 2."
+    expected: "0 card escapes and 0 sideways scroll."
+    why_human: "Browser run; no in-repo guard exists."
 human_verification:
-  - "P5: whether normal (animated) motion counts as 'at rest' for MOB-01, MOB-02 and MOB-04. Why human: requirement interpretation. Owner decision open."
-  - "Decision 2: whether the decorative div.final__floor > span counts as a defect for MOB-04. Why human: acceptance-measure decision. Owner decision open."
-  - "Decision 3: whether the audit harness must live in the repository (D-08). Why human: scope decision. Owner decision open."
-  - "Decision 4: sufficiency of 1920 px and 200% evidence for MOB-01 and MOB-02. Why human: evidence-sufficiency decision. Owner decision open."
-  - "P6: whether inline text-link targets in running text fall under the MOB-03 44px requirement. Why human: requirement interpretation. Owner decision open."
-  - "Browser run (a), authorised: reduced motion at 200% text size at 320 and 390 px at HEAD, with card-text contrast, card-escape and visible-clip metrics after settle. Why human: browser run needs owner authorisation."
-  - "Browser run (b), authorised: normal motion at 1536 and 1920 px at HEAD. The 69d2a54 record shows 250 contrast failures at 1920 px normal motion, stale against HEAD. Why human: browser run needs owner authorisation."
-  - "Browser run (c), authorised: desktop contrast at 900 px and wider at HEAD. The chapter card surfaces changed after the measured build (Scope item 2). Why human: browser run needs owner authorisation."
-  - "Browser run (d), authorised: touch-target sizes at 768 px and below at HEAD, including the figure caption link (`.news-figure__caption a`, app/globals.css:2738-2742), which has no repository guard. Why human: browser run needs owner authorisation."
-  - "Browser run (e), authorised: the full audit harness on the final build, with its output saved. The harness is not in the repository (`/tmp/swc-audit`). Why human: depends on decision 3 and browser authorisation."
-  - "Visual review on a phone and a desktop at HEAD of the changed layouts: the hero stack and scroll cue (app/globals.css:834-886), the 899px-and-below reading window mask (app/globals.css:2553-2570), and the step and breather spacing (app/globals.css:2129-2146). Why human: real-device and visual judgement; these rules changed after the measured build."
+  - test: "UAT 11 defect 1: open / on a phone about 390 wide (iPhone Safari and Android Chrome)."
+    expected: "The hero copy does not cover the lower part of the engine tower, and the tower reads landing-sized."
+    why_human: "Subjective visual judgement. The visual-audit README says its checks miss 'the 3D object over copy'."
+  - test: "UAT 11 defect 4: open /case-studies/autonogrammer on a phone about 390 wide."
+    expected: "The hero object reads clearly behind the headline, not pale."
+    why_human: "Subjective. Phases 61 and 63 both record 'owner visual sign-off pending'."
+  - test: "Run the full vitest suite on Node 24.22.1 or newer."
+    expected: "The 6 failures in scripts/build.test.ts, which fail only because local Node 24.18 is older than engines ^24.22.1, pass."
+    why_human: "Environment. A host with the pinned Node is needed."
 ---
+
+## Re-verification 2026-11-18 (HEAD ea6cda0)
+
+**Branch:** `chore/v22-milestone-closeout`, PR #263, not merged. **Status:** `gaps_found`. **Score:** 1 of 4 success criteria verified. SC2 is verified at 320-1920 px but not at 200% text, SC1 is present but unmeasured, and SC4 fails. The sections from 2026-11-12 and earlier below are history.
+
+### Evidence used
+
+- **Run by this verifier at HEAD:** `npx vitest run lib/contrast-tokens.test.ts lib/rigs/casestudy-stage-geometry.test.ts`: 2 files, 47 tests passed.
+- **Run by the orchestrator on this branch:**
+  - `tsc`, `tsc -p convex/tsconfig.json` and eslint exit 0 at 54d1d8c; `tsc` exits 0 again at ea6cda0.
+  - vitest full suite at 54d1d8c: 4,705 passed. The only failures are 6 in `scripts/build.test.ts`: local Node 24.18 is older than engines `^24.22.1`, so they are environment, not code.
+  - Full Playwright suite at 54d1d8c, keyless e2e build: 450 of 458 passed. mobile-fit `/tools` at 320x640 failed and was fixed in 3ea93c1. After that, `e2e/hero-clearance.spec.ts` and `e2e/mobile-fit.spec.ts` passed 110 of 110. ea6cda0 changes only `lib/http.ts` and its tests, so that result holds at HEAD.
+  - The phase-62 visual audit (15 viewports, Chromium and WebKit, production build) reports no paragraph boxes and tap targets fixed.
+- **Code read at HEAD:**
+  - 3ea93c1: `.badge` gains `max-width: 100%` and `overflow-wrap: break-word` in place of `white-space: nowrap` (`app/globals.css:193-213`).
+  - HUD: `display: none` in `@media (max-width: 899px)` (`app/globals.css:2558`, `:2716-2719`). No later rule shows it again (`app/cyber.css:981`, `components/auth/auth.css:72`).
+  - Touch targets: `@media (max-width: 899px), (pointer: coarse)` blocks at `app/globals.css:2198`, `:2773` and `:2862`.
+  - Harness: `scripts/audit/run-audit.mjs` was deleted in 54d1d8c. The commit message says "scripts/visual-audit covers it".
+
+### Success criteria
+
+| # | Criterion | Evidence at HEAD | Status |
+|---|---|---|---|
+| SC1 / MOB-01 | Card text meets WCAG AA at 320-1920 px | The token guard `lib/contrast-tokens.test.ts` passes. Runtime contrast was last measured on the phase-52 head (UAT tests 7, 8 and 10: 0 violations, with 1246 and 451 incomplete nodes unverified). Phase 62 then replaced the desktop card surfaces with a glyph halo. Its summary says "contrast measured equal or higher", but no artifact is recorded, and `scripts/visual-audit` does not check contrast. | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED |
+| SC2 / MOB-02 | No chip, tag, badge or bubble leaves its card, and no sideways scroll, at 320-1920 px and at 200% text | 320, 360, 390, 414, 768, 1024 and 1920 px across 15 pages pass at HEAD (`e2e/mobile-fit.spec.ts:9-36`, with card and viewport escape checks at `:123-136`). The badge spill is fixed in 3ea93c1. **200% text:** the spec has no zoom pass. The last 200% run was the deleted harness on the phase-52 head, before phases 58-63. | ⚠️ partial (gap 2) |
+| SC3 / MOB-03 | Targets are at least 44px at 768 px and below | The 44px rules apply at `(max-width: 899px), (pointer: coarse)`, so they cover phones and touch tablets. The phase-62 audit `tap-target` check (touch projects, 44x44) reports targets fixed. The inline-link exemption follows the owner's decision P6 (UAT 5). Caveat: the final2 run artifact is not kept in the repo. | ✓ VERIFIED (orchestrator run) |
+| SC4 / MOB-04 | The harness reports zero defects on the final build; a Playwright spec guards overflow; tsc, lint, vitest and the keyless build pass | The spec guard passes. tsc and lint pass. vitest is green apart from the 6 environment failures in `scripts/build.test.ts`. The keyless build passes (the e2e ran on it). **Harness:** the deliverable from owner decision 52-3 is deleted. Its replacements are `scripts/visual-audit` (no contrast, no 200%) and `scripts/responsive-rest-contrast.mjs` (contrast only). Neither has a run at HEAD in the repo. | ✗ FAILED (gap 1) |
+
+### UAT test 11 (six phone-layout defects)
+
+Updated in `aimee-52-UAT.md`:
+
+- **Defects 2, 3, 5 and 6 are closed.** The "timeline bar" is the HUD pill (`components/Hud.tsx`), the only fixed bottom bar. It has been hidden below 900px since 07a2c3d (2026-11-14). The phase-62 baseline audit of production 0e1fefd found 432 `hud-over-text` findings, all at 1280 px and wider, and none at 320, 390 or 768.
+- **Defects 1 and 4 stay open** and need an owner look at a phone:
+  - Defect 1 is the home hero panel over the tower. Phase 62 fixed only the desktop card at 900-1279 px.
+  - Defect 4 is the autonogrammer hero reading pale. The phone fill gate passes, but phases 61 and 63 both say "owner visual sign-off pending".
+- `docs/OWNER-ACTIONS-v2.2.md` has no section for these two looks. The nearest is section 4, Real-device checklist. Adding them there is the orchestrator's call.
+
+### Anti-patterns
+
+No new TBD, FIXME or XXX markers were found in the covered implementation files changed since b8ab49f (`app/globals.css` badge hunk). UAT test 3 now notes that the harness file it names is deleted.
+
+### What closes this phase
+
+1. **Gap 1 (code, orchestrator):** save a run of `scripts/responsive-rest-contrast.mjs` and `npm run audit:visual` on the production build of HEAD. Restore a 200% text overflow and card-escape check, for example a zoom project in `e2e/mobile-fit.spec.ts` that uses the halved-viewport, doubled-DPR method already in `scripts/responsive-rest-contrast.mjs:278`.
+2. **Gap 2 / SC1:** the runs in item 1 close these.
+3. **Owner:** visual looks at `/` and `/case-studies/autonogrammer` on a phone (UAT 11 defects 1 and 4).
+4. **Environment:** full vitest on Node 24.22.1 or newer.
+
 
 > Verifier note (2026-11-12). Re-run at HEAD `b8ab49f`. The `a0104f6` findings below are historical and no longer describe HEAD for two covered files: `app/globals.css` and `lib/motion/spine.ts` changed after `a0104f6` (`git diff a0104f6 HEAD`: +25/-1 and +128/-27). Both are unmeasured. `npx vitest run lib/contrast-tokens.test.ts` at HEAD: 18 passed. The e2e spec and audit harness were not run. Fingerprint `v3:sha256:2046…` is from `gsd_run query verification.fingerprint` over the covered set. Status unchanged: `human_needed`, 0 of 4 criteria verified at HEAD, no gap found by code reading.
 
