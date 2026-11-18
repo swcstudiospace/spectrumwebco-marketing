@@ -47,7 +47,7 @@ describe("/news", () => {
 });
 
 describe("/news/[slug]", () => {
-  it("renders the Edition Stack with the desk hero and one scene per section", async () => {
+  it("renders the Rotary Press with the desk hero and one scene per section", async () => {
     draft.current = null;
     const html = await article("e2e-lead-story");
     expect(html).toContain('data-rig="paper"');

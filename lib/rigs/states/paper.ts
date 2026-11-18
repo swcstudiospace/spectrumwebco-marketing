@@ -3,7 +3,7 @@ import { addBeatViews, BEAT_VIEWS, beatViewScene, fitOnDesktop } from "@/lib/rig
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose, RigState } from "@/lib/rigs/types";
 
-// The Edition Stack is a rotary press laid along x: a paper roll on its stand at +x feeds a web through three printing
+// The Rotary Press is laid along x: a paper roll on its stand at +x feeds a web through three printing
 // units (each a counter-rotating plate and blanket roller pair under one ink fountain) into the folder at -x, whose cutting
 // cylinder drops folded editions onto the delivery stack at the far end. The masthead plate stands on the frame rails
 // behind the units, with the three desk tabs on its top edge. Sizes are in the engine's own units; the rig scales the engine
