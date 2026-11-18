@@ -904,11 +904,15 @@
   text-align: center;
 }
 
-@media (max-width: 899px) {
-  .newsletter-form--compact .newsletter-form__input {
+/* Touch tablets keep the desktop layout above 899px, so the compact signup's 44px target follows the pointer too. */
+@media (max-width: 899px), (pointer: coarse) {
+  .newsletter-form--compact .newsletter-form__input,
+  .newsletter-form--compact .btn {
     min-height: 44px;
   }
+}
 
+@media (max-width: 899px) {
   .auth__keys,
   .booking__modes {
     grid-template-columns: minmax(0, 1fr);
