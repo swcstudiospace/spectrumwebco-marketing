@@ -127,7 +127,9 @@ function PlanArchitecture({ plan, chosenShape, ask, showChapter }: { plan: Build
             rel="noopener noreferrer"
             style={{ padding: narrow ? "10px 14px" : "6px 12px", fontSize: narrow ? 13 : 12, fontWeight: 600, color: "#ffffff", background: "#7137ea", border: "1px solid #7137ea", borderRadius: 6, textDecoration: "none", minHeight: narrow ? 44 : undefined, display: "inline-flex", alignItems: "center" }}
           >
-            Open PDF ↗
+            {/* Inline-flex trims a trailing space from the text, so the gap before the arrow is a no-break space. */}
+            Open PDF<span aria-hidden="true">{"\u00a0"}↗</span>
+            <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
         </div>
       </div>

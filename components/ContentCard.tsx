@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import "@/app/content-card.css";
 
 type ContentCardProps = {
@@ -53,11 +53,13 @@ const arrow = (
 // The compact listing card shared by blog, news, guides and case studies. The whole card is one link, so nothing
 // inside it is interactive.
 export function ContentCard({ href, title, excerpt, meta, tag, tags, readingTime, cta, media, cover, extraClassName }: ContentCardProps) {
+  // The whole card is the link, so its name would otherwise read every chip, date and the CTA; the title alone names it.
+  const titleId = useId();
   const className = ["product-card product-card--compact post-card content-card", extraClassName].filter(Boolean).join(" ");
   const chips = tags?.slice(0, 3) ?? [];
 
   return (
-    <Link href={href} className={className} data-reveal>
+    <Link href={href} className={className} data-reveal aria-labelledby={titleId}>
       {media ? (
         <span className="content-card__media">{media}</span>
       ) : cover ? (
@@ -73,7 +75,9 @@ export function ContentCard({ href, title, excerpt, meta, tag, tags, readingTime
           {readingTime ? <> · {readingTime}</> : null}
         </span>
       </span>
-      <span className="content-card__title">{title}</span>
+      <span id={titleId} className="content-card__title">
+        {title}
+      </span>
       {excerpt ? <span className="content-card__excerpt">{excerpt}</span> : null}
       {chips.length ? (
         <span className="content-card__tags">
