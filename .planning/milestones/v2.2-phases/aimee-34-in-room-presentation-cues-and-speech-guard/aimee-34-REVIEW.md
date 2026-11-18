@@ -164,8 +164,8 @@ Correlation `ut-mvvqwxsa-84f89805`; new canonical interim docs task depends on a
 
 | A10 finding | Severity / source location | Current disposition and required proof |
 |-------------|----------------------------|----------------------------------------|
-| SEC-OUTBOUND-01 | MAJOR; `convex/voice.ts:259-307` in A10's inspected snapshot | OPEN. Route settlement does not fence latest-meeting callbacks/old cleanup; stale A can mutate/release B. Require exact claim/provider-history resolution, no known-old→latest fallback, ambiguous multiattempt fail-closed and real Convex/signed-route B-state/phone ownership/scheduler isolation. |
-| SEC-OUTBOUND-02 | MAJOR; `convex/voice.ts:284-307` in A10's inspected snapshot | OPEN. Repeated bridge can regress live to indefinitely pending bridging and permit rebinding. Require monotone/idempotent transitions, no clock refresh/second session or terminal revival, real duplicate/reorder/concurrency proof. |
+| SEC-OUTBOUND-01 | MAJOR; `convex/voice.ts:259-307` in A10's inspected snapshot | **CLOSED 2026-11-18 (bb70a9a)**: fixed by `resolveOutboundCallback` (`convex/voice.ts:231-275`), CB10 tests in `convex/outbound.test.ts` 42/42; see the 2026-11-18 addendum. Original finding: OPEN. Route settlement does not fence latest-meeting callbacks/old cleanup; stale A can mutate/release B. Require exact claim/provider-history resolution, no known-old→latest fallback, ambiguous multiattempt fail-closed and real Convex/signed-route B-state/phone ownership/scheduler isolation. |
+| SEC-OUTBOUND-02 | MAJOR; `convex/voice.ts:284-307` in A10's inspected snapshot | **CLOSED 2026-11-18 (bb70a9a)**: fixed by monotone `markBridging` (`convex/voice.ts:440-459`), CB10 :377/:401 in `convex/outbound.test.ts` 42/42; see the 2026-11-18 addendum. Original finding: OPEN. Repeated bridge can regress live to indefinitely pending bridging and permit rebinding. Require monotone/idempotent transitions, no clock refresh/second session or terminal revival, real duplicate/reorder/concurrency proof. |
 
 Latest CONTEXT/plan-04 record exact **CB10 five → CB11 five → amended C11 four** paths, dependencies and observable acceptance before code. Same reserved `ImplementOutboundCore` owner, ONE stable fresh post-C05 worktree from parent seed `6fd88a6`, exclusive C00/C10/C05 handbacks and serial completion handbacks; preserve C05 bounds/signature/ACK/XML and genuine legacy/SMS/fallback fixtures. Deliberate overlap is serial, never a second writer or intermediate deploy. CB10 owns callback changes; C11 backend scope remains obsolete export removal only.
 
@@ -192,7 +192,7 @@ Task `Tphase34-evidence`, correlation `ut-mvvqwxsa-84f89805`. This addendum supe
 | WR-02 generated harness lint output | Main P1 lint 0 errors / 2 unchanged warnings; current f56 browser runs use disposable staging outside the lint tree. | Current proof avoids the old artifact collision; no user dist/results/shell deletion, no claim historical warning never existed. |
 | IN-01 raw GenUI body | Raw transport is intentional; model-boundary filtering/source and supporting call-scene-ai 16 tests remain. | Historical informational scope retained, not a new confidentiality claim. |
 | IN-02 old preflight outside review | Current P1/full source proof identifies preflight support and normal keyless build. | Tested is not reviewed; actual current code review remains pending. |
-| SEC-OUTBOUND-01/02 | Current parent regression proof plus actual A10 `...-security-phase34-hook-r1.json` source-remediation support. | Both formally OPEN; no severity remap or native security/VEX approval. |
+| SEC-OUTBOUND-01/02 | Current parent regression proof plus actual A10 `...-security-phase34-hook-r1.json` source-remediation support. | **Closed 2026-11-18 (bb70a9a)**: code and CB10 tests cited in the 2026-11-18 addendum. Earlier disposition: both formally OPEN. |
 
 The application snapshot is `f56f7f9a7e1c9667e801c18bc307ec2c19c0c37b`: full **196/4027 PASS**, targeted **33/1243 PASS**, types/Convex/normal keyless build exit 0, lint 0 errors / 2 unchanged warnings; local HTTP **68 PASS**; fresh room **9/4/12/11/72 PASS** with integer errors 0. Main actually viewed **144 captures** in 12 sheets plus 3 originals without a new layout defect. Exact P1–P4 artifacts and all 36 truth/19 validation classifications are in VERIFICATION/VALIDATION. These do not manufacture a Reviewer execution or pass.
 
@@ -227,3 +227,14 @@ A01 now records actual registered **`Treviewf56-review` / A09 / `review.code` / 
 
 **Current result: PENDING.** Dispatch is not a completed review, reviewed-files count, native gate PASS or approval. No tests/scans/fixer/`--auto`/`--fix` are authorized. This docs rollup may finish with the exact pending task rather than idle awaiting it; A01 will consume the genuine A09 result and route a bounded later docs update if necessary. Formal QA/runtime, structured Sec/VEX and original live/device/owner barriers remain distinct. Phase 34 gaps/phase35 HOLD remain.
 
+## Addendum 2026-11-18 (HEAD bb70a9a): SEC-OUTBOUND closure and current fixes
+
+This addendum records code evidence on bb70a9a. It is not a fresh full code review, so `status: issues_found` and the 2026-10-13 counts stay as they were.
+
+| Finding | Disposition on bb70a9a | Evidence |
+|---------|------------------------|----------|
+| SEC-OUTBOUND-01 | **Closed** | `resolveOutboundCallback` (`convex/voice.ts:231-275`) resolves against the full attempt history. Duplicate stored ids return `ambiguous` (:252, :256), an unmatched multi-attempt history returns `ambiguous` (:265), and a non-latest match returns `stale` (:271), with no known-old→latest fallback. It is used by every bridge/bind/finish mutation (:413, :446, :468) after MAC and nonce checks. CB10 tests in `convex/outbound.test.ts` (:349, :420, :438, :461, :478, :492) pass 42/42. |
+| SEC-OUTBOUND-02 | **Closed** | `markBridging` (`convex/voice.ts:440-459`) moves only dialing→bridging, refuses terminal states, never regresses `live` or refreshes its clock, and only fills a missing SID. CB10 :377 and :401 pass. |
+| WR-01 | Fixed in code | `scripts/tavus-pal.mjs:1367` uses `Object.create(null)`, with the own-property duplicate guard at :1372. |
+
+The room-level behaviour this review traced (`deckCue` → frame, `SpeechText` × 3) now has production-shell harness proof: cues 9/9, speech 4/4, keyboard 12/12, resize 11/11, errors 0. See the update section in `aimee-34-VERIFICATION.md`.

@@ -192,4 +192,4 @@ Further checks that need a person: landscape on a phone with a notch, 200% text 
 
 ## What waits on a decision
 
-Item 2 (SMS provider and sender), item 6 (CAPTCHA, shared project, off for now), item 7 (linking), item 12 (push or pull request), item 13 (Reown licence and attribution, before `NEXT_PUBLIC_REOWN_PROJECT_ID` is set), item 14 (privacy wording) and item 16 (Phone abuse posture) are decisions, not tasks; item 15 is a one-time check. Until they are made, text sign-in stays "Soon", CAPTCHA stays off, and the branch stays local.
+Item 2 (SMS provider and sender), item 6 (CAPTCHA, shared project, off for now; confirmed 2026-11-18), item 7 (linking), item 12 (push or pull request) and item 16 (Phone abuse posture) are decisions, not tasks; item 15 is a one-time check. Items 13 (Reown licence and attribution) and 14 (privacy wording) were decided on 2026-11-15: keep the build gate and the current licence and privacy copy (phase 55 security record T-55-10, T-55-11). Until the open ones are made, text sign-in stays "Soon" and CAPTCHA stays off.

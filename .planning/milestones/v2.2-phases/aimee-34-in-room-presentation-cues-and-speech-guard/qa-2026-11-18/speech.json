@@ -1,0 +1,117 @@
+{
+  "errors": 0,
+  "scenarios": [
+    {
+      "name": "speech-caption @ 1440x900",
+      "expect": "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim",
+      "pass": true,
+      "pageErrors": [],
+      "first": {
+        "text": "Ming(Ove confirms that in writing.) Then we look at the first slice together.",
+        "labelMing": true,
+        "heldExact": true,
+        "emCount": 1
+      },
+      "held": {
+        "text": "Ming(Ove confirms that in writing.)",
+        "labelMing": true,
+        "heldExact": true,
+        "emCount": 1
+      },
+      "blocked": {
+        "text": "MingOve confirms that in writing.",
+        "labelMing": true,
+        "heldExact": false,
+        "emCount": 0
+      },
+      "visitor": {
+        "text": "YouOur budget is about $50k.",
+        "labelMing": false,
+        "heldExact": false,
+        "emCount": 0
+      }
+    },
+    {
+      "name": "speech-log @ 1440x900",
+      "expect": "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim",
+      "pass": true,
+      "pageErrors": [],
+      "first": {
+        "text": "MingWelcome back. I have your intake draft open and I am ready to walk through it with you.YouWe want one form that books the call and captures the follow-up in the same place.YouExactly. Which slot should that one form offer first?MingJust so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.Ming(Ove confirms that in writing.) Then we look at the first slice together.",
+        "lastLabel": "Ming",
+        "lastText": "(Ove confirms that in writing.) Then we look at the first slice together."
+      },
+      "held": {
+        "text": "MingWelcome back. I have your intake draft open and I am ready to walk through it with you.YouWe want one form that books the call and captures the follow-up in the same place.YouExactly. Which slot should that one form offer first?MingJust so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.Ming(Ove confirms that in writing.) Then we look at the first slice together.Ming(Ove confirms that in writing.)",
+        "lastLabel": "Ming",
+        "lastText": "(Ove confirms that in writing.)"
+      },
+      "blocked": {
+        "text": "MingWelcome back. I have your intake draft open and I am ready to walk through it with you.YouWe want one form that books the call and captures the follow-up in the same place.YouExactly. Which slot should that one form offer first?MingJust so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.Ming(Ove confirms that in writing.) Then we look at the first slice together.Ming(Ove confirms that in writing.)MingOve confirms that in writing.",
+        "lastLabel": "Ming",
+        "lastText": "Ove confirms that in writing."
+      },
+      "visitor": {
+        "text": "MingWelcome back. I have your intake draft open and I am ready to walk through it with you.YouWe want one form that books the call and captures the follow-up in the same place.YouExactly. Which slot should that one form offer first?MingJust so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.Ming(Ove confirms that in writing.) Then we look at the first slice together.Ming(Ove confirms that in writing.)MingOve confirms that in writing.YouOur budget is about $50k.",
+        "lastLabel": "You",
+        "lastText": "Our budget is about $50k."
+      }
+    },
+    {
+      "name": "speech-caption @ 390x844",
+      "expect": "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim",
+      "pass": true,
+      "pageErrors": [],
+      "first": {
+        "text": "Ming · SI Solutions ArchitectMing(Ove confirms that in writing.) Then we look at the first slice together.",
+        "labelMing": true,
+        "heldExact": true,
+        "emCount": 1
+      },
+      "held": {
+        "text": "Ming · SI Solutions ArchitectMing(Ove confirms that in writing.)",
+        "labelMing": true,
+        "heldExact": true,
+        "emCount": 1
+      },
+      "blocked": {
+        "text": "Ming · SI Solutions ArchitectMingOve confirms that in writing.",
+        "labelMing": true,
+        "heldExact": false,
+        "emCount": 0
+      },
+      "visitor": {
+        "text": "Ming · SI Solutions ArchitectYouOur budget is about $50k.",
+        "labelMing": false,
+        "heldExact": false,
+        "emCount": 0
+      }
+    },
+    {
+      "name": "speech-log @ 390x844",
+      "expect": "held-hidden-placeholder-clean-blocked-dropped-visitor-verbatim",
+      "pass": true,
+      "pageErrors": [],
+      "first": {
+        "text": "MingWelcome back. I have your intake draft open and I am ready to walk through it with you.YouWe want one form that books the call and captures the follow-up in the same place.YouExactly. Which slot should that one form offer first?MingJust so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.Ming(Ove confirms that in writing.) Then we look at the first slice together.",
+        "lastLabel": "Ming",
+        "lastText": "(Ove confirms that in writing.) Then we look at the first slice together."
+      },
+      "held": {
+        "text": "MingWelcome back. I have your intake draft open and I am ready to walk through it with you.YouWe want one form that books the call and captures the follow-up in the same place.YouExactly. Which slot should that one form offer first?MingJust so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.Ming(Ove confirms that in writing.) Then we look at the first slice together.Ming(Ove confirms that in writing.)",
+        "lastLabel": "Ming",
+        "lastText": "(Ove confirms that in writing.)"
+      },
+      "blocked": {
+        "text": "MingWelcome back. I have your intake draft open and I am ready to walk through it with you.YouWe want one form that books the call and captures the follow-up in the same place.YouExactly. Which slot should that one form offer first?MingJust so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.Ming(Ove confirms that in writing.) Then we look at the first slice together.Ming(Ove confirms that in writing.)MingOve confirms that in writing.",
+        "lastLabel": "Ming",
+        "lastText": "Ove confirms that in writing."
+      },
+      "visitor": {
+        "text": "MingWelcome back. I have your intake draft open and I am ready to walk through it with you.YouWe want one form that books the call and captures the follow-up in the same place.YouExactly. Which slot should that one form offer first?MingJust so I have got it right, the first release is a single booking form on the current site that offers one slot first, books the call, captures the detail for the draft, and hands Ove everything needed for a personal follow-up, with nothing else in scope until that one path works end to end.Ming(Ove confirms that in writing.) Then we look at the first slice together.Ming(Ove confirms that in writing.)MingOve confirms that in writing.YouOur budget is about $50k.",
+        "lastLabel": "You",
+        "lastText": "Our budget is about $50k."
+      }
+    }
+  ]
+}

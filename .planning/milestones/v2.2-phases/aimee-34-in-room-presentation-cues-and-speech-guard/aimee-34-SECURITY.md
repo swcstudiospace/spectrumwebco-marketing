@@ -4,6 +4,9 @@ slug: "in-room-presentation-cues-and-speech-guard"
 status: draft
 # threats_open = count of OPEN threats at or above workflow.security_block_on severity (the blocking gate)
 threats_open: 1
+threats_open_note: "T-34-SC owner-accepted dated exception, PR #264 pending merge; record not on chore/v22-milestone-closeout (bb70a9a)"
+refreshed: 2026-11-18T13:00:00Z
+refreshed_head: bb70a9a
 asvs_level: 1
 created: "2026-10-13"
 historical_status: verified
@@ -19,6 +22,16 @@ refresh_correlation: ut-mvvqwxsa-84f89805
 > Per-phase security contract: threat register, accepted risks, and audit trail.
 
 ---
+
+## Update 2026-11-18 (HEAD bb70a9a)
+
+`threats_open: 1`. The single blocking item is T-34-SC.
+
+| Item | Status | Evidence |
+|------|--------|----------|
+| SEC-OUTBOUND-01: a stale attempt A could mutate or release attempt B | **closed** | `resolveOutboundCallback` (`convex/voice.ts:231-275`) resolves the callback against the meeting's full attempt history. Duplicate stored provider ids return `ambiguous` (:252, :256), and a multi-attempt history without an explicit match is `ambiguous` (:265). A match that is not the latest attempt returns `stale` (:271), with no known-old→latest fallback. Every bridge/bind/finish mutation goes through it (:413, :446, :468) after `verifyOutboundOp` MAC and `consumeOpNonce`. Tests: `convex/outbound.test.ts` CB10 cases at :349 (all delayed A callbacks fenced after B), :420, :438, :461, :478 and :492. 42/42 pass on bb70a9a. |
+| SEC-OUTBOUND-02: a repeat bridge regresses live or rebinds | **closed** | `markBridging` (`convex/voice.ts:440-459`) refuses `failed`/`ended`, moves only `dialing`→`bridging`, never patches a `live` row's state or clock, and only fills a missing `callSid` after `callSidFree`. Tests: CB10 :377 (reordered/concurrent bridge and bind stay monotone) and :401 (a SID fill on live changes no state or clock). 42/42 pass on bb70a9a. |
+| T-34-SC (high, supply chain) | **open: owner-accepted dated exception, PR #264 pending merge** | Owner decision 2026-11-18: upgrade every dependency that has an advisory fix and accept the rest with a dated exception, rechecked by 2026-12-18 and monthly after that. Next 16.4.6 is in PR #262. The record is `docs/security/dependency-exceptions.md` at de1e6b7 on `chore/deps-advisories` (PR #264). This branch has no `docs/security/`, so the accepted exception is not yet on this tree and the threat still counts. Set `threats_open: 0` once PR #264 merges. |
 
 ## Trust Boundaries
 
@@ -50,7 +63,7 @@ refresh_correlation: ut-mvvqwxsa-84f89805
 | T-34-09 | Information disclosure | TAVUS_CHAPTER_DOCUMENTS value | low | accept | `MEETINGS-SETUP.md:102` documents the value as non-secret; it is in `.env.example:49` and `scripts/convex-env.mjs:15`; `joinRoom` reads `process.env` on every call (`convex/room.ts:145`), so a change applies without a redeploy (see Accepted Risks Log AR-34-03) | closed |
 | T-34-10 | Spoofing | qa-harness stubs | low | accept | 93b0539 touches only `.planning/phases/28-.../qa-harness/*` and the 04-SUMMARY (`git show --name-only`), so no product code changed; the README's Honest limits section says stub traffic is synthesized (`qa-harness/README.md:300,308-309`) (see Accepted Risks Log AR-34-04) | closed |
 | T-34-11 | Information disclosure | speech probe lines in run.mjs | low | mitigate | The probe amounts appear in `qa-harness/run.mjs:1335,1345,1356`; a grep for `$40k`, `$50k` and `about two weeks` across app, components, lib, convex, docs, public, scripts, README and MEETINGS-SETUP finds them only in assertions in `lib/room-events.test.ts`, not in product strings or product docs | closed |
-| T-34-SC | Tampering (supply chain) | Current integrated dependency/runtime accounting | high | mitigate | Original phase-34 no-new-install rationale remains narrow historical evidence, not whole-tree approval. Current immutable adjudication has 15 package records / 11 high / 4 low and artifact-bound recommendations; formal structured VEX/operator authorization remains unresolved. No installed-fix, risk-waiver or ordinary new unfixed code finding is inferred. A10 R1 requires current OPEN while this condition remains. | open |
+| T-34-SC | Tampering (supply chain) | Current integrated dependency/runtime accounting | high | mitigate | Original phase-34 no-new-install rationale remains narrow historical evidence, not whole-tree approval. Current immutable adjudication has 15 package records / 11 high / 4 low and artifact-bound recommendations; formal structured VEX/operator authorization remains unresolved. No installed-fix, risk-waiver or ordinary new unfixed code finding is inferred. A10 R1 requires current OPEN while this condition remains. **2026-11-18:** owner-accepted dated exception, PR #264 pending merge (see the update section). | open (owner-accepted dated exception, PR #264 pending merge) |
 
 *Status: open · closed · open — below high threshold (non-blocking)*
 *Severity: critical > high > medium > low — only open threats at or above workflow.security_block_on count toward threats_open*
@@ -117,13 +130,13 @@ The authored four PLAN threat models deduplicate to **12 unique IDs**, not repea
 | T-34-09 low | Non-secret blank map example, KEYS wiring and per-action join read; P1 env-example 3 and established docs. | AR-34-03 historical only; no refreshed production IDs/env/licence approval. |
 | T-34-10 low | Harness-only hooks/fixtures and explicit synthesized-event limits; P3 pins f56 production paths. | AR-34-04 historical only; synthetic traffic is not live Daily/Tavus. |
 | T-34-11 low | A10 targeted phrase assessment found specific probe strings only in assertions/expected harness records. | Source mitigation supported; exact-phrase assessment is not a general secret/generated-content scanner. |
-| T-34-SC high | Narrow original no-install rationale retained; current whole-tree inventory/operator VEX gate remains unresolved. | **OPEN**, contributes **1** blocking threat. Not a new ordinary unfixed code defect; no current whole-tree approval. |
+| T-34-SC high | Narrow original no-install rationale retained. 2026-11-18: owner decision to upgrade where a fix exists and record a dated exception for the rest; record at `docs/security/dependency-exceptions.md` on PR #264 (de1e6b7). | **Owner-accepted dated exception, PR #264 pending merge.** Still counts **1** in `threats_open` until the record is on this branch. |
 
 Current accounting: **seven declared mitigation controls source-supported**, **four historical low acceptance records not renewed**, **one high SC OPEN**. `threats_open: 1` is this GSD blocking-register count, **not** a translation of two AgentSwarm MAJOR findings, a vulnerability-record count or native security verdict. Historical 12/12 closed/zero-open remains historical.
 
 The current immutable security adjudication `local://ut-mvvqwxsa-84f89805-security-adjudication.json`, SHA `c1a639eeb298a49782b59377ccc136d341e9205be94a62c0a509e40c560b2f58`, retains **15 package records / 11 high / 4 low**. Earlier audit appendix 16/12/4 is a prior inventory, not silently rewritten. Artifact-bound VEX recommendations are not recorded formal VEX, installed fixes or authorization.
 
-`SEC-OUTBOUND-01` and `SEC-OUTBOUND-02` remain **formally OPEN** despite current source-remediation support and parent regression proof. They are tracked separately from the original 12-row register; no MAJOR→high severity remap or formal closure is invented. Live claim-header forwarding remains unverified; ambiguity fails closed, two-hour admission is not lifetime exactly-once/cancellation proof.
+**Superseded 2026-11-18 (bb70a9a): SEC-OUTBOUND-01 and SEC-OUTBOUND-02 are closed; see the update section at the top.** Earlier text: `SEC-OUTBOUND-01` and `SEC-OUTBOUND-02` remain **formally OPEN** despite current source-remediation support and parent regression proof. They are tracked separately from the original 12-row register; no MAJOR→high severity remap or formal closure is invented. Live claim-header forwarding remains unverified; ambiguity fails closed, two-hour admission is not lifetime exactly-once/cancellation proof.
 
 Current application P1/P2/P3/P4 proof is in VERIFICATION: 196/4027 full suite, 68 local HTTP and fresh 9/4/12/11/72 room proof, with Main's actual 144 images. Those passes do not authorize VEX, close native QA/runtime E-CONTRACT, execute a current Reviewer/PR or approve original CALL-04/DEV/device/provider/owner acceptance. UI is the documented historical VIEW reuse, not a fresh security/UI audit. No new sign-off boxes, provider call, scanner or reserved allocation use; phase 34 remains gaps_found and phase 35 HOLD.
 
