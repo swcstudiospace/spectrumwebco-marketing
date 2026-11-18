@@ -313,8 +313,10 @@ function FeedControls({ filter, desks, topTags, moreTags, count, onFilter, onTou
   const rest = moreTags?.filter((tag) => !topKeys.has(tag.key)) ?? [];
   const restValue = rest.some((tag) => tag.key === filter.tag) ? filter.tag : "";
 
+  // A reveal block of its own: the intro's eyebrow above rises in from 42px below, and controls that stayed put would
+  // take that slide across their first label. Rising on the same mapping, the eyebrow starts first and stays clear.
   return (
-    <form className="news-feed__controls" role="search" aria-label="Filter stories" onSubmit={(event) => event.preventDefault()}>
+    <form className="news-feed__controls" role="search" aria-label="Filter stories" data-reveal onSubmit={(event) => event.preventDefault()}>
       <div className="field news-feed__search">
         <label className="field__label" htmlFor={`${id}-q`}>
           Search stories

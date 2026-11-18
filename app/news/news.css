@@ -549,15 +549,28 @@
   }
 }
 
-/* The news feed's search and filters sit in the intro panel above the first window, so the panel spans the listing. */
+/* The news feed's search and filters sit in the intro panel above the first window. Below 900px the panel is the reading
+   card and spans the listing; from 900px up it has no surface and keeps to the chapter text column (.chapter__inner's
+   540px), so the controls stay on the left and the chips wrap instead of running across the stage under the rig. The
+   ground station's left edge sits at about 47% of the viewport (measured 1024-1920), so the column also ends by 44vw:
+   at 1024px it narrows to ~410px and the select and search box stop short of the dishes. */
 .news-feed .listing__intro {
   width: auto;
 }
 
+@media (min-width: 900px) {
+  .news-feed .listing__intro,
+  .news-feed .news-feed__empty {
+    max-width: min(540px, calc(44vw - var(--gutter)));
+  }
+}
+
+/* The controls are a reveal block of their own (NewsFeed.tsx), so they rise on the same mapping as the eyebrow above:
+   the eyebrow always starts first and the gap between them never closes. */
 .news-feed__controls {
   display: grid;
   gap: 18px;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 .news-feed__search .field__input {
@@ -639,6 +652,15 @@
 .news-feed__more[data-active] {
   border-color: var(--violet-600);
   background-color: var(--lilac-100);
+}
+
+/* Touch screens get the 44px target; a fine pointer keeps the compact 36px chips. */
+@media (pointer: coarse) {
+  .news-feed__chip,
+  .news-feed__clear,
+  .news-feed__more.field__input {
+    min-height: 44px;
+  }
 }
 
 .news-feed__summary {

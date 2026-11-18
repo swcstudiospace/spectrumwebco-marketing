@@ -1241,9 +1241,10 @@ textarea {
    1279px. Each glyph carries its chapter's tone instead and travels with it (reveals move and blur each block on its
    own): a 2px stroke painted under the fill gives every letter a solid edge, and a soft halo fades out from it. On a
    same-tone stage both vanish except for the dots right around the letters. Inherited text resolves the halo at
-   .chapter__inner's font size; display headings redeclare it below, so theirs scales with the heading. */
+   .chapter__inner's font size; display headings redeclare it below, so theirs scales with the heading. A listing's intro
+   and foot panels (listing.css) sit on the stage the same way, as light-tone copy. */
 @media (min-width: 900px) {
-  .chapter__inner {
+  :is(.chapter__inner, .listing__panel) {
     --glyph-edge: #fff;
     --glyph-halo:
       0 0 max(0.12em, 2px) #fff,
@@ -1267,7 +1268,7 @@ textarea {
 
   /* Controls, chips, fields and nested cards paint their own surface, gradient text clips its background to the glyphs
      (a shadow would paint over it), and the h1's glitch copies flash in a single colour, so none of them takes either. */
-  .chapter__inner :is(.btn, .badge, .tag, code, .statement--xl, [class*="card"], .live-link, .veil, .auth-key, .contact-pref__option, input, textarea, select),
+  :is(.chapter__inner, .listing__panel) :is(.btn, .badge, .tag, code, .statement--xl, [class*="card"], [class*="chip"], .live-link, .veil, .auth-key, .contact-pref__option, .listing-pager__link, [data-listing-retry], input, textarea, select),
   .chapter__inner [data-glitch]::before,
   .chapter__inner [data-glitch]::after {
     text-shadow: none;
@@ -2780,11 +2781,6 @@ textarea {
   .site-footer__social-link {
     width: 44px;
     height: 44px;
-  }
-
-  .newsletter-form--compact .newsletter-form__input,
-  .newsletter-form--compact .btn {
-    min-height: 44px;
   }
 
   .auth__terms a {

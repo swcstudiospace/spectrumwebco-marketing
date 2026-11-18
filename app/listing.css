@@ -42,7 +42,8 @@
   pointer-events: auto;
 }
 
-/* The intro above the first window and the foot after the last carry the compact light card surface of a phone chapter. */
+/* The intro above the first window and the foot after the last carry the compact light card surface of a phone chapter.
+   At 900px and up they drop it, as chapter copy does (globals.css gives their text the light chapter's glyph halo). */
 .listing__panel {
   max-width: min(var(--listing-width), calc(100% - 2 * var(--gutter)));
   margin-inline: var(--gutter);
@@ -71,6 +72,16 @@
   padding: 0;
   background: none;
   box-shadow: none;
+}
+
+@media (min-width: 900px) {
+  /* No box slides over the stage: the text lines up with the window's cards at the gutter. */
+  .listing__panel {
+    padding-inline: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
 }
 
 .listing__outro {
