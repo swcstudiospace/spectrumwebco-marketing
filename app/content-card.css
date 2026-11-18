@@ -137,9 +137,83 @@
   gap: 8px;
 }
 
-.content-card__media ~ .content-card__excerpt {
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+/* The designed cover of a card without a photo: cut-corner grid lines in the brand violets and a large mono glyph.
+   Each card's custom properties come from a hash of its slug, so the pattern is stable and differs card to card. */
+.content-card__cover {
+  display: grid;
+  place-items: end start;
+  padding: var(--content-card-pad);
+  background:
+    radial-gradient(circle at var(--cover-x) var(--cover-y), rgb(var(--neon-rgb) / 0.28), transparent 55%),
+    repeating-linear-gradient(var(--cover-angle), transparent 0 calc(var(--cover-step) - 1px), rgb(var(--neon-rgb) / 0.22) calc(var(--cover-step) - 1px) var(--cover-step)),
+    repeating-linear-gradient(0deg, transparent 0 calc(var(--cover-step) - 1px), var(--lilac-300) calc(var(--cover-step) - 1px) var(--cover-step)),
+    linear-gradient(135deg, var(--lilac-100), var(--lilac-200));
+}
+
+/* A second cut corner, bottom-right, sized from the seed: the panel echoes the card's own cut-corner surface. */
+.content-card__cover::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--cover-cut);
+  aspect-ratio: 1;
+  background: var(--neon);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  opacity: 0.85;
+}
+
+.content-card__glyph {
+  position: absolute;
+  top: 50%;
+  /* The seeded x varies the composition, clamped so the two-letter glyph (about 1.4em wide) never runs off the cover. */
+  left: clamp(var(--content-card-pad), var(--cover-x), calc(100% - 1.5em - var(--content-card-pad)));
+  translate: 0 -50%;
+  font-family: var(--font-mono);
+  font-size: clamp(56px, 6vw, 88px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--violet-600);
+  opacity: 0.55;
+}
+
+.content-card__cover-label {
+  position: relative;
+  max-width: 70%;
+  overflow: hidden;
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--violet-700);
+  background: rgb(255 255 255 / 0.7);
+}
+
+.content-card__when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+/* At most three chips on one row; any that don't fit are hidden rather than wrapping the card taller. */
+.content-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  height: 24px;
+  overflow: hidden;
+}
+
+.content-card__tags .tag {
+  padding-block: 3px;
+  font-size: 10.5px;
+  white-space: nowrap;
 }
 
 /* margin-top: auto pins the footer to the card's foot, so CTAs share one baseline across a grid row. */

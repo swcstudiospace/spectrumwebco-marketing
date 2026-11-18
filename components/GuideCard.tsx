@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { LockIcon } from "@/components/Lock";
-import { formatDate } from "@/lib/blog";
 import { guidesCopy } from "@/lib/content";
+import { formatDate } from "@/lib/dates";
 import type { Guide } from "@/lib/guides";
+import { ContentCard } from "@/components/ContentCard";
 import "@/app/content-card.css";
 
 type GuideCardProps = {
@@ -13,7 +14,7 @@ type GuideCardProps = {
 };
 
 export function GuideCard({ guide, unlocked, compact }: GuideCardProps) {
-  const classes = ["product-card", "post-card", "guide-card", compact ? "product-card--compact content-card" : "", unlocked ? "" : "guide-card--locked"]
+  const classes = ["product-card", "post-card", "guide-card", unlocked ? "" : "guide-card--locked"]
     .filter(Boolean)
     .join(" ");
   const badge = (
@@ -41,17 +42,20 @@ export function GuideCard({ guide, unlocked, compact }: GuideCardProps) {
 
   if (compact) {
     return (
-      <Link href={`/guides/${guide.slug}`} className={classes} data-reveal>
-        <span className="content-card__meta">
-          <span>{date}</span>
-          {badge}
-        </span>
-        <span className="content-card__title">{guide.title}</span>
-        {guide.description ? <span className="content-card__excerpt">{guide.description}</span> : null}
-        <span className="content-card__foot">
-          <span className="content-card__more">{more}</span>
-        </span>
-      </Link>
+      <ContentCard
+        href={`/guides/${guide.slug}`}
+        title={guide.title}
+        excerpt={guide.description || undefined}
+        meta={
+          <>
+            {date}
+            {badge}
+          </>
+        }
+        cta={unlocked ? guidesCopy.read : guidesCopy.unlock}
+        extraClassName={["guide-card", unlocked ? "" : "guide-card--locked"].filter(Boolean).join(" ")}
+        cover={{ label: "Guide", seed: guide.slug }}
+      />
     );
   }
 

@@ -65,6 +65,20 @@ const HERO_PITCH = [-3, 0, 3];
 // A phone has no pointer aim (live.ts:168 reads mouse only), so it sees the sway and the hold turn at pitch zero.
 const HERO_TOUCH_YAW = [-5, -1, 3, 7, 11, 15, 17];
 const SLOW = 180_000;
+// The stage canvas frame, anchored to the landing engine (same gate as news-stage-geometry.test.ts "content stage frame"):
+// the machine and every cube keep FRAME_MARGIN px inside the canvas on the left and right, stay below the top readout band
+// (READOUT_BAND px tall over the canvas's rightmost READOUT_WIDTH px), and reach no further past the canvas bottom than the
+// landing engine's lowest scene at that viewport, sampled over the hold-turn drift FRAME_DRIFTS.
+const FRAME_MARGIN = 24;
+const FRAME_DRIFTS = [0, 4, 8, 12];
+const READOUT_BAND = 92;
+const READOUT_WIDTH = 260;
+const FRAME_VIEWPORTS: [width: number, height: number][] = [
+  [1280, 800],
+  [1440, 900],
+  [1920, 1080],
+  [2560, 1440],
+];
 
 const SCENES: Scene[] = [
   ["hero", "hero"],
@@ -181,7 +195,8 @@ function machinePoints(rig: Rig, state: RigState): Float32Array {
 }
 
 type Extent = { left: number; right: number; top: number; bottom: number };
-type Profile = { units: number; machine: number; extent: Extent; bounds: Extent };
+// `band`: the least clearance (px) under the top readout band of anything reaching into the readout's columns.
+type Profile = { units: number; machine: number; extent: Extent; bounds: Extent; band: number };
 
 const EMPTY = (): Extent => ({ left: Number.POSITIVE_INFINITY, right: Number.NEGATIVE_INFINITY, top: Number.POSITIVE_INFINITY, bottom: Number.NEGATIVE_INFINITY });
 
@@ -219,11 +234,12 @@ const studyOf = (rig: Rig): string | undefined => [...rigs].find(([, r]) => r ==
  * `bounds` the union of all of them (how far it ever reaches). A case-study hero's machine is measured on every study's rig
  * against that study's copy; the other case-study cubes are measured at the four quarter turns, and every other rig in full.
  */
-function profile(rig: Rig, name: RigName, scene: string, kind: Kind, W: number, H: number): Profile {
+function profile(rig: Rig, name: RigName, scene: string, kind: Kind, W: number, H: number, frameOnly = false): Profile {
   const full = rig === engine || rig === landing || name !== "casestudy";
-  // The hero is swept over its real yaw; the other kinds keep the orbit grid at zero pitch.
-  const views = kind === "hero" ? heroViews(W) : (full ? TURNS : QUARTERS).map((yaw): [number, number] => [yaw, 0]);
-  const key = `${rig.swarm?.uuid ?? ""}|${name}|${scene}|${W}x${H}`;
+  // The hero is swept over its real yaw; the other kinds keep the orbit grid at zero pitch. The frame check samples the
+  // hold-turn drift the news frame gate samples (news-stage-geometry.test.ts DRIFTS).
+  const views = frameOnly ? FRAME_DRIFTS.map((yaw): [number, number] => [yaw, 0]) : kind === "hero" ? heroViews(W) : (full ? TURNS : QUARTERS).map((yaw): [number, number] => [yaw, 0]);
+  const key = `${rig.swarm?.uuid ?? ""}|${name}|${scene}|${W}x${H}|${frameOnly}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const state = stateFor(name, scene);
@@ -232,13 +248,14 @@ function profile(rig: Rig, name: RigName, scene: string, kind: Kind, W: number, 
   if (!formation || !move) throw new Error(`${name}/${scene}: no formation`);
   const swarmParent = rig.swarm?.parent;
   if (!swarmParent) throw new Error(`${name}: no swarm`);
-  const canvas = canvasFor(W, H, kind, rig === landing ? "landing" : "case", studyOf(rig));
+  // The frame gate needs only the canvas size, so it also runs at viewports with no measured hero copy.
+  const canvas = frameOnly ? { ...canvasFor(W, H, "wide"), textRight: Number.NEGATIVE_INFINITY } : canvasFor(W, H, kind, rig === landing ? "landing" : "case", studyOf(rig));
   const points = full || kind === "hero" ? machinePoints(rig, state) : new Float32Array();
   const steps = [0, ...Array.from({ length: move.frames }, (_, i) => ((i + 1) / move.frames) * move.reach)];
   const bobs = [-rig.unitIdle.hover, rig.unitIdle.hover];
   const world = new Vector3();
   const mvp = new Matrix4();
-  const result: Profile = { units: Number.NEGATIVE_INFINITY, machine: Number.NEGATIVE_INFINITY, extent: EMPTY(), bounds: EMPTY() };
+  const result: Profile = { units: Number.NEGATIVE_INFINITY, machine: Number.NEGATIVE_INFINITY, extent: EMPTY(), bounds: EMPTY(), band: Number.POSITIVE_INFINITY };
   let narrowest = Number.POSITIVE_INFINITY;
   for (const [turn, pitchOffset] of views) {
     const camera = cameraFor(name, state, canvas, turn, pitchOffset);
@@ -257,6 +274,7 @@ function profile(rig: Rig, name: RigName, scene: string, kind: Kind, W: number, 
       const px = (half * pxPerUnit) / depth;
       grow(seen, sx, sy, px);
       grow(result.bounds, sx, sy, px);
+      if (sx + px > canvas.cw - READOUT_WIDTH) result.band = Math.min(result.band, sy - px - READOUT_BAND);
       if (sy < 0 || sy > canvas.ch || sx > canvas.cw) return null;
       const right = canvas.lines ? copyRightAt(canvas.lines, sy, px) : canvas.textRight;
       return right === undefined ? null : right - (sx - px);
@@ -451,5 +469,30 @@ describe("content stage footprint", () => {
     const scenes = keys.map((key): Scene => [key, "wide"]);
     const share = chapterArea(rig, name, scenes, 1440, 900, () => true) / chapterArea(landing, "engine", LANDING_SCENES, 1440, 900, isCaseChapter);
     expect(share, `${name} chapter-mean footprint vs the landing engine`).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("case study stage frame", () => {
+  describe.each(FRAME_VIEWPORTS)("at %ix%i", (W, H) => {
+    it("keeps the machine and every study's cubes inside the frame the landing engine keeps", { timeout: SLOW }, () => {
+      const cw = W * 0.66;
+      const ch = H - HEADER;
+      // The landing engine's lowest reach at this viewport (px above the canvas bottom, negative past it).
+      const floor = Math.min(...LANDING_SCENES.map(([scene, kind]) => ch - profile(landing, "engine", scene, kind, W, H, true).bounds.bottom));
+      const misses: string[] = [];
+      for (const [study, rig] of rigs) {
+        for (const [scene, kind] of SCENES) {
+          const { bounds, band } = profile(rig, "casestudy", scene, kind, W, H, true);
+          const sides: [string, number, number][] = [
+            ["left", bounds.left, FRAME_MARGIN],
+            ["right", cw - bounds.right, FRAME_MARGIN],
+            ["bottom", ch - bounds.bottom, floor],
+            ["top band", band, 0],
+          ];
+          for (const [side, clearance, need] of sides) if (clearance < need) misses.push(`${study} ${scene} ${side} ${Math.round(clearance)}px`);
+        }
+      }
+      expect(misses.join("\n"), `case study at ${W}x${H} (bottom limit ${Math.round(floor)}px)`).toBe("");
+    });
   });
 });

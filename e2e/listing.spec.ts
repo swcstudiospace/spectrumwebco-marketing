@@ -176,11 +176,13 @@ test.describe("news desk lighting", () => {
   });
 });
 
-// Infinite scroll appends the next page when a listing has one. The e2e news fixture has 11 stories (NEWS_CONTENT_DIR),
-// and PAGE_SIZE is 9, so /news has two pages. The lead renders under news.latest outside the grid; page 1's grid holds
-// the next 9 stories as cards, and page 2 appends the last one, for 10 cards. /blog (5 posts), /guides (1 listed after the
-// featured guide) and /case-studies (at most 9 files) each fit one page, so they render no pager and no end marker. The
-// sentinel is rendered on every listing, so it is never asserted absent.
+// Infinite scroll adds the next window when a listing has one. The e2e news fixture has 11 stories (NEWS_CONTENT_DIR),
+// and PAGE_SIZE is 9. The lead renders under news.latest outside the grid; the server renders the next 9 stories as the
+// first window, and the scroll sentinel adds the last one as a second window, for 10 cards. /news builds that window
+// from /news/feed.json, which it loads once after hydration (components/news/NewsFeed.tsx); /blog, /guides and
+// /case-studies fetch their /page/N documents instead, and each fits one page (/blog 5 posts, /guides 1 listed after the
+// featured guide, /case-studies at most 9 files), so they render no pager and no end marker. The sentinel is rendered
+// on every listing, so it is never asserted absent.
 const SENTINEL = "[data-listing-sentinel]";
 const END = "[data-listing-end]";
 const NEWS_FIRST_PAGE_CARDS = 9;
@@ -235,8 +237,8 @@ test.describe("infinite scroll", () => {
       expect(await cardScenes(windows.nth(1))).toEqual([listingWindowScene("archive", cardSceneIndex(2, 0))]);
     });
 
-    test("a failed page 2 request shows the alert, and retry appends the page", async ({ page }) => {
-      await page.route("**/news/page/2", (route) => route.abort());
+    test("a failed feed request shows the alert, and retry adds the second window", async ({ page }) => {
+      await page.route("**/news/feed.json", (route) => route.abort());
       await page.goto("/news");
       await hydrated(page);
       await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
@@ -255,9 +257,17 @@ test.describe("infinite scroll", () => {
       await expect(retryButton).toHaveCount(1);
       await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
 
-      await page.unroute("**/news/page/2");
+      await page.unroute("**/news/feed.json");
       await retryButton.click();
-      await expect(page.locator(CARD)).toHaveCount(NEWS_CARDS, { timeout: ENGINE_TIMEOUT });
+      await expect
+        .poll(
+          async () => {
+            await scrollSentinelIntoView(page);
+            return page.locator(CARD).count();
+          },
+          { timeout: ENGINE_TIMEOUT },
+        )
+        .toBe(NEWS_CARDS);
       await expect(alert).toHaveCount(0);
       await expect(page.locator(END)).toHaveCount(1, { timeout: END_TIMEOUT });
     });
@@ -330,11 +340,12 @@ test.describe("paged routes", () => {
   });
 });
 
-// A full page load clears window state, so the marker survives only a client-side navigation.
+// A full page load clears window state, so the marker survives only a client-side navigation. On /news the later windows
+// are rendered by React from /news/feed.json, so their cards are next/link links like the server window's.
 test.describe("appended navigation", () => {
   test.use({ viewport: PHONE });
 
-  test("an appended card navigates client-side: the URL moves to the story and window state survives", async ({ page }) => {
+  test("a card in a later window navigates client-side: the URL moves to the story and window state survives", async ({ page }) => {
     await page.goto("/news");
     await hydrated(page);
     await expect(page.locator(CARD)).toHaveCount(NEWS_FIRST_PAGE_CARDS);
@@ -353,7 +364,7 @@ test.describe("appended navigation", () => {
       Object.assign(window, { __clientNavMarker: 42 });
     });
 
-    // Bring the appended card fully into view at the foot of its beat before clicking it.
+    // Bring the first card of the second window fully into view at the foot of its beat before clicking it.
     const appended = page.locator(CARD).nth(NEWS_FIRST_PAGE_CARDS);
     await appended.evaluate((el) => el.scrollIntoView({ block: "end" }));
     await appended.locator("a[href]").first().click();
@@ -367,5 +378,46 @@ test.describe("appended navigation", () => {
         { timeout: ENGINE_TIMEOUT },
       )
       .toBe(42);
+  });
+});
+
+// The /news feed filters every story in memory once /news/feed.json has loaded. The result count is the live region the
+// feed updates after each filter, so the spec waits on its text rather than on the search debounce. Fixture stories:
+// 11 in all; 9 fillers on the Web3 desk, the lead on Tech, the second story on SI; only filler 07 has "07" in its title.
+test.describe("news search and filters", () => {
+  test.use({ viewport: DESKTOP });
+
+  test("search, desk and Clear filters narrow and restore the feed, with the query in the URL", async ({ page }) => {
+    await page.goto("/news");
+    await hydrated(page);
+    await expect(page.locator('nav[aria-label="Pagination"]')).toHaveCount(0);
+
+    const count = page.locator(".news-feed__count");
+    const search = page.getByRole("searchbox", { name: "Search stories" });
+    await expect(count).toHaveText("11 stories");
+
+    await search.fill("filler 07");
+    await expect(count).toHaveText("1 story", { timeout: ENGINE_TIMEOUT });
+    await expect(page).toHaveURL(/[?&]q=filler\+07(?:&|$)/);
+    await expect(page.locator(CARD)).toHaveCount(1);
+    await expect(page.locator(CARD).locator("a[href]")).toHaveAttribute("href", "/news/e2e-filler-07");
+
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(count).toHaveText("11 stories");
+    await expect(search).toHaveValue("");
+    await expect(page).toHaveURL(/\/news$/);
+
+    await page.getByRole("group", { name: "Desk" }).getByRole("button", { name: "Web3", exact: true }).click();
+    await expect(count).toHaveText("9 stories");
+    await expect(page).toHaveURL(/[?&]desk=Web3(?:&|$)/);
+
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(count).toHaveText("11 stories");
+
+    // One made-up word: matching is by substring, so common words could still hit a fixture's summary.
+    await search.fill("zzqxnomatch");
+    await expect(count).toHaveText("0 stories");
+    await expect(page.locator(".news-feed__empty")).toBeVisible();
+    await expect(page.locator(CARD)).toHaveCount(0);
   });
 });

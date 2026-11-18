@@ -1,5 +1,5 @@
-import { formatDate } from "@/lib/blog";
 import { news } from "@/lib/content";
+import { formatDate } from "@/lib/dates";
 import { getNews, getNewsItem, getNewsMedia } from "@/lib/news";
 import { OG_SIZE, OG_TYPE, ogImage, photoOgImage } from "@/lib/og";
 import { xImage } from "@/lib/x-post";

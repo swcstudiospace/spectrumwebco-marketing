@@ -1,8 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
+import { cache } from "react";
 import { collectionFile, splitSections, slugify, toDate, toFaq, toHtml, toStamp, WORDS_PER_MINUTE, type PostSection } from "@/lib/blog";
 import { site, type Faq } from "@/lib/content";
+import { buildTagIndex, canonicalTags, tagLabels, type FeedStory, type TagCount } from "@/lib/news-filter";
 import { deriveValidSeoDescription, deriveValidSeoTitle, seoDescriptionIssue, seoTitleIssue } from "@/lib/seo-text";
 import { getXPost, xPostId, type XPost } from "@/lib/x-post";
 import { hostOf, isOwnHost } from "@/lib/own-url";
@@ -114,7 +116,7 @@ function read(file: string): NewsItem | null {
     modified: toStamp(data.modified ?? data.updated ?? data.date, `News story "${slug}"`),
     author: String(data.author ?? site.brand),
     category: toCategory(data.category),
-    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+    tags: toTags(data.tags),
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
     words,
     intro: toHtml(must(lead, "lead section").lines.join("\n")),
@@ -126,20 +128,63 @@ function read(file: string): NewsItem | null {
   };
 }
 
-export function getNews(): NewsItem[] {
+// Content files keep whatever tag spellings they were written with; `tags` is the raw list, before canonicalTags.
+function toTags(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String) : [];
+}
+
+function storyFiles(): string[] {
   if (!fs.existsSync(DIR)) return [];
-  return fs
-    .readdirSync(DIR)
-    .filter((f) => f.endsWith(".md") && !f.startsWith("_"))
+  return fs.readdirSync(DIR).filter((f) => f.endsWith(".md") && !f.startsWith("_"));
+}
+
+/**
+ * Every tag of the published stories, canonicalised (lib/news-filter.ts), most used first. Reads front matter only, so a
+ * single story page can show canonical labels without parsing every story's body.
+ */
+export const getNewsTags = cache((): TagCount[] =>
+  buildTagIndex(
+    storyFiles().flatMap((file) => {
+      const { data } = matter(fs.readFileSync(path.join(DIR, file), "utf8"));
+      return data.draft ? [] : [toTags(data.tags)];
+    }),
+  ),
+);
+
+function withCanonicalTags(item: NewsItem, labels: ReadonlyMap<string, string>): NewsItem {
+  return { ...item, tags: canonicalTags(item.tags, labels) };
+}
+
+export function getNews(): NewsItem[] {
+  const labels = tagLabels(getNewsTags());
+  return storyFiles()
     .flatMap((file) => read(file) ?? [])
+    .map((item) => withCanonicalTags(item, labels))
     .sort((a, b) => b.published.localeCompare(a.published));
 }
 
-// Reads only the file the slug names. A slug that collectionFile rejects, or a draft, has no story.
+// Reads only the file the slug names (and the tag vocabulary). A slug that collectionFile rejects, or a draft, has no story.
 export function getNewsItem(slug: string): NewsItem | undefined {
   const file = collectionFile(slug);
   if (!file || !fs.existsSync(path.join(DIR, file))) return undefined;
-  return read(file) ?? undefined;
+  const item = read(file);
+  return item ? withCanonicalTags(item, tagLabels(getNewsTags())) : undefined;
+}
+
+/** A story's card fields for the client feed: what the compact card renders, plus canonical tags for filtering. */
+export function feedStory(item: NewsItem, hero: NewsImage | null): FeedStory {
+  return {
+    slug: item.slug,
+    title: item.title,
+    summary: item.summary,
+    category: item.category,
+    tags: item.tags,
+    date: item.date,
+    published: item.published,
+    image: hero
+      ? { src: hero.src, width: hero.width, height: hero.height, alt: hero.alt, ...(hero.video ? { video: true as const } : {}) }
+      : null,
+  };
 }
 
 function fromPost(post: XPost, title: string): NewsImage[] {

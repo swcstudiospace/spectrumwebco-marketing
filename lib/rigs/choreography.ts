@@ -63,10 +63,11 @@ export const PRESETS = {
     const s = Math.floor(n / 2) / 13;
     return polar(n, p, 2.55, s * TAU * 1.6 + (n % 2) * Math.PI + p, 1.05 + 4.5 * s, 0);
   },
-  // Three counter-rotating shells: one flat, two tipped either way.
+  // Three counter-rotating shells: one flat, two tipped either way. The shell tipped about z turns with the flat one and
+  // crosses it where x is zero, so it runs half a slot behind and the two never share a centre.
   armillary: (n, p) => {
     const q = n % 3;
-    const a = (Math.floor(n / 3) / 9) * TAU + p * (q === 1 ? -1.25 : 1.25);
+    const a = ((Math.floor(n / 3) + (q === 2 ? 0.5 : 0)) / 9) * TAU + p * (q === 1 ? -1.25 : 1.25);
     const x = Math.sin(a) * 2.85;
     const z = Math.cos(a) * 2.85;
     if (q === 1) return cube(n, p, x, 2.8 - z * Math.sin(SHELL_TILT), z * Math.cos(SHELL_TILT), 25);
@@ -87,17 +88,19 @@ export const PRESETS = {
     const a = ((n % 9) / 9) * TAU + p * (q % 2 ? -1.1 : 1.1) + q * 0.5;
     return polar(n, p, 2.8, a, 1.55 + q * 1.2 + Math.sin(a * 2) * 0.5, 12);
   },
-  // Three jets leaving the crown and falling to the deck, breathing in and out.
+  // Three jets leaving the crown and falling to the deck, breathing in and out. Neighbours along a jet breathe nearly
+  // together and the jet twists as it falls, so the cubes over the crown, where the arc flattens, stay a cube apart.
   fountain: (n, p) => {
     const i = Math.floor(n / 3);
-    const s = clamp01(((i + 0.4) / 9) * (1 + 0.1 * Math.sin(p * 2 + i)));
-    return polar(n, p, 0.6 + 2.35 * s, ((n % 3) / 3) * TAU + p * 0.5 + s * 0.9, 5.5 - 4.3 * s ** 1.6 + 0.8 * Math.sin(Math.PI * s), 35 - 20 * s, 0.9);
+    const s = clamp01(((i + 0.4) / 9) * (1 + 0.1 * Math.sin(p * 2 + i * 0.3)));
+    return polar(n, p, 0.6 + 2.35 * s, ((n % 3) / 3) * TAU + p * 0.5 + s * 1.4, 5.5 - 4.3 * s ** 1.6 + 0.8 * Math.sin(Math.PI * s), 35 - 20 * s, 0.9);
   },
-  // Three small rings spinning round the core crystal, inside the glass.
+  // Three small rings spinning round the core crystal: on the gantry, above the robot arms and inside the crane's legs,
+  // and wide enough that cubes handing over between them and the outer presets pass a cube apart.
   converge: (n, p) => {
     const q = n % 3;
     const a = (Math.floor(n / 3) / 9) * TAU + p * (q % 2 ? -1.4 : 1.4);
-    return polar(n, p, 0.62 + 0.07 * Math.sin(p * 2 + n), a, 1.55 + q * 0.65, 0, 0.62);
+    return polar(n, p, 1.15 + 0.07 * Math.sin(p * 2 + n), a, 2 + q * 0.7, 0, 0.62);
   },
   // Three stacks rising beside the engine, twisting slowly.
   pillars: (n, p) => {

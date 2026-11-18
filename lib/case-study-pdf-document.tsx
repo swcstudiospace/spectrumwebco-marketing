@@ -1,7 +1,7 @@
 import { Document, Page, Polygon, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { colors } from "../emails/theme";
-import { formatDate } from "./blog";
 import { BRAND, BRAND_DOMAIN, PDF_FAMILY, PDF_WEIGHT } from "./case-study-pdf-brand";
+import { formatDate } from "./dates";
 import type { Faq } from "./content";
 import { renderedSections, type CaseStudySource, type ProductCaseStudy } from "./product-case-studies";
 import { must } from "./must";

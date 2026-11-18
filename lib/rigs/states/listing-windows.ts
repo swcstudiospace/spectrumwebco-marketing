@@ -15,6 +15,27 @@ export function nearerOnDesktop(table: StateTable, share: number, skip: readonly
   }
 }
 
+/**
+ * Fits scenes inside the desktop stage frame (lib/rigs/news-stage-geometry.test.ts "content stage frame"): each entry
+ * lowers the look by `rise` world units, which lifts the object on screen clear of the bottom brackets, and takes `share`
+ * of the distance. Keys are scenes without their beat-view suffix, so a chapter's views fit with it. phoneLift and
+ * narrowScale undo both on a narrow canvas, so phones keep the fit their own checks were tuned for. Run it after the
+ * windows and views are added.
+ */
+export function fitOnDesktop(table: StateTable, fits: Readonly<Record<string, readonly [rise: number, share: number]>>): void {
+  for (const [key, state] of Object.entries(table)) {
+    const fit = fits[key.replace(/~\d+$/, "")];
+    if (!fit) continue;
+    const [rise, share] = fit;
+    table[key] = {
+      ...state,
+      cam: { ...state.cam, dist: state.cam.dist * share, y: state.cam.y - rise },
+      narrowScale: (state.narrowScale ?? 1) / share,
+      phoneLift: (state.phoneLift ?? 0) + rise,
+    };
+  }
+}
+
 /** Degrees the camera turns from one window of a listing to the next. */
 export const LISTING_WINDOW_TURN = 18;
 

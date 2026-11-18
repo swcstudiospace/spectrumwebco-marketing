@@ -112,8 +112,8 @@ Owner request (2026-10-15): phase 46 adds a floating generative build-plan board
 - [x] **Phase 59: USSR Stack Rename: Substrate and Swarm** - Code: Agent Swarm and Agent Substrate are Swarm and Substrate in every page, link, URL and metadata, with 308 redirects from /tools/agent-* (SPE-32674) (completed 2026-11-16)
 - [x] **Phase 60: Content Card Redesign for 3x3 Windows** - Code: compact content cards with aligned rows, clamped text and one link per card in blog, news, guides and case-study listings (SPE-32672) (completed 2026-11-16)
 - [x] **Phase 61: Cinematic Content Engine Stages** - Code: the six content rigs rebuilt taller with landing-or-better cube travel (SPE-32671) (completed 2026-11-16; owner sign-off pending, superseded by phase 63)
-- [ ] **Phase 62: Full-Site Visual Audit and Fixes** - Code: reproducible Playwright visual audit, production baseline and audit-driven fixes (SPE-32673) (in progress)
-- [ ] **Phase 63: Content Rig Redesign** - Code: the six content rigs redesigned from scratch to the landing/Tools standard (SPE-33570)
+- [x] **Phase 62: Full-Site Visual Audit and Fixes** - Code: reproducible Playwright visual audit across 15 viewports in Chromium and WebKit, production baseline, and root-cause fixes (desktop card boxes, hero clash, title clipping, touch targets, frozen intros, invisible parts, stage frame gate) (SPE-32673, SPE-33572) (completed 2026-11-18)
+- [x] **Phase 63: Content Rig Redesign** - Code: six content rigs redesigned (typewriter, ground station, archive jukebox, pop-up book, rotary press, assembly gantry), shared ContentCard, one-page news feed with search and tag filters, and a measured cube choreography pass (SPE-33569, SPE-33570) (completed 2026-11-18; owner visual sign-off pending)
 
 ## Phase Details
 
@@ -620,20 +620,20 @@ Plans:
 **Goal:** Every route is audited at phone, tablet, laptop and large-desktop sizes in Chromium and WebKit, scrolled end to end, and every blocker and major defect is fixed at its root component
 **Requirements**: SPE-32673, SPE-33572
 **Depends on:** Phase 61
-**Plans:** 0/1 plans complete
+**Plans:** 1/1 plans complete
 
 Plans:
-- [ ] aimee-62-01: Visual audit harness, baseline, fixes and re-verification
+- [x] aimee-62-01: Visual audit harness, baseline, fixes and re-verification
 
 ### Phase 63: Content Rig Redesign
 
 **Goal:** The six content rigs are redesigned from scratch to the owner's standard set by the landing, Tools, Services and Products stages
 **Requirements**: SPE-33570, SPE-33569
 **Depends on:** Phase 62 merge
-**Plans:** 0/1 plans complete
+**Plans:** 1/1 plans complete
 
 Plans:
-- [ ] aimee-63-01: Content rig redesign
+- [x] aimee-63-01: Content rig redesign
 
 ## v2.2 Planning Decomposition (2026-11-10 internal pass)
 

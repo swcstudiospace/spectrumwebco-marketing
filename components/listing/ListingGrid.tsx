@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import "@/app/listing.css";
 import { beginRequest, canRequest, createFeed, fail, receive, retry, type FeedState } from "@/lib/listing-feed";
 import { breatherSceneIndex, cardSceneIndex } from "@/lib/listing-pages";
@@ -96,6 +96,7 @@ export function ListingGrid(props: ListingGridProps) {
 
 function ListingFeed({ cards, basePath, page, pages, scene, chapter, intro, outro }: ListingGridProps) {
   const router = useRouter();
+  const live = useFeedLive();
   const windowsRef = useRef<HTMLDivElement>(null);
   // React renders no children here, so the windows appended into it are never reconciled away.
   const moreRef = useRef<HTMLDivElement>(null);
@@ -234,39 +235,17 @@ function ListingFeed({ cards, basePath, page, pages, scene, chapter, intro, outr
     retryButtonRef.current?.focus();
   }, [feed.status]);
 
-  const pageHref = (n: number) => (n === 1 ? basePath : `${basePath}/page/${n}`);
-
   return (
     <div className="listing">
       {intro ? <div className="listing__panel listing__intro">{intro}</div> : null}
 
       <div ref={windowsRef} className="listing__windows" onClick={onWindowsClick}>
-        <section className={WINDOW_CLASS} data-chapter={chapter}>
-          <div className="chapter__inner">
-            <ul className="listing-grid">
-              {cards.map((card, index) => (
-                <li
-                  key={`${page}-${index}`}
-                  className="listing-grid__item listing-grid__card"
-                  data-scene={listingWindowScene(scene, cardSceneIndex(page, index))}
-                >
-                  {card}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <ListingWindow cards={cards} page={page} scene={scene} chapter={chapter} />
         <div ref={moreRef} data-listing-more />
       </div>
 
       <div className="listing__panel listing__foot">
-        {feed.status === "loading" ? (
-          <div className="listing-grid listing-skeletons" aria-hidden="true">
-            {Array.from({ length: SKELETON_COUNT }, (_, i) => (
-              <div key={i} className="listing-grid__skeleton" />
-            ))}
-          </div>
-        ) : null}
+        {feed.status === "loading" ? <ListingSkeletons /> : null}
 
         <div ref={sentinelRef} data-listing-sentinel aria-hidden="true" />
 
@@ -283,49 +262,100 @@ function ListingFeed({ cards, basePath, page, pages, scene, chapter, intro, outr
           {feed.status === "end" && pages > 1 ? <p data-listing-end>You have reached the end.</p> : null}
         </div>
 
-        {pages > 1 ? (
-          <nav className="listing-pager" aria-label="Pagination">
-            <ol className="listing-pager__list">
-              <li>
-                {page > 1 ? (
-                  <Link className="listing-pager__link listing-pager__link--step" href={pageHref(page - 1)} rel="prev" aria-label="Previous page">
-                    Previous
-                  </Link>
-                ) : (
-                  <span className="listing-pager__link listing-pager__link--step">
-                    Previous <span className="visually-hidden">(no previous page)</span>
-                  </span>
-                )}
-              </li>
-              {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-                <li key={n}>
-                  <Link
-                    className="listing-pager__link"
-                    href={pageHref(n)}
-                    aria-label={`Page ${n}`}
-                    aria-current={n === page ? "page" : undefined}
-                  >
-                    {n}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                {page < pages ? (
-                  <Link className="listing-pager__link listing-pager__link--step" href={pageHref(page + 1)} rel="next" aria-label="Next page">
-                    Next
-                  </Link>
-                ) : (
-                  <span className="listing-pager__link listing-pager__link--step">
-                    Next <span className="visually-hidden">(no next page)</span>
-                  </span>
-                )}
-              </li>
-            </ol>
-          </nav>
-        ) : null}
+        {/* Server HTML keeps the pager for crawlers and readers without JavaScript. Once the feed is live it appends every
+            page itself, so the pager returns only as a way on when a page request fails. */}
+        {pages > 1 && (!live || feed.status === "error") ? <ListingPager basePath={basePath} page={page} pages={pages} /> : null}
 
         {outro ? <div className="listing__outro">{outro}</div> : null}
       </div>
     </div>
+  );
+}
+
+const noSubscribe = () => () => {};
+
+/**
+ * False in server HTML and while hydrating, true once the client feed runs. The numbered pager renders until then, so
+ * crawlers and readers without JavaScript keep it; a live feed loads every window itself and drops it.
+ */
+export function useFeedLive(): boolean {
+  return useSyncExternalStore(noSubscribe, () => true, () => false);
+}
+
+type ListingWindowProps = { cards: ReactNode[]; page: number; scene: string; chapter: string };
+
+/** One 3x3 window. Every card turns the stage to its own listing scene, numbered from the window's page. */
+export function ListingWindow({ cards, page, scene, chapter }: ListingWindowProps) {
+  return (
+    <section className={WINDOW_CLASS} data-chapter={chapter}>
+      <div className="chapter__inner">
+        <ul className="listing-grid">
+          {cards.map((card, index) => (
+            <li
+              key={`${page}-${index}`}
+              className="listing-grid__item listing-grid__card"
+              data-scene={listingWindowScene(scene, cardSceneIndex(page, index))}
+            >
+              {card}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** The pause before a later window, where only the stage shows. */
+export function ListingBreather({ page, scene }: { page: number; scene: string }) {
+  return <div className="chapter chapter--breather" data-scene={listingWindowScene(scene, breatherSceneIndex(page))} aria-hidden="true" />;
+}
+
+export function ListingSkeletons() {
+  return (
+    <div className="listing-grid listing-skeletons" aria-hidden="true">
+      {Array.from({ length: SKELETON_COUNT }, (_, i) => (
+        <div key={i} className="listing-grid__skeleton" />
+      ))}
+    </div>
+  );
+}
+
+/** Numbered pages of a listing, for crawlers and readers without JavaScript. */
+export function ListingPager({ basePath, page, pages }: { basePath: string; page: number; pages: number }) {
+  const pageHref = (n: number) => (n === 1 ? basePath : `${basePath}/page/${n}`);
+  return (
+    <nav className="listing-pager" aria-label="Pagination">
+      <ol className="listing-pager__list">
+        <li>
+          {page > 1 ? (
+            <Link className="listing-pager__link listing-pager__link--step" href={pageHref(page - 1)} rel="prev" aria-label="Previous page">
+              Previous
+            </Link>
+          ) : (
+            <span className="listing-pager__link listing-pager__link--step">
+              Previous <span className="visually-hidden">(no previous page)</span>
+            </span>
+          )}
+        </li>
+        {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+          <li key={n}>
+            <Link className="listing-pager__link" href={pageHref(n)} aria-label={`Page ${n}`} aria-current={n === page ? "page" : undefined}>
+              {n}
+            </Link>
+          </li>
+        ))}
+        <li>
+          {page < pages ? (
+            <Link className="listing-pager__link listing-pager__link--step" href={pageHref(page + 1)} rel="next" aria-label="Next page">
+              Next
+            </Link>
+          ) : (
+            <span className="listing-pager__link listing-pager__link--step">
+              Next <span className="visually-hidden">(no next page)</span>
+            </span>
+          )}
+        </li>
+      </ol>
+    </nav>
   );
 }

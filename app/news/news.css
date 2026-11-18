@@ -548,3 +548,149 @@
     --listing-width: min(1200px, 70vw);
   }
 }
+
+/* The news feed's search and filters sit in the intro panel above the first window. Below 900px the panel is the reading
+   card and spans the listing; from 900px up it has no surface and keeps to the chapter text column (.chapter__inner's
+   540px), so the controls stay on the left and the chips wrap instead of running across the stage under the rig. The
+   ground station's left edge sits at about 47% of the viewport (measured 1024-1920), so the column also ends by 44vw:
+   at 1024px it narrows to ~410px and the select and search box stop short of the dishes. */
+.news-feed .listing__intro {
+  width: auto;
+}
+
+@media (min-width: 900px) {
+  .news-feed .listing__intro,
+  .news-feed .news-feed__empty {
+    max-width: min(540px, calc(44vw - var(--gutter)));
+  }
+}
+
+/* The controls are a reveal block of their own (NewsFeed.tsx), so they rise on the same mapping as the eyebrow above:
+   the eyebrow always starts first and the gap between them never closes. */
+.news-feed__controls {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.news-feed__search .field__input {
+  max-width: 560px;
+}
+
+.news-feed__group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.news-feed__legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.news-feed__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Cut-corner chips: a pressed chip is a filter in force. */
+.news-feed__chip,
+.news-feed__clear {
+  --chip-cut: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  clip-path: polygon(var(--chip-cut) 0, 100% 0, 100% calc(100% - var(--chip-cut)), calc(100% - var(--chip-cut)) 100%, 0 100%, 0 var(--chip-cut));
+  background: var(--lilac-100);
+  color: var(--violet-700);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.news-feed__chip:hover,
+.news-feed__clear:hover {
+  background: var(--lilac-200);
+}
+
+.news-feed__chip[aria-pressed="true"] {
+  background: var(--violet-600);
+  color: var(--white);
+}
+
+.news-feed__chip:focus-visible,
+.news-feed__clear:focus-visible {
+  outline: 2px solid var(--violet-500);
+  outline-offset: 2px;
+}
+
+.news-feed__more.field__input {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  padding-block: 0;
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--violet-700);
+}
+
+.news-feed__more[data-active] {
+  border-color: var(--violet-600);
+  background-color: var(--lilac-100);
+}
+
+/* Touch screens get the 44px target; a fine pointer keeps the compact 36px chips. */
+@media (pointer: coarse) {
+  .news-feed__chip,
+  .news-feed__clear,
+  .news-feed__more.field__input {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.news-feed__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.news-feed__count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.news-feed__empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-block: 24px;
+}
+
+.news-feed__empty > p {
+  margin: 0;
+}
+
+.news-feed__empty-title {
+  font-weight: 600;
+}

@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/blog";
+import { formatDate } from "@/lib/dates";
 import { getGuide, getGuides } from "@/lib/guides";
 import { OG_SIZE, OG_TYPE, ogImage } from "@/lib/og";
 import { must } from "@/lib/must";

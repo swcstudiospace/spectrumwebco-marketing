@@ -5,12 +5,14 @@ import { ink } from "@/lib/engine/palette";
 import { UNIT_COUNT } from "@/lib/engine/parts";
 import { createViewport, type Viewport } from "@/lib/engine/viewport";
 import { applyPose, unitWriter, type Rig } from "@/lib/rigs/kit";
-import { phoneSpanOf } from "@/lib/rigs/meta";
+import { phoneSpanOf, rigMeta } from "@/lib/rigs/meta";
 import { setupLive, type Live } from "@/lib/motion/live";
 import { loadRig } from "@/lib/rigs/registry";
 import { createScanner, type Scanner } from "@/lib/rigs/scanner";
 import { stateFor } from "@/lib/rigs/states";
-import type { RigName, RigState, RigVariant, Unit } from "@/lib/rigs/types";
+import type { ArcTransit, RigName, RigState, RigVariant, Unit } from "@/lib/rigs/types";
+import { arcPoints, pointAt, UNIT_KEYS as KEYS } from "@/lib/motion/arc";
+import { wake } from "@/lib/motion/idle";
 import { engineReady } from "@/lib/motion/transition";
 import { clamp, offsetWithin, pad, qs, qsa } from "@/lib/motion/dom";
 import { beatAt, collapseByOffset } from "@/lib/motion/chapters";
@@ -72,9 +74,8 @@ function poseSteps(rig: Rig, s: RigState) {
   }));
 }
 
-type Segment = { t0: number; t1: number; points: Unit[]; ease: (t: number) => number };
+export type Segment = { t0: number; t1: number; points: Unit[]; ease: (t: number) => number };
 
-const KEYS = ["x", "y", "z", "rotateX", "rotateY", "rotateZ", "scale"] as const;
 const easeUnits = eases.inOut(3);
 const linear = (t: number) => t;
 
@@ -90,17 +91,62 @@ function sample(track: Segment[], time: number, base: Unit, out: Unit) {
     for (const k of KEYS) out[k] = base[k] ?? 1;
     return;
   }
-  const p = Math.min(1, Math.max(0, (time - seg.t0) / Math.max(1, seg.t1 - seg.t0)));
-  const last = seg.points.length - 1;
-  const k = seg.ease(p) * last;
+  pointAt(seg.points, seg.ease(Math.min(1, Math.max(0, (time - seg.t0) / Math.max(1, seg.t1 - seg.t0)))), out);
+}
+
+/** When the cubes move into states[c]: the transit runs `start` to `end` over `span`, then the hold plays for `hold`. */
+export type BeatTiming = { start: number; span: number; end: number; hold: number };
+
+/**
+ * Every cube's precomputed track through a page: a staggered transit into each state after the first (straight, or
+ * along arcPoints when the rig opts into `arc`), then the state's hold where it lasts over 40px. `timing[c]` times
+ * states[c]; timing[0] (the hero) is not read.
+ */
+export function unitTracks(rig: Rig, states: RigState[], timing: BeatTiming[], from: Unit[], arc?: ArcTransit): Segment[][] {
+  const tracks: Segment[][] = from.map(() => []);
+  const cursor = from.map((u) => ({ ...u }));
+  for (let c = 1; c < states.length; c++) {
+    const next = states[c];
+    const { start, span, end, hold } = timing[c];
+    const target = unitsOf(rig, next);
+    if (target) {
+      cursor.forEach((at, n) => {
+        const t0 = start + span * 0.38 * (((n * 7) % UNIT_COUNT) / (UNIT_COUNT - 1));
+        const to = { ...at, ...target[n] };
+        tracks[n].push({ t0, t1: t0 + span * 0.62, points: arc ? arcPoints(at, to, n, arc) : [at, to], ease: easeUnits });
+        cursor[n] = to;
+      });
+    }
+    if (hold > 40) {
+      const held = holdPoints(rig, next, cursor);
+      if (held) {
+        cursor.forEach((_, n) => {
+          tracks[n].push({ t0: end, t1: end + hold, points: held[n], ease: linear });
+          cursor[n] = held[n][held[n].length - 1];
+        });
+      }
+    }
+  }
+  return tracks;
+}
+
+// The hero hold of an arc rig plays on the clock, not on scroll (the hero chapter scrolls out within 5% of a viewport):
+// a sine ping-pong through its keyframes, out and back once per HERO_CYCLE ms, fading out as each cube's first transit
+// carries it off, so that transit leaves from wherever the hold has it.
+const HERO_CYCLE = 14000;
+const SWAY = ["x", "y", "z", "rotateX", "rotateY"] as const;
+
+function heroSway(keys: Unit[], track: Segment[], time: number, clock: number, rest: Unit, out: Unit) {
+  const first = track[0];
+  const fade = !first || time <= first.t0 ? 1 : 1 - first.ease(Math.min(1, (time - first.t0) / Math.max(1, first.t1 - first.t0)));
+  if (fade <= 0) return;
+  const last = keys.length - 1;
+  const k = ((1 - Math.cos((2 * Math.PI * clock) / HERO_CYCLE)) / 2) * last;
   const i = Math.min(last - 1, Math.floor(k));
   const f = k - i;
-  const a = seg.points[i];
-  const b = seg.points[i + 1];
-  for (const key of KEYS) {
-    const from = a[key] ?? 1;
-    out[key] = from + ((b[key] ?? 1) - from) * f;
-  }
+  const a = keys[i];
+  const b = keys[i + 1];
+  for (const key of SWAY) out[key] += (a[key] + (b[key] - a[key]) * f - rest[key]) * fade;
 }
 
 function unitsOf(rig: Rig, s: RigState, step = 0): Unit[] | null {
@@ -351,6 +397,9 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
   let startUnits: Unit[] | null = null;
   let timeline: Timeline | null = null;
   const tracks: Segment[][] = instances.map(() => []);
+  // Arc rigs (rigMeta arcTransit) curve their transits and play the hero hold on the clock (see heroSway).
+  const arc = rigMeta[rigName]?.arcTransit;
+  let hero: Unit[][] | null = null;
   const poseTracks: { mount: Object3D; track: PoseSegment[]; pose: Record<string, number> }[] = [];
   const pop = instances.map(() => ({ s: 1 }));
 
@@ -388,6 +437,8 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
   let frame = 0;
   let ready = false;
   let disposed = false;
+  // Releases the idle hold the intro takes (see wake); a no-op until the intro starts.
+  let releaseIntro = () => {};
   // Web-font loads change label sizes without resizing the host, so neither
   // ResizeObserver fires; re-cache once when fonts settle. Guarded: a
   // disposed engine never touches labels.
@@ -458,8 +509,10 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
     }
     if (timeline && startUnits) {
       const time = timeline.currentTime;
+      const clock = loop ? loop.currentTime : 0;
       for (let n = 0; n < instances.length; n++) {
         sample(tracks[n], time, startUnits[n], instances[n]);
+        if (hero) heroSway(hero[n], tracks[n], time, clock, startUnits[n], instances[n]);
         instances[n].scale = (instances[n].scale ?? 1) * pop[n].s;
       }
     }
@@ -523,6 +576,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
 
   const cleanup = () => {
     disposed = true;
+    releaseIntro();
     window.clearTimeout(growTimer);
     growth.disconnect();
     timeline?.revert();
@@ -652,7 +706,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
     timeline = tl;
     if (rig) poseSteps(rig, states[0]).forEach(({ target, params }) => poseTracks.push({ mount: target, track: [], pose: { ...params } }));
     const poseCursor = poseTracks.map((p) => ({ ...p.pose }));
-    const cursor: Unit[] = instances.map((u, n) => ({ ...(startUnits?.[n] ?? u) }));
+    const timing: BeatTiming[] = [{ start: 0, span: 0, end: 0, hold: 0 }];
 
     let orbitRot = states[0].cam.rot;
     const spun: Record<string, number> = {};
@@ -666,6 +720,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
       const span = end - start;
       const nextStart = c + 1 < states.length ? clamp(offsets[c + 1] - vh * 0.95, end + 1, total) : total;
       const hold = nextStart - end;
+      timing.push({ start, span, end, hold });
 
       if (rig && vp) {
         let rot = next.cam.rot;
@@ -687,24 +742,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
         });
         if (rig.light) tl.add(rig.light, { intensity: next.light ?? 7, duration: span * 0.6 }, start + span * 0.3);
 
-        const target = unitsOf(rig, next);
-        if (target) {
-          instances.forEach((_, n) => {
-            const t0 = start + span * 0.38 * (((n * 7) % UNIT_COUNT) / (UNIT_COUNT - 1));
-            const to = { ...cursor[n], ...target[n] };
-            tracks[n].push({ t0, t1: t0 + span * 0.62, points: [cursor[n], to], ease: easeUnits });
-            cursor[n] = to;
-          });
-        }
-
         if (hold > 40) {
-          const held = holdPoints(rig, next, cursor);
-          if (held) {
-            instances.forEach((_, n) => {
-              tracks[n].push({ t0: end, t1: end + hold, points: held[n], ease: linear });
-              cursor[n] = held[n][held[n].length - 1];
-            });
-          }
           for (const [name, degrees] of Object.entries(next.spin ?? {})) {
             const spinner = rig.spinners[name];
             if (!spinner) continue;
@@ -731,6 +769,10 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
       const arriving = labelsFor(next).filter((l) => !prevLabels.includes(l.dataset.stageLabel ?? ""));
       if (leaving.length) tl.add(leaving, { opacity: 0, duration: vh * 0.1 }, start);
       if (arriving.length) tl.add(arriving, { opacity: 1, duration: vh * 0.12, delay: stagger(Math.min(vh * 0.04, (vh * 0.16) / arriving.length)) }, end - vh * 0.16);
+    }
+    if (rig) {
+      unitTracks(rig, states, timing, instances.map((u, n) => startUnits?.[n] ?? u), arc).forEach((track, n) => (tracks[n] = track));
+      hero = arc && startUnits ? holdPoints(rig, first, startUnits) : null;
     }
 
     const stepChapters = chapters.map((el, c) => ({ el, c })).filter(({ el }) => el.dataset.step !== undefined);
@@ -788,7 +830,10 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
         measureLabels();
         measureHostScreen();
         measureCopy();
-        const intro = createTimeline({ defaults: { ease: "out(4)" } }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
+        // The intro starts without input; a slow compile can land after the idle sleep, which would freeze its first
+        // frame, so the engine stays awake until the intro has played.
+        releaseIntro = wake();
+        const intro = createTimeline({ defaults: { ease: "out(4)" }, onComplete: () => releaseIntro() }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
         if (built.intro.length) {
           intro.add(built.intro, { y: 0, duration: 1200, ease: "outBack(1.25)", delay: stagger(90) }, 250);
         }

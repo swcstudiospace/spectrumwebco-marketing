@@ -17,7 +17,12 @@ function fadeOut(el: HTMLElement, soft: boolean) {
   });
 }
 
-function passThrough(el: HTMLElement, vh: number, soft: boolean) {
+// A block's whole pass: it rises in over IN of the viewport, holds, and drifts out once its bottom is within 18% of
+// the top. A split heading passes `enter: false` (its words rise on their own) and keeps only the exit, so a heading
+// and the eyebrow above it leave on the same mapping: the upper one always starts first and the gap never closes.
+// A block sitting directly above a split heading (its eyebrow) passes `rise: false`: it fades in without the 42px
+// rise, because the heading below it doesn't move as a block and a rising eyebrow would slide down across its words.
+function passThrough(el: HTMLElement, vh: number, soft: boolean, enter = true, rise = true) {
   const h = el.offsetHeight;
   const range = vh + h;
   const inEnd = clamp((vh * IN) / range, 0.04, 0.45);
@@ -27,21 +32,21 @@ function passThrough(el: HTMLElement, vh: number, soft: boolean) {
   const c = 1000 - a - b;
   animate(el, {
     opacity: [
-      { from: OPACITY_FLOOR, to: 1, duration: a, ease: "out(2)" },
+      { from: enter ? OPACITY_FLOOR : 1, to: 1, duration: a, ease: "out(2)" },
       { to: 1, duration: b, ease: "linear" },
       { to: OPACITY_FLOOR, duration: c, ease: "in(2)" },
     ],
     ...(soft
       ? {
           filter: [
-            { from: "blur(8px)", to: "blur(0px)", duration: a, ease: "out(2)" },
+            { from: enter ? "blur(8px)" : "blur(0px)", to: "blur(0px)", duration: a, ease: "out(2)" },
             { to: "blur(0px)", duration: b, ease: "linear" },
             { to: "blur(6px)", duration: c, ease: "in(2)" },
           ],
         }
       : {}),
     y: [
-      { from: 42, to: 0, duration: a, ease: "out(3)" },
+      { from: enter && rise ? 42 : 0, to: 0, duration: a, ease: "out(3)" },
       { to: 0, duration: b, ease: "linear" },
       { to: -30, duration: c, ease: "in(2)" },
     ],
@@ -67,7 +72,8 @@ function riseWords(heading: HTMLElement, words: HTMLElement[], vh: number) {
   const hold = 1000 - rise - step * (words.length - 1);
   animate(words, {
     y: [
-      { from: "110%", to: "0%", duration: rise, ease: "out(3)" },
+      // 130%: the word starts wholly below its clip box, which reaches 0.18em under the line (globals.css).
+      { from: "130%", to: "0%", duration: rise, ease: "out(3)" },
       { to: "0%", duration: hold, ease: "linear" },
     ],
     opacity: [
@@ -124,10 +130,10 @@ export function createReveals(reduce: boolean) {
       splits.push(split);
       utils.set(heading, { opacity: 1 });
       riseWords(heading, split.words, vh);
-      fadeOut(heading, soft);
+      passThrough(heading, vh, soft, false);
     }
 
-    for (const block of blocks) passThrough(block, vh, soft);
+    for (const block of blocks) passThrough(block, vh, soft, true, !block.nextElementSibling?.matches(HEADINGS));
     for (const el of outs) fadeOut(el, soft);
   };
 

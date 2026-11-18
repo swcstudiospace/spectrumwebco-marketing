@@ -175,9 +175,3 @@ function readEntry(dir: string, slug: string): Post | undefined {
 export function getPost(slug: string) {
   return readEntry(DIR, slug);
 }
-
-export function formatDate(date: string) {
-  const d = new Date(`${date}T00:00:00Z`);
-  if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-}

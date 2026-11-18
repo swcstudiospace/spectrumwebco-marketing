@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { NewsCompactCard } from "@/components/news/NewsCompactCard";
 import { NewsPhoto, PlayBadge } from "@/components/news/NewsPhoto";
-import { formatDate } from "@/lib/blog";
 import { news } from "@/lib/content";
-import type { NewsImage, NewsItem } from "@/lib/news";
+import { formatDate } from "@/lib/dates";
+import { feedStory, type NewsImage, type NewsItem } from "@/lib/news";
 import "@/app/content-card.css";
 
 type NewsCardProps = {
@@ -20,33 +21,9 @@ const arrow = (
 );
 
 export function NewsCard({ item, image, lead, compact }: NewsCardProps) {
-  const date = <time dateTime={item.published}>{formatDate(item.date)}</time>;
+  if (compact && !lead) return <NewsCompactCard story={feedStory(item, image)} cta={news.read} />;
 
-  if (compact && !lead) {
-    return (
-      <Link href={`/news/${item.slug}`} className="product-card product-card--compact post-card news-card content-card" data-reveal>
-        {/* The card's text names the link, so its photo is decorative. A story without one gets no empty slot. */}
-        {image ? (
-          <span className="content-card__media">
-            <NewsPhoto image={{ ...image, alt: "" }} sizes="(max-width: 899px) 100vw, 400px" />
-            {image.video ? <PlayBadge /> : null}
-          </span>
-        ) : null}
-        <span className="content-card__meta">
-          <span className="tag">{item.category}</span>
-          {date}
-        </span>
-        <span className="content-card__title">{item.title}</span>
-        {item.summary ? <span className="content-card__excerpt">{item.summary}</span> : null}
-        <span className="content-card__foot">
-          <span className="content-card__more">
-            {news.read}
-            {arrow}
-          </span>
-        </span>
-      </Link>
-    );
-  }
+  const date = <time dateTime={item.published}>{formatDate(item.date)}</time>;
 
   return (
     <Link href={`/news/${item.slug}`} className={lead ? "product-card post-card news-card news-card--lead" : "product-card post-card news-card"} data-reveal>
