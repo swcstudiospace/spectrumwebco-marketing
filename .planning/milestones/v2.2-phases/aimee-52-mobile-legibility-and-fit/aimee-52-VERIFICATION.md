@@ -1,8 +1,8 @@
 ---
 phase: aimee-52-mobile-legibility-and-fit
-verified: 2026-11-18T13:00:00Z
+verified: 2026-11-18T19:30:00Z
 status: human_needed
-score: "3 of 4 roadmap success criteria verified at HEAD bb70a9a (SC2/MOB-02, SC3/MOB-03, SC4/MOB-04). SC1/MOB-01 is verified at 900-1920 px by the restored harness and holds by the token AA test at every width, but card-text contrast at 320-899 px has no runtime measurement at this head: present, behavior unverified."
+score: "3 of 4 roadmap success criteria verified at HEAD 9893e4e (SC2/MOB-02, SC3/MOB-03, SC4/MOB-04). SC1/MOB-01: the three card-contrast failures the phone audit found (home FAQ eyebrows, /products Bay eyebrows) are fixed at the cause and measured clean on the fixed build at 320, 390 (200% text), 1440 and 1920; the remaining pages at 320/390 and every page at 768 are not yet measured on the final build."
 covered_files:
   - .planning/milestones/v2.2-REQUIREMENTS.md
   - .planning/milestones/v2.2-phases/aimee-52-mobile-legibility-and-fit/aimee-52-01-PLAN.md
@@ -21,12 +21,14 @@ covered_files:
   - e2e/mobile-fit.spec.ts
   - lib/contrast-tokens.test.ts
   - lib/motion/nav.ts
+  - lib/motion/reveal.ts
   - lib/motion/spine.ts
   - lib/rigs/casestudy-stage-geometry.test.ts
   - scripts/audit/run-audit.mjs
   - scripts/responsive-rest-contrast.mjs
   - scripts/visual-audit/audit.spec.ts
-covered_digest: "v3:sha256:c36dd536e0a961bfd4cf9e1faef9b54e378061b5746e9e023e9e6b889725a044"
+  - .planning/milestones/v2.2-phases/aimee-52-mobile-legibility-and-fit/mob01-phone-2026-11-18/final-f21e4ac-plus-fixes-summary.json
+covered_digest: "v3:sha256:09f79a0c83eabe0964b02e51fb39ffce181760bcfa983afc9ab8ec94a8b722ab"
 behavior_unverified: 1
 overrides_applied: 0
 re_verification:
@@ -41,9 +43,9 @@ re_verification:
   regressions: []
 behavior_unverified_items:
   - truth: "SC1/MOB-01: every audited card text meets WCAG AA at 320-899 px"
-    test: "On a production build of HEAD: node scripts/responsive-rest-contrast.mjs <w> <h> reduce 0 <out> <pages.json> at 320x700, 390x844 and 768x1024 (AUDIT_BASE set to the server). Save the output in this phase directory."
-    expected: "0 unique p05 card-text failures at each width."
-    why_human: "Browser run on a production build; this verifier may not run builds or browsers. scripts/audit/run-audit.mjs measures contrast only at 900-1920 px. The last phone measurement (0 failures in 207 runs) is at 69d2a54, before phases 62-63 added app/content-card.css (+286 lines) and changed app/globals.css (+208) and app/news/news.css (+161). Phone card surfaces are translucent (rgb(255 255 255 / 0.92) and rgb(18 8 43 / 0.9), app/globals.css:2654, :2661) over the 3D stage, so the token AA test alone does not prove the rendered ratio."
+    test: "On a production build of HEAD: node scripts/responsive-rest-contrast.mjs at 320x700 and 390x844 (normal and reduce) on the 15 routes of mob01-phone-2026-11-18/pages.json not yet measured on the final build, and at 768x1024 on all 17 (AUDIT_BASE set to the server)."
+    expected: "0 unique p05 card-text failures and 0 unsettled positions at each width."
+    why_human: "Not owner-only: a long browser run (hours on this host). Measured so far on the final build: / and /products at 320x700 normal and reduce and 390x844 at 200% text, / at 1440x900 and 1920x1080, all 0 p05 failures (mob01-phone-2026-11-18/final-*.json, f21e4ac plus 141c4de and 2c8f2a3)."
 human_verification:
   - test: "UAT 11 defect 1: open / on each phone at about 390 wide (iPhone Safari and Android Chrome). docs/OWNER-ACTIONS-v2.2.md section 4b, 'Phone layout' row."
     expected: "The text panel does not hide the 3D tower, and the tower reads landing-sized."
@@ -55,6 +57,23 @@ human_verification:
     expected: "0 card-text failures at 320, 390 and 768."
     why_human: "Browser run on a production build; the orchestrator can run it, no owner needed."
 ---
+
+
+### Update (HEAD 9893e4e, orchestrator)
+
+The phone contrast run (scripts/responsive-rest-contrast.mjs) on the bb70a9a build found three real card-text failures, none of them colour tokens:
+
+| Finding | Cause | Fix |
+|---|---|---|
+| `/` "07 — FAQ · 02/03" at 320 (p05 2.75) | The eyebrow rose 42 px while the FAQ list below it does not move, so the list card painted over its glyphs | f21e4ac `risesOnEntry`: a block rises only when every following sibling is a reveal block |
+| `/products` "Bay 01/03" at 320 and 390 at 200% (p05 3.11-3.35) | Eyebrow and card had separate scroll triggers; the card overtook the eyebrow | f21e4ac `revealTrigger`: an eyebrow above a rising block shares its trigger and timing |
+| `/` FAQ eyebrows at 1440 and 1920 (p05 1.04-1.58) | (a) Below ~2 fps anime stops stepping scroll animations 500 ms after the last scroll, freezing reveals mid-entry; (b) the hand-written home FAQ chapter never gets `.chapter--dark` while its scene is dark, so the violet-600 eyebrow sat on the night stage | f21e4ac + 141c4de `createSettler` (catches up in at most 60 steps per late frame, gives up after 4 s); 2c8f2a3 night palette for plain-chapter eyebrows on dark beats |
+
+141c4de also fixes a regression f21e4ac introduced (on slow hosts reveals crawled for about a minute, so Playwright never saw booking and case-study links stable): e2e booking-conflict + case-study-layout 23/23.
+
+Final measurements on the fixed build: 0 p05 failures and 0 unsettled positions at every run listed in `behavior_unverified_items`. The new settle gate re-armed most positions: below ~2 fps the landing spine timeline's own scroll smoothing (frozen by owner constraint, `lib/motion/spine-tracks.test.ts`) still stalls until the next scroll event. Measurements are taken only after the page has arrived. This is recorded as a slow-renderer limitation, not a contrast failure.
+
+Fingerprint re-emitted with the supported emitter over the covered set above (adds `lib/motion/reveal.ts` and the final summary): `v3:sha256:09f79a0c83eabe0964b02e51fb39ffce181760bcfa983afc9ab8ec94a8b722ab`.
 
 ## Re-verification 2026-11-18 (HEAD bb70a9a)
 
