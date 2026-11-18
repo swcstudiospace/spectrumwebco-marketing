@@ -59,6 +59,8 @@ const SWARM = publicRepo("swarm");
 const OMEGA = publicRepo("omega");
 const ULTRATHINK = publicRepo("ultrathink");
 const SWARM_AGENTS = required(SWARM.repo.counts.agents, "Swarm agent count");
+// publicRepo() refuses a private entry, so "public on GitHub" holds by construction; the licence clause follows the registry.
+const SWARM_LICENCE_CLAUSE = SWARM.repo.license ? `under ${SWARM.repo.license.spdx}` : "with no licence file";
 const SWARM_RUNTIMES = sentenceList(SWARM.repo.hosts, "or");
 const OMEGA_FORMER_NAMES = OMEGA.repo.github.formerNames.join(", ");
 const ULTRATHINK_FORMER_NAMES = ULTRATHINK.repo.github.formerNames.join(", ");
@@ -297,7 +299,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     name: "Swarm",
     catalogueIds: ["swarm"],
     outcome:
-      `A multi-agent system, public on GitHub with no licence file, that coordinates ${SWARM_AGENTS} specialised agents, A01 to A${SWARM_AGENTS}, across planning, build, verification, release, maintenance, cloud-native and cluster operations and Web3 work, with one writer per artifact and a fail-closed gate before anything is promoted.`,
+      `A multi-agent system, public on GitHub ${SWARM_LICENCE_CLAUSE}, that coordinates ${SWARM_AGENTS} specialised agents, A01 to A${SWARM_AGENTS}, across planning, build, verification, release, maintenance, cloud-native and cluster operations and Web3 work, with one writer per artifact and a fail-closed gate before anything is promoted.`,
     audience:
       "Engineering organisations that want parallel agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
     goals: [
@@ -324,7 +326,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       { title: "Person", detail: "A person keeps the merge, the release, and any call that cannot be undone." },
     ],
     deliverables: [
-      `Public on GitHub at ${SWARM.url}, with no licence file`,
+      `Public on GitHub at ${SWARM.url}, ${SWARM_LICENCE_CLAUSE}`,
       "Architecture documentation, a seven-level validation protocol, and deployment and scalability guides in the repository",
       "A first slice of one brief, one specialist, one artifact and one gate",
     ],
@@ -348,7 +350,7 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
     ],
     openDecisions: [COMMERCIAL],
     definitionOfDone:
-      `Public on GitHub with no licence file, and in active development at ${SWARM.url}. The public page says to start with a dry run and a low autonomy level.`,
+      `Public on GitHub ${SWARM_LICENCE_CLAUSE}, and in active development at ${SWARM.url}. The public page says to start with a dry run and a low autonomy level.`,
     sources: [SITE, NAMES, CATALOGUE, FLOWS],
   },
   {

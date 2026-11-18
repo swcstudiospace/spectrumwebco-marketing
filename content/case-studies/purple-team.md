@@ -132,7 +132,7 @@ For a fully offline run, the operator points Purple Team at a local model. The d
 
 This section states what is signed, which operations use keys the operator holds, and what runs off-chain. Purple Team's package manifest lists no web3 or blockchain library. The README places smart-contract work in reproduction only, and it marks that area experimental.
 
-**Responsibility.** The software is licensed under MIT and provided as-is, with no warranty. The README says the operator alone is responsible for lawful use and for staying inside their rules of engagement. The security policy also asks operators to use test or dummy data for demonstrations, not to exfiltrate real sensitive data, and to keep records of all testing.
+**Responsibility.** The software is licensed under {{repo:purple-team.spdx}} and provided as-is, with no warranty. The README says the operator alone is responsible for lawful use and for staying inside their rules of engagement. The security policy also asks operators to use test or dummy data for demonstrations, not to exfiltrate real sensitive data, and to keep records of all testing.
 
 **What is signed.** No approval, scope receipt, evidence entry, or finding is cryptographically signed in the reviewed server paths. The approval handler sets a status, approver, and expiry in server-side records. The server state file is plain JSON. No signing step appears in those paths. [VERIFIED: no signing calls found in `src/server.ts`, `src/arsenal/approval.ts`, or `src/arsenal/index.ts`]
 

@@ -5,6 +5,7 @@ import { Marked } from "marked";
 import { site, type Faq } from "@/lib/content";
 import { must } from "@/lib/must";
 import { hostOf } from "@/lib/own-url";
+import { resolveRepoTokens } from "@/lib/repo-tokens";
 import { resolveSeoFields } from "@/lib/seo-text";
 
 export const WORDS_PER_MINUTE = 220;
@@ -130,10 +131,20 @@ export function toFaq(value: unknown): Faq[] {
   });
 }
 
+function resolveTokens(file: string, text: string) {
+  try {
+    return resolveRepoTokens(text);
+  } catch (error) {
+    throw new Error(`Content file "${file}": ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
 // Pure: front matter and body in, entry out, so tests need no files. A draft is not built, so it is not held to the
-// checks a published entry must pass, and parses to null.
+// checks a published entry must pass, and parses to null. Registry facts are written as {{repo:...}} tokens
+// (lib/repo-tokens.ts) and resolved before the front matter is parsed, so the page, feeds and JSON-LD all read the
+// registry; a bad token fails the build naming the file, never reading as a missing post.
 export function parsePost({ file, text }: ContentFile): Post | null {
-  const { data, content } = matter(text);
+  const { data, content } = matter(resolveTokens(file, text));
   if (data.draft) return null;
   const [lead, ...rest] = splitSections(content);
   const words = content.split(/\s+/).filter(Boolean).length;

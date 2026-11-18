@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { contentFiles, parseCollection, toHtml } from "@/lib/blog";
 import { must } from "@/lib/must";
+import { repoById, repoUrl, repoVersion } from "@/lib/repos";
 
 describe("toHtml links", () => {
   it("names the source a numbered footnote points to", () => {
@@ -93,6 +94,24 @@ describe("parseCollection search copy", () => {
     expect(() => parseCollection(collection(`draft: false\ntitle: ""\ndescription: "A description."\n`))).toThrow(
       'Content file "post.md": derived seo_title must be a non-empty string',
     );
+  });
+});
+
+describe("parseCollection registry tokens", () => {
+  const post = (body: string, frontmatter = "") => [{ file: "post.md", text: `---\ntitle: Post\ndescription: A description.\n${frontmatter}date: 2026-10-20\n---\n${body}\n` }];
+
+  it("resolves a repository token in the body and the front matter from the registry", () => {
+    const realm = repoById("realm");
+    const parsed = must(parseCollection(post("Realm {{repo:realm.version}} lives at {{repo:realm.url}}.", 'faq:\n  - q: "Where?"\n    a: "{{repo:realm.url}}"\n'))[0], "blog post");
+    const url = must(repoUrl(realm) ?? undefined, "Realm URL");
+    expect(parsed.intro).toContain(`Realm ${repoVersion(realm)} lives at`);
+    expect(parsed.intro).toContain(`href="${url}"`);
+    expect(parsed.intro).not.toContain("{{repo:");
+    expect(parsed.faq).toEqual([{ q: "Where?", a: url }]);
+  });
+
+  it("fails, naming the file and the token, on an unknown token rather than dropping the post", () => {
+    expect(() => parseCollection(post("See {{repo:no-such-repo.url}}."))).toThrow(/Content file "post\.md": Repository token \{\{repo:no-such-repo\.url\}\}.*unknown repository id/);
   });
 });
 

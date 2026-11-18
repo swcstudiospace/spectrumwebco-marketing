@@ -1717,6 +1717,8 @@ const omegaRepo = repoById("omega-prime");
 const realmRepo = repoById("realm");
 const swarmCoreCount = repoCount(swarmRepo, "coreAgents");
 const realmToolCount = repoCount(realmRepo, "tools");
+// Omp loads Realm as a plugin; every other registry host reaches the same sandbox over MCP or ACP.
+const realmProtocolHosts = list(realmRepo.hosts.filter((host) => host !== "Omp"));
 
 export const tools: {
   title: string;
@@ -1914,7 +1916,7 @@ export const tools: {
         },
         {
           q: "Which agents can use Realm?",
-          a: "Realm ships an Omp plugin that autostarts per session, and MCP and ACP surfaces over stdio (realm mcp and realm acp) that let Muse Code, Claude Code, Grok Build and Hermes Agent use the same sandbox. Per-host setup notes live in the repository’s docs, and for Claude Code the MCP route is claude mcp add realm -- realm mcp. ACP setup is not documented for every host, so check the host notes before relying on it.",
+          a: `Realm ships an Omp plugin that autostarts per session, and MCP and ACP surfaces over stdio (realm mcp and realm acp) that let ${realmProtocolHosts} use the same sandbox. Per-host setup notes live in the repository’s docs, and for Claude Code the MCP route is claude mcp add realm -- realm mcp. ACP setup is not documented for every host, so check the host notes before relying on it.`,
         },
         {
           q: "What does Realm need to run?",
@@ -1945,7 +1947,7 @@ export const tools: {
         {
           eyebrow: "What it is",
           title: "One sandbox, several ways in.",
-          body: "Realm ships an Omp plugin that autostarts per session, a standalone realm command-line tool with a long-running local daemon (realm up, down, status, doctor, mcp and acp), and MCP and ACP surfaces over stdio. The MCP and ACP surfaces let Muse Code, Claude Code, Grok Build and Hermes Agent use the same sandbox.",
+          body: `Realm ships an Omp plugin that autostarts per session, a standalone realm command-line tool with a long-running local daemon (realm up, down, status, doctor, mcp and acp), and MCP and ACP surfaces over stdio. The MCP and ACP surfaces let ${realmProtocolHosts} use the same sandbox.`,
           points: ["Omp plugin, autostarted per session", "realm CLI with a local daemon", "MCP and ACP over stdio"],
         },
         {
@@ -1968,7 +1970,7 @@ export const tools: {
       ],
       audienceTitle: "For teams whose agents write files.",
       audience: "Realm is for teams that run agents that execute commands and mutate files and want that work confined by policy. It is pre-release, so evaluate it on a Linux host with Podman 5.x and read the status notes before relying on it for anything important.",
-      audienceList: ["Teams running agents that mutate files", "Omp, Claude Code, Grok Build, Hermes Agent and Muse Code users", "Platform and security teams who want policy-bound execution", "Evaluators comfortable with a pre-release on Linux"],
+      audienceList: ["Teams running agents that mutate files", `${list(realmRepo.hosts)} users`, "Platform and security teams who want policy-bound execution", "Evaluators comfortable with a pre-release on Linux"],
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
     },
     {

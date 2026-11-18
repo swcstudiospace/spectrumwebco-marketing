@@ -12,7 +12,8 @@ describe("resolveRepoTokens", () => {
     expect(resolveRepoTokens("{{repo:omega-prime.path}}")).toBe(`github.com/${GITHUB_OWNER}/Omega-Prime`);
     expect(resolveRepoTokens("{{repo:omp-os.url}}/blob/main/README.md")).toBe(`https://github.com/${GITHUB_OWNER}/OmpOS/blob/main/README.md`);
     expect(resolveRepoTokens("{{repo:swarm.count.agents}} agents, {{repo:swarm.version}}")).toBe(`${repoCount(swarm, "agents")} agents, ${swarm.version?.value}`);
-    expect(resolveRepoTokens("{{repo:realm.release}} {{repo:realm.spdx}} {{repo:realm.docs}}")).toBe(`v0.3.26 AGPL-3.0-only https://swcstudiospace.github.io/realm/`);
+    const realm = repoById("realm");
+    expect(resolveRepoTokens("{{repo:realm.release}} {{repo:realm.spdx}} {{repo:realm.docs}}")).toBe(`${realm.release} ${realm.license?.spdx} ${realm.docsUrl}`);
     expect(resolveRepoTokens("no tokens here")).toBe("no tokens here");
   });
 
@@ -41,9 +42,9 @@ function markdownFiles(dir: string): string[] {
   });
 }
 
-const FILES = ["content/case-studies", "docs/ming"].flatMap((dir) => markdownFiles(path.join(process.cwd(), dir)));
+const FILES = ["content/case-studies", "content/blog", "docs/ming"].flatMap((dir) => markdownFiles(path.join(process.cwd(), dir)));
 
-describe("case studies and Ming documents read repository URLs from the registry", () => {
+describe("case studies, blog posts and Ming documents read repository URLs from the registry", () => {
   const names = [...repos, ...caseStudyRepos].flatMap((repo) => (repo.visibility === "public" ? [repo.github.repo, ...repo.github.formerNames] : []));
   const escaped = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   const raw = new RegExp(`github\\.com/${GITHUB_OWNER}/(?:${escaped})(?![\\w.-]*[\\w-])`, "i");

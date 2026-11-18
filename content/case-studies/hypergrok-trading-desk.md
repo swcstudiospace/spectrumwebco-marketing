@@ -1,10 +1,10 @@
 ---
 title: "HyperGrok Trading Desk: a policy-gated Hyperliquid perpetuals desk"
 product: "HyperGrok Trading Desk"
-summary: "HyperGrok Trading Desk is an MIT-licensed fork of a Hyperliquid perpetuals desk, and the desk was commissioned by Omega Labs. The fork adds a policy gate, a kill switch and a testnet setting; the shipped strategy is at paper status, and mainnet use is not evidenced in the repository."
+summary: "HyperGrok Trading Desk is an {{repo:hypergrok-autonomous-desk.spdx}}-licensed fork of a Hyperliquid perpetuals desk, and the desk was commissioned by Omega Labs. The fork adds a policy gate, a kill switch and a testnet setting; the shipped strategy is at paper status, and mainnet use is not evidenced in the repository."
 problem: "Letting an agent place orders on a perpetuals exchange needs written limits, a check that runs before any order is sent, and a way to halt the desk. The open question for an operator is what stops a wrong order from being sent."
 seoTitle: "HyperGrok Trading Desk: a policy-gated Hyperliquid desk"
-seoDescription: "HyperGrok Trading Desk is an MIT fork of a Hyperliquid perpetuals desk, with a policy gate, kill switch and testnet setting. Mainnet use is not evidenced."
+seoDescription: "HyperGrok Trading Desk is an {{repo:hypergrok-autonomous-desk.spdx}} fork of a Hyperliquid perpetuals desk, with a policy gate, kill switch and testnet setting. Mainnet use is not evidenced."
 modified: "2026-10-21"
 published_on: "2026-10-21"
 published: true
@@ -12,7 +12,7 @@ tags:
   - "Hyperliquid"
   - "perpetual futures"
   - "policy gate"
-  - "MIT fork"
+  - "{{repo:hypergrok-autonomous-desk.spdx}} fork"
   - "testnet status"
 sources:
   - title: "HyperGrok Autonomous Desk README"
@@ -43,7 +43,7 @@ faq:
 
 ## What is HyperGrok Trading Desk, and who is it for?
 
-HyperGrok Trading Desk is a Hyperliquid perpetuals desk built from seven role prompts, a deterministic strategy engine and a set of scripts. It is for an operator who wants agents to propose and place orders on a perpetuals exchange within limits the operator writes down in advance. The repository is an MIT-licensed fork maintained by SWC Studio. Omega Labs commissioned the desk. This page reports only what the repository shows.
+HyperGrok Trading Desk is a Hyperliquid perpetuals desk built from seven role prompts, a deterministic strategy engine and a set of scripts. It is for an operator who wants agents to propose and place orders on a perpetuals exchange within limits the operator writes down in advance. The repository is an {{repo:hypergrok-autonomous-desk.spdx}}-licensed fork maintained by SWC Studio. Omega Labs commissioned the desk. This page reports only what the repository shows.
 
 ## What problem does it solve?
 
