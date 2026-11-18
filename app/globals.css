@@ -1292,6 +1292,21 @@ textarea {
     text-shadow: var(--glyph-halo);
   }
 
+  /* An eyebrow is bare small type with no heading glow to carry it. A light chapter can sit on a dark beat (the home FAQ's
+     middle page has a dark scene), and there violet-600 under the white halo measures about 3:1 against the stage, so on
+     a dark stage a light chapter's eyebrow takes the dark chapter's colour, edge and halo. The halo is set on the eyebrow
+     itself: the inherited text-shadow was resolved on .chapter__inner. */
+  .spine[data-dark] .chapter:not(.chapter--dark, .chapter--step) .chapter__inner > .eyebrow {
+    --eyebrow: var(--violet-300);
+    --glyph-edge: var(--night);
+    --glyph-halo:
+      0 0 max(0.12em, 2px) var(--night),
+      0 0 max(0.25em, 4px) var(--night),
+      0 0 max(0.45em, 7px) rgb(18 8 43 / 0.8);
+    text-shadow: var(--glyph-halo);
+    -webkit-text-stroke: 2px var(--glyph-edge);
+  }
+
   /* cyber.css gives a link's mono index a neon glow, which would replace the inherited halo and leave it, alone in its
      row, without an edge on the opposite tone, so the index takes the halo back. */
   :is(.chapter__inner, .listing__panel) .chapter__link-index {
