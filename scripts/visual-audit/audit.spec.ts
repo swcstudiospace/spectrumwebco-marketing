@@ -8,7 +8,13 @@ import path from "node:path";
 import type { AuditProjectMeta } from "../../playwright.audit.config";
 import { auditRoutes } from "./routes";
 
+// RUN names a directory that the prepare step deletes recursively, so it must be one plain path segment.
 const RUN = process.env.AUDIT_RUN?.trim() || "local";
+if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(RUN)) {
+  throw new Error(
+    `AUDIT_RUN must be 1-64 characters of letters, digits, '.', '_' or '-', starting with a letter or digit; got ${JSON.stringify(RUN)}`,
+  );
+}
 const OUT = path.join("/tmp/visual-audit", RUN);
 const FRAGMENTS = path.join(OUT, "fragments");
 const SHOTS = path.join(OUT, "screenshots");

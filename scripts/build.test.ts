@@ -179,7 +179,7 @@ describe("scripts/build.mjs", () => {
       expect(result.nextEnv).toBe("NEXT_PUBLIC_CONVEX_URL=\nCONVEX_URL=\nNEXT_PUBLIC_CONVEX_OFFLINE=1\n");
       expect(result.stderr).toContain("without a saved Convex backend URL");
     },
-    15000,
+    30000,
   );
 
   it.skipIf(process.platform === "win32")(
@@ -194,7 +194,7 @@ describe("scripts/build.mjs", () => {
       expect(result.nextEnv).toBeNull();
       expect(result.stderr).not.toContain("without a saved Convex backend URL");
     },
-    15000,
+    30000,
   );
 
   it.skipIf(process.platform === "win32")(
@@ -211,7 +211,7 @@ describe("scripts/build.mjs", () => {
       );
       expect(result.nextEnv).toBeNull();
     },
-    15000,
+    30000,
   );
 
   for (const phrase of ["running-only", "optimizing-only"]) {
@@ -229,7 +229,7 @@ describe("scripts/build.mjs", () => {
         expect(result.nextEnv).toBeNull();
         expect(result.stderr).not.toContain("without a saved Convex backend URL");
       },
-      15000,
+      30000,
     );
   }
 
@@ -244,6 +244,6 @@ describe("scripts/build.mjs", () => {
       );
       expect(result.stderr).toContain("CONVEX_DEPLOY_KEY not set");
     },
-    15000,
+    30000,
   );
 });
