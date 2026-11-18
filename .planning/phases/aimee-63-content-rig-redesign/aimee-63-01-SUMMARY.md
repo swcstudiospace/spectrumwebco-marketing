@@ -61,3 +61,19 @@ The featured lead card and the window breathers are unchanged.
 ## Known follow-ups recorded, not deferred work
 - The `lib/blog.ts:171` dynamic `fs.existsSync` triggers a whole-project trace warning in `next build`. It predates this phase.
 - Next.js 16.4.3 reports a security advisory (`next upgrade --agent=security`). It needs an owner decision.
+
+## Owner feedback round (2026-11-17)
+- **Paragraph squares:** see phase 62. No desktop card boxes; text carries its own glyph halo.
+- **News:**
+  - one page with search, desk and tag filters (`/news/feed.json`, `components/news/NewsFeed.tsx`, `lib/news-filter.ts`);
+  - canonical tags merge case and spacing variants;
+  - the numbered pager remains only for crawlers and no-JS readers.
+- **Cubes:** `scripts/rig-motion-probe.ts` measures travel, rewind, hold liveliness, clumping, machine crossing and silhouette against the landing engine.
+  - The content stages opt in to curved transits and a playing hero hold. Landing and Tools tracks are byte-identical.
+  - library: hold 2.7 -> 8.6, overlap 33% -> 2%
+  - wire: travel 0.73 -> 4.0
+  - catalogue: rewind 37% -> 2%
+  - book: overlap 27% -> 0%, worst rewind 48% -> 15%
+  - paper: overlap 7% -> 0%, cross 5.2 -> 0.3
+  - casestudy: overlap 25% -> 0%
+  - Hero orbits stay on landing timing by decision. That caps hero hold liveliness at about 3.7 per cube.

@@ -32,10 +32,10 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 ## Current Position
 
-Phase: 63 (Content Rig Redesign) executing; 62 (Full-Site Visual Audit) open
-Plan: aimee-63-01
-Status: Executing — PR #260 (phases 59-62 code) merged as 7a9dde7 and live on production
-Last activity: 2026-11-16 — PR #260 squash-merged with GitHub Actions blocked by account billing (local tsc/lint/unit gates and the Vercel build stood in); legacy agent-* plan ids canonicalized; owner approved six rig directions (typewriter, ground station, archive jukebox, pop-up book, rotary press, assembly gantry) and the shared ContentCard (graph ut-c3bcb88c39-101bd6df, SPE-33567..SPE-33573)
+Phase: 62 and 63 complete on branch feat/phase-63-content-redesign (not yet merged)
+Plan: aimee-62-01, aimee-63-01 (summaries written)
+Status: Ready to ship. Owner feedback 2026-11-17 is addressed: no desktop card boxes behind copy; /news is one page with search, desk and tag filters; cube choreography is measured and tuned. GitHub Actions is still blocked by account billing and Greptile's trial has ended, so the ship gate needs an owner decision.
+Last activity: 2026-11-18. Final targeted re-audit on the local production build: the remaining findings are local-only Vercel analytics 404s, browser kills under host load, the 10% stage-label ghost through cards at the 0.9 reveal floor (owner decision 2026-11-01), and two items fixed in b7c7ef8 and 317ce0c. Gates: tsc, eslint and convex clean; vitest 4,530 passed, the 6 scripts/build.test.ts failures need Node >=24.22.1, which is not installed locally. Next.js 16.4.3 security advisory: the owner decides on `next upgrade --agent=security` (graph ut-c3bcb88c39-101bd6df, SPE-33567..SPE-33573).
 
 ### Phase 34 evidence refresh — no transition
 
