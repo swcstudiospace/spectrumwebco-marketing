@@ -1,8 +1,11 @@
 // The one place the site records which Spectrum Web Co repositories exist, who can open them and what is
 // true of them. Tool pages, the docs page, structured data and the feeds read GitHub links, licences,
-// versions and counts from here, so a renamed repository cannot leave a stale link and a private one can
+// versions and counts from here, and case studies and Ming's documents read them through the tokens in
+// lib/repo-tokens.ts, so a renamed repository cannot leave a stale link and a private one can
 // never produce a link at all. Every value was checked against the GitHub API and the repository's own
 // README on `verifiedAt`; re-check a fact against its sources before changing it.
+
+import type { CaseStudyRepo } from "./case-study-repos";
 
 export const GITHUB_OWNER = "swcstudiospace";
 
@@ -50,6 +53,9 @@ export type PublicRepo = RepoBase & {
 export type PrivateRepo = RepoBase & { visibility: "private" };
 
 export type RepoFact = PublicRepo | PrivateRepo;
+
+// A tool entry here or a case-study entry in lib/case-study-repos.ts; the readers below serve both.
+export type RegistryRepo = RepoFact | CaseStudyRepo;
 
 const AGPL = "https://www.gnu.org/licenses/agpl-3.0.html";
 
@@ -155,13 +161,13 @@ export function isPublicRepo(repo: RepoFact): repo is PublicRepo {
 }
 
 // A private repository has no public URL, so nothing on the site can link to it by construction.
-export function repoUrl(repo: RepoFact): string | null {
-  return isPublicRepo(repo) ? `https://github.com/${GITHUB_OWNER}/${repo.github.repo}` : null;
+export function repoUrl(repo: RegistryRepo): string | null {
+  return repo.visibility === "public" ? `https://github.com/${GITHUB_OWNER}/${repo.github.repo}` : null;
 }
 
 // The host-and-path form shown as link text, e.g. "github.com/swcstudiospace/swarm".
-export function repoPath(repo: RepoFact): string | null {
-  return isPublicRepo(repo) ? `github.com/${GITHUB_OWNER}/${repo.github.repo}` : null;
+export function repoPath(repo: RegistryRepo): string | null {
+  return repo.visibility === "public" ? `github.com/${GITHUB_OWNER}/${repo.github.repo}` : null;
 }
 
 export function repoForTool(toolSlug: string): RepoFact | undefined {
@@ -182,17 +188,17 @@ export function publicRepoById(id: RepoId): PublicRepo {
 }
 
 // The facts below are quoted in page copy, so a missing one must fail the build rather than render "undefined".
-export function repoVersion(repo: RepoFact): string {
+export function repoVersion(repo: RegistryRepo): string {
   if (!repo.version) throw new Error(`${repo.name} records no version`);
   return repo.version.value;
 }
 
-export function repoSpdx(repo: RepoFact): string {
+export function repoSpdx(repo: RegistryRepo): string {
   if (!repo.license) throw new Error(`${repo.name} records no licence`);
   return repo.license.spdx;
 }
 
-export function repoCount(repo: RepoFact, key: string): number {
+export function repoCount(repo: RegistryRepo, key: string): number {
   const count = repo.counts[key];
   if (count === undefined) throw new Error(`${repo.name} records no "${key}" count`);
   return count;

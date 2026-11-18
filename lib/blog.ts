@@ -4,10 +4,25 @@ import matter from "gray-matter";
 import { Marked } from "marked";
 import { site, type Faq } from "@/lib/content";
 import { must } from "@/lib/must";
-import { deriveValidSeoDescription, deriveValidSeoTitle } from "@/lib/seo-text";
+import { hostOf } from "@/lib/own-url";
+import { resolveSeoFields } from "@/lib/seo-text";
 
-const DIR = path.join(process.cwd(), "content", "blog");
 export const WORDS_PER_MINUTE = 220;
+
+// Turbopack traces an fs call only as far as its path resolves statically; a directory parameter makes it trace the
+// whole project. So each content directory is a module-level constant with its fs calls written beside it, and the
+// loaders take a ContentSource instead of a path.
+export type ContentSource = { dir: string; list: () => string[]; read: (file: string) => string };
+
+export type ContentFile = { file: string; text: string };
+
+const BLOG_DIR = path.join(process.cwd(), "content", "blog");
+
+export const BLOG_SOURCE: ContentSource = {
+  dir: BLOG_DIR,
+  list: () => fs.readdirSync(BLOG_DIR),
+  read: (file) => fs.readFileSync(path.join(BLOG_DIR, file), "utf8"),
+};
 
 export type PostSection = { id: string; title: string; html: string };
 
@@ -33,20 +48,16 @@ const attr = (value: string) => value.replace(/"/g, "&quot;").replace(/</g, "&lt
 
 const DECODED: Record<string, string | undefined> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 
-function hostOf(href: string) {
-  try {
-    return new URL(href).hostname.replace(/^www\./, "");
-  } catch {
-    return href;
-  }
-}
+// Only links a reader can follow safely become anchors; anything else (javascript:, data:, a relative path) stays as its label.
+const SAFE_HREF = /^(?:https?:|mailto:|#|\/(?![/\\]))/i;
 
 const markdown = new Marked({
   gfm: true,
   renderer: {
     link({ href, title, tokens }) {
       const text = this.parser.parseInline(tokens);
-      const external = /^https?:\/\//.test(href);
+      if (!SAFE_HREF.test(href)) return text;
+      const external = /^https?:\/\//i.test(href);
       // A bare "[3]" footnote says nothing out of context, so it names the source it points to.
       const cite = external ? /^\[(\d+)\]$/.exec(text) : null;
       const label = cite ? ` aria-label="${attr(`Source ${cite[1]}: ${title || hostOf(href)}`)}"` : "";
@@ -119,21 +130,21 @@ export function toFaq(value: unknown): Faq[] {
   });
 }
 
-// Same bounds as a news story's: a derived title or description that falls outside them fails the build.
-const derivationError = (file: string, field: string) => (rule: string) => new Error(`Content file "${file}": derived ${field} ${rule}`);
-
-function read(file: string, dir: string): Post | null {
-  const { data, content } = matter(fs.readFileSync(path.join(dir, file), "utf8"));
-  // A draft is not built, so it is not held to the checks a published entry must pass.
+// Pure: front matter and body in, entry out, so tests need no files. A draft is not built, so it is not held to the
+// checks a published entry must pass, and parses to null.
+export function parsePost({ file, text }: ContentFile): Post | null {
+  const { data, content } = matter(text);
   if (data.draft) return null;
   const [lead, ...rest] = splitSections(content);
   const words = content.split(/\s+/).filter(Boolean).length;
+  const title = String(data.title ?? file);
+  const description = String(data.description ?? "");
   return {
     slug: file.replace(/\.md$/, ""),
-    title: String(data.title ?? file),
-    description: String(data.description ?? ""),
-    seoTitle: String(data.seo_title ?? "").trim() || deriveValidSeoTitle(String(data.title ?? file), derivationError(file, "seo_title")),
-    seoDescription: String(data.seo_description ?? "").trim() || deriveValidSeoDescription(String(data.description ?? ""), derivationError(file, "seo_description")),
+    title,
+    description,
+    // Same bounds as a news story's: an override or a derived title or description outside them fails the build.
+    ...resolveSeoFields(data, title, description, (field, rule) => new Error(`Content file "${file}": ${field} ${rule}`)),
     date: toDate(data.date),
     published: toStamp(data.date, `Content file "${file}"`),
     modified: toStamp(data.modified ?? data.updated ?? data.date, `Content file "${file}"`),
@@ -147,17 +158,22 @@ function read(file: string, dir: string): Post | null {
   };
 }
 
-export function readCollection(dir: string): Post[] {
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith(".md") && !f.startsWith("_"))
-    .flatMap((f) => read(f, dir) ?? [])
-    .sort((a, b) => b.published.localeCompare(a.published));
+export function parseCollection(files: readonly ContentFile[]): Post[] {
+  return files.flatMap((file) => parsePost(file) ?? []).sort((a, b) => b.published.localeCompare(a.published));
 }
 
-export function getPosts(): Post[] {
-  return readCollection(DIR);
+const isMissing = (error: unknown) => error instanceof Error && "code" in error && error.code === "ENOENT";
+
+// Every entry file of a source. A missing directory is a broken checkout or a wrong NEWS_CONTENT_DIR, never an empty collection.
+export function contentFiles(source: ContentSource): ContentFile[] {
+  let names: string[];
+  try {
+    names = source.list();
+  } catch (error) {
+    if (isMissing(error)) throw new Error(`Content directory "${source.dir}" does not exist`, { cause: error });
+    throw error;
+  }
+  return names.filter((f) => f.endsWith(".md") && !f.startsWith("_")).map((file) => ({ file, text: source.read(file) }));
 }
 
 // A slug names one file, so a lookup reads that file alone. collectionFile is the one rule for which slugs have an entry.
@@ -166,12 +182,23 @@ export function collectionFile(slug: string): string | null {
   return `${slug}.md`;
 }
 
-function readEntry(dir: string, slug: string): Post | undefined {
+// The file a slug names, or null when the slug has no entry file.
+export function contentFile(source: ContentSource, slug: string): ContentFile | null {
   const file = collectionFile(slug);
-  if (!file || !fs.existsSync(path.join(dir, file))) return undefined;
-  return read(file, dir) ?? undefined;
+  if (!file) return null;
+  try {
+    return { file, text: source.read(file) };
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
+  }
+}
+
+export function getPosts(): Post[] {
+  return parseCollection(contentFiles(BLOG_SOURCE));
 }
 
 export function getPost(slug: string) {
-  return readEntry(DIR, slug);
+  const file = contentFile(BLOG_SOURCE, slug);
+  return (file && parsePost(file)) ?? undefined;
 }

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { collectionFile, slugify, splitSections, toHtml, WORDS_PER_MINUTE } from "@/lib/blog";
 import type { Faq } from "@/lib/content";
 import { must } from "@/lib/must";
+import { resolveRepoTokens } from "@/lib/repo-tokens";
 
 export type CaseStudySection = { id: string; title: string; html: string };
 // `url` is set only for a source anyone can open (a public repository file); a private path has none and is never cited.
@@ -77,9 +78,12 @@ const frontmatterSchema = z.object({
   published: z.boolean({ error: "must be true or false" }),
 });
 
+// Repository URLs are written as registry tokens (lib/repo-tokens.ts); resolving them first means every output, from the
+// page to the JSON-LD and PDF, reads the registry. An unknown token throws, naming itself, before the YAML is parsed.
 function readFrontmatter(slug: string, source: string) {
+  const resolved = resolveRepoTokens(source);
   try {
-    return matter(source);
+    return matter(resolved);
   } catch (error) {
     throw invalid(slug, "frontmatter", `is not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
   }

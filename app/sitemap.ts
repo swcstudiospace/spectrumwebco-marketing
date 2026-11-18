@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getPosts } from "@/lib/blog";
 import { products, services, site, tools } from "@/lib/content";
-import { absUrl, latest } from "@/lib/feed";
+import { absUrl, escapeXml, latest } from "@/lib/feed";
 import { getGuides } from "@/lib/guides";
 import { pageSlice } from "@/lib/listing-pages";
 import { must } from "@/lib/must";
@@ -14,8 +14,6 @@ type Entry = {
   modified: string;
   images?: string[];
 };
-
-const xml = (url: string) => url.replace(/&/g, "&amp;");
 
 // Pages 2..N of a listing at /<base>/page/<n>; page 1 is the index path itself, already listed above.
 const pagedListing = <T,>(base: string, items: readonly T[], modified: string): Entry[] =>
@@ -61,17 +59,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return {
         path: `/news/${item.slug}`,
         modified: item.modified,
-        images: hero ? [xml(hero.src.startsWith("/") ? absUrl(hero.src) : xImage(hero.src, "large", "jpg"))] : undefined,
+        images: hero ? [escapeXml(hero.src.startsWith("/") ? absUrl(hero.src) : xImage(hero.src, "large", "jpg"))] : undefined,
       };
     }),
     ...guides.map((g): Entry => ({ path: `/guides/${g.slug}`, modified: g.modified })),
   ];
-  // The Ming Chen knowledge base under /ming/ is for the Tavus crawler only and is never listed.
-  return pages
-    .filter(({ path }) => !path.startsWith("/ming/"))
-    .map(({ path, modified, images }) => ({
-      url: absUrl(path),
-      lastModified: new Date(modified),
-      ...(images ? { images } : {}),
-    }));
+  return pages.map(({ path, modified, images }) => ({
+    url: absUrl(path),
+    lastModified: new Date(modified),
+    ...(images ? { images } : {}),
+  }));
 }
