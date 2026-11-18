@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as Rpc from "@/lib/supabase/rpc";
 import { RpcError } from "@/lib/supabase/rpc";
-import { POST } from "./route";
+import { maxDuration, POST } from "./route";
 import { must } from "@/lib/must";
 
 const mocks = vi.hoisted(() => ({
   currentUser: vi.fn<() => Promise<{ email: string; email_confirmed_at?: string } | null>>(),
   dbReady: vi.fn<() => boolean>(),
   rpc: vi.fn<(fn: string) => Promise<unknown>>(),
-  mailNewsletterIssue: vi.fn<(to: string, props: Record<string, unknown>) => Promise<boolean>>(),
+  mailNewsletterIssue: vi.fn<(to: string, props: Record<string, unknown>, idempotencyKey: string) => Promise<boolean>>(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ currentUser: mocks.currentUser }));
@@ -410,5 +410,36 @@ describe("POST /api/newsletter/send", () => {
         unsubscribeUrl: `${expected}/newsletter/unsubscribe?token=${token}`,
       });
     }
+  });
+
+  it("exports a function duration that leaves room for batched broadcasts", () => {
+    expect(maxDuration).toBe(300);
+  });
+
+  it.each([null, undefined, { email: "ada@example.com" }])("answers JSON 503 and sends nothing when the recipient RPC returns %j", async (rows) => {
+    mocks.rpc.mockResolvedValue(rows);
+
+    const res = await post(ISSUE);
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, message: "Recipient list unavailable." });
+    expect(mocks.mailNewsletterIssue).not.toHaveBeenCalled();
+  });
+
+  it("sends each recipient a distinct idempotency key that is stable across a re-posted issue", async () => {
+    const keysOf = () => new Map(mocks.mailNewsletterIssue.mock.calls.map(([to, , key]) => [to, key]));
+    await post(ISSUE);
+    const first = keysOf();
+    expect(first.size).toBe(recipients.length);
+    expect(new Set(first.values()).size).toBe(recipients.length);
+    for (const key of first.values()) expect(key).toMatch(/^newsletter-issue\/[0-9a-f]{64}$/);
+
+    mocks.mailNewsletterIssue.mockClear();
+    await post(ISSUE);
+    expect(keysOf()).toEqual(first);
+
+    mocks.mailNewsletterIssue.mockClear();
+    await post({ ...ISSUE, intro: "A different intro." });
+    for (const [to, key] of keysOf()) expect(key).not.toBe(first.get(to));
   });
 });

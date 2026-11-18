@@ -98,6 +98,23 @@ describe("POST /api/account/newsletter", () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
+  it.each([
+    [{ "sec-fetch-site": "cross-site" }],
+    [{ origin: "https://attacker.example" }],
+  ])("refuses a cross-site POST %j with 403 before auth, body or storage", async (headers) => {
+    const pull = vi.fn(() => { throw new Error("body must not be read"); });
+    const response = await POST(new Request(REQUEST_URL, {
+      method: "POST", headers: { "content-type": "application/json", ...headers },
+      body: new ReadableStream({ pull }, { highWaterMark: 0 }), duplex: "half",
+    } as RequestInit));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ ok: false, message: "Cross-site request refused." });
+    expect(pull).not.toHaveBeenCalled();
+    expect(mocks.getUser).not.toHaveBeenCalled();
+    expect(mocks.dbReady).not.toHaveBeenCalled();
+    expectNoNewsletterWork();
+  });
+
   it("AC-1 returns 401 before reading a poisonous body or consulting newsletter storage", async () => {
     mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
     const { request, pull } = poisonousRequest();
@@ -159,7 +176,7 @@ describe("POST /api/account/newsletter", () => {
     expect(await response.json()).toEqual({ ok: true, message: newsletterPage.states.pending, redirect: "/account#newsletter" });
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("site_subscribe", { p_email: USER.email, p_source: "account" });
     expect(mocks.mailNewsletterConfirm).toHaveBeenCalledExactlyOnceWith(USER.email, `https://www.spectrumweb.co/newsletter/confirm?token=${TOKEN}`);
-    expectProfile(true);
+    expectProfile(false);
   });
 
   it.each([undefined, "1", String(BODY_LIMIT + 1)])(
@@ -189,7 +206,7 @@ describe("POST /api/account/newsletter", () => {
       const response = await POST(new Request(REQUEST_URL, {
         method: "POST",
         headers: {
-          "content-type": "application/json", host: "hostile.example", origin: "https://origin.attacker.example",
+          "content-type": "application/json", host: "hostile.example", origin: "https://hostile.example",
           "x-forwarded-host": "forwarded.attacker.example", "x-forwarded-proto": "http",
         },
         body: JSON.stringify({ action: "subscribe", email: "attacker@example.com" }),
@@ -198,7 +215,7 @@ describe("POST /api/account/newsletter", () => {
       const base = configured?.trim() ? "https://canonical.example:8443" : new URL(site.url).origin;
       expect(mocks.mailNewsletterConfirm).toHaveBeenCalledExactlyOnceWith(USER.email, `${base}/newsletter/confirm?token=${TOKEN}`);
       expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("site_subscribe", { p_email: USER.email, p_source: "account" });
-      expectProfile(true);
+      expectProfile(false);
     },
   );
 
@@ -248,15 +265,15 @@ describe("POST /api/account/newsletter", () => {
     expectProfile(false);
   });
 
-  it.each(["already", "saved"])("AC-2 preserves the %s subscription response and profile update", async (status) => {
+  it.each([["already", true], ["saved", false]] as const)("AC-2 answers %s and sets the profile flag to the confirmed state (%s)", async (status, confirmed) => {
     if (status === "already") mocks.rpc.mockResolvedValue({ status: "confirmed", token: TOKEN });
     else mocks.emailReady.mockReturnValue(false);
     const response = await post("{}");
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, message: newsletterPage.states[status as "already" | "saved"], redirect: "/account#newsletter" });
+    expect(await response.json()).toEqual({ ok: true, message: newsletterPage.states[status], redirect: "/account#newsletter" });
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("site_subscribe", { p_email: USER.email, p_source: "account" });
     expect(mocks.mailNewsletterConfirm).not.toHaveBeenCalled();
-    expectProfile(true);
+    expectProfile(confirmed);
   });
 
   it("AC-2 retains the 500 failure envelope and avoids profile/mail work when token lookup fails", async () => {

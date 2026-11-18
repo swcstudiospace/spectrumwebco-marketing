@@ -14,8 +14,8 @@ vi.mock("@/lib/supabase/rpc", async (importOriginal) => ({
 
 const TOKEN = "3f1c2b8e-0a4d-4c5e-9f6a-1b2c3d4e5f60";
 
-const request = (query: string) => new Request(`https://site.test/newsletter/unsubscribe?${query}`);
-const post = (query: string) => POST(request(query));
+const request = (query: string, method = "GET") => new Request(`https://site.test/newsletter/unsubscribe?${query}`, { method });
+const post = (query: string) => POST(request(query, "POST"));
 const get = (query: string) => GET(request(query));
 
 beforeEach(() => {
@@ -47,20 +47,39 @@ describe("newsletter unsubscribe: the token opt-out", () => {
     expect((await post(`token=${TOKEN}`)).status).toBe(503);
   });
 
-  it("GET redirects with status=unsubscribed when the opt-out succeeds", async () => {
+  it("GET never unsubscribes: a prefetched link opens the confirm page without touching the store", async () => {
     mocks.rpc.mockResolvedValue({ status: "unsubscribed" });
     const res = await get(`token=${TOKEN}`);
-    expect(res.headers.get("location")).toBe("https://site.test/newsletter?status=unsubscribed");
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(`https://site.test/newsletter/unsubscribe/confirm?token=${TOKEN}`);
+    await get(`token=${TOKEN}`);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("GET redirects with status=invalid for an unknown or malformed token", async () => {
-    mocks.rpc.mockResolvedValue({ status: "none" });
-    expect((await get(`token=${TOKEN}`)).headers.get("location")).toBe("https://site.test/newsletter?status=invalid");
+  it("GET sends a malformed or missing token straight to status=invalid without touching the store", async () => {
     expect((await get("token=bad")).headers.get("location")).toBe("https://site.test/newsletter?status=invalid");
+    expect((await get("")).headers.get("location")).toBe("https://site.test/newsletter?status=invalid");
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("GET redirects with status=failed, not invalid, when the store is unavailable", async () => {
+  it("POST from the confirm page unsubscribes and sends the browser to status=unsubscribed with a 303", async () => {
+    mocks.rpc.mockResolvedValue({ status: "unsubscribed" });
+    const res = await post(`token=${TOKEN}&from=page`);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("https://site.test/newsletter?status=unsubscribed");
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("site_newsletter_unsubscribe", { p_token: TOKEN });
+  });
+
+  it("POST from the confirm page reports status=invalid for an unknown or malformed token", async () => {
+    mocks.rpc.mockResolvedValue({ status: "none" });
+    expect((await post(`token=${TOKEN}&from=page`)).headers.get("location")).toBe("https://site.test/newsletter?status=invalid");
+    expect((await post("token=bad&from=page")).headers.get("location")).toBe("https://site.test/newsletter?status=invalid");
+  });
+
+  it("POST from the confirm page reports status=failed, not invalid, when the store is unavailable", async () => {
     mocks.rpc.mockRejectedValue(new RpcError("db_unavailable", "db_unavailable"));
-    expect((await get(`token=${TOKEN}`)).headers.get("location")).toBe("https://site.test/newsletter?status=failed");
+    const res = await post(`token=${TOKEN}&from=page`);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("https://site.test/newsletter?status=failed");
   });
 });

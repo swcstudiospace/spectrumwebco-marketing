@@ -1,4 +1,5 @@
 import { readBoundedBytes } from "@/lib/auth/core/body";
+import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { convexCall } from "@/lib/convex/server";
 import { buildCallScene, callSceneCardSignature, sceneIsSafe, type CallScene } from "@/lib/call-scene";
 import { refineCallScene } from "@/lib/call-scene-ai";
@@ -60,6 +61,15 @@ export function genuiSceneCacheSizesForTest(): { lastCall: number; scenes: numbe
   return { lastCall: genuiLastCall.size, scenes: genuiScenes.size, inFlight: genuiInFlight.size };
 }
 
+// A joined room posts at most once per settled transcript burst (900 ms client debounce), so a real call stays
+// at or under about 66 requests a minute. 90 leaves room for a shared office address while still refusing a
+// client that hammers the route to drive Convex reads.
+const WINDOW_MS = 60_000;
+const MAX_PER_WINDOW = 90;
+const MAX_TRACKED = 5000;
+// One limiter per route. It runs after token validation so a malformed request never uses up the quota.
+const limited = createLimiter({ windowMs: WINDOW_MS, max: MAX_PER_WINDOW, maxTracked: MAX_TRACKED });
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -98,6 +108,9 @@ export async function POST(request: Request) {
   const token = text(body?.token);
   if (!/^[a-f0-9]{32}$/.test(token)) {
     return Response.json({ ok: false, reason: "token" }, { status: 400 });
+  }
+  if (limited(request, Date.now())) {
+    return Response.json({ ok: false, reason: "rate_limited" }, { status: 429 });
   }
 
   let card: Card | null = null;

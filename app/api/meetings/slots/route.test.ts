@@ -16,6 +16,11 @@ import { must } from "@/lib/must";
 import * as slots from "@/lib/slots";
 import { GET } from "./route";
 
+// The per-IP limiter is module-scoped and survives across tests, so each request gets its own client address.
+let client = 0;
+const get = (ip = `198.51.100.${++client}`) =>
+  new Request("https://www.spectrumweb.co/api/meetings/slots", { headers: { "x-forwarded-for": ip } });
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-12T00:00:00.000Z"));
@@ -38,7 +43,7 @@ afterEach(() => {
 describe("GET /api/meetings/slots with the real inventory helper", () => {
   it("returns 503 no-store without fictitious availability or provider error details", async () => {
     boundary.busy.mockRejectedValueOnce(new Error("PRIVATE_OCCUPANCY_PROVIDER_DETAILS"));
-    const res = await GET();
+    const res = await GET(get());
     expect(res.status).toBe(503);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
@@ -47,7 +52,7 @@ describe("GET /api/meetings/slots with the real inventory helper", () => {
 
   it("records the lookup cause server-side while keeping the generic 503 body", async () => {
     boundary.busy.mockRejectedValueOnce(new Error("isolated slots lookup failure"));
-    const res = await GET();
+    const res = await GET(get());
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
     expect(console.error).toHaveBeenCalledTimes(1);
@@ -55,7 +60,7 @@ describe("GET /api/meetings/slots with the real inventory helper", () => {
   });
 
   it("preserves the successful wire shape and exact generated slots", async () => {
-    const res = await GET();
+    const res = await GET(get());
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({
@@ -70,15 +75,15 @@ describe("GET /api/meetings/slots with the real inventory helper", () => {
     const candidates = slots.candidateSlots();
     const first = must(candidates[0], "first candidate slot");
     boundary.busy.mockResolvedValueOnce({ busy: [{ start: first.getTime(), end: first.getTime() + slots.SLOT_MINUTES * 60_000 }] });
-    const res = await GET();
+    const res = await GET(get());
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ slots: candidates.slice(1).map((slot) => slot.toISOString()) });
   });
 
   it("recovers on a subsequent successful request after failed occupancy", async () => {
     boundary.busy.mockRejectedValueOnce(new Error("isolated inventory failure"));
-    expect((await GET()).status).toBe(503);
-    const recovered = await GET();
+    expect((await GET(get())).status).toBe(503);
+    const recovered = await GET(get());
     expect(recovered.status).toBe(200);
     expect(recovered.headers.get("Cache-Control")).toBe("no-store");
     expect(await recovered.json()).toEqual({
@@ -91,7 +96,7 @@ describe("GET /api/meetings/slots with the real inventory helper", () => {
 
   it("preserves genuine empty candidates as successful empty scheduling while live remains enabled", async () => {
     vi.spyOn(slots, "candidateSlots").mockReturnValueOnce([]);
-    const res = await GET();
+    const res = await GET(get());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ slots: [], now: true, live: true, zone: slots.ZONE });
     expect(boundary.busy).not.toHaveBeenCalled();
@@ -99,7 +104,7 @@ describe("GET /api/meetings/slots with the real inventory helper", () => {
 
   it("preserves the unconfigured empty-success branch without status or occupancy calls", async () => {
     boundary.ready.mockReturnValue(false);
-    const res = await GET();
+    const res = await GET(get());
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(await res.json()).toEqual({ slots: [], now: false, live: false, zone: slots.ZONE });
@@ -109,7 +114,7 @@ describe("GET /api/meetings/slots with the real inventory helper", () => {
 
   it("does not turn disabled live booking into an inventory error or erase valid scheduled candidates", async () => {
     boundary.status.mockResolvedValueOnce({ tavus: false, voice: false });
-    const res = await GET();
+    const res = await GET(get());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       slots: slots.candidateSlots().map((slot) => slot.toISOString()),
@@ -117,5 +122,20 @@ describe("GET /api/meetings/slots with the real inventory helper", () => {
       live: false,
       zone: slots.ZONE,
     });
+  });
+
+  it("answers 429 no-store after 30 lookups a minute from one client, before any Convex read", async () => {
+    const ip = "203.0.113.30";
+    for (let index = 0; index < 30; index += 1) expect((await GET(get(ip))).status).toBe(200);
+    expect(boundary.busy).toHaveBeenCalledTimes(30);
+    const refused = await GET(get(ip));
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("Cache-Control")).toBe("no-store");
+    expect(await refused.json()).toEqual({ ok: false, message: booking.states.failed });
+    expect(boundary.busy).toHaveBeenCalledTimes(30);
+    expect(boundary.status).toHaveBeenCalledTimes(30);
+    expect((await GET(get())).status).toBe(200);
+    vi.setSystemTime(Date.now() + 60_000);
+    expect((await GET(get(ip))).status).toBe(200);
   });
 });

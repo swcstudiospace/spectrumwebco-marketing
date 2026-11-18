@@ -36,9 +36,9 @@ export async function GET(request: Request) {
     const secret = serverSecret();
     if (!secret) return Response.json({ ok: false, reason: "store_not_configured" }, { status: 503 });
 
-    if (!gmailReady()) return Response.json({ ok: false, error: "gmail_not_configured" });
+    if (!gmailReady()) return Response.json({ ok: false, error: "gmail_not_configured" }, { status: 503 });
     const client = convexClient();
-    if (!client) return Response.json({ ok: false, error: "store_not_configured" });
+    if (!client) return Response.json({ ok: false, error: "store_not_configured" }, { status: 503 });
 
     const refs = await listUnread();
     let stored = 0;
@@ -61,13 +61,15 @@ export async function GET(request: Request) {
           receivedAt,
         });
         stored += 1;
-      } catch {
-        continue;
+      } catch (err) {
+        // One failed message must not stop the batch. The error name is the only detail logged: the message itself
+        // carries a sender address and subject.
+        console.error("gmail inbound message failed", { hop: "gmail-inbound-message", reason: err instanceof Error ? err.name : "unknown" });
       }
     }
     if (skipped > 0) console.warn("gmail inbound skipped unparsable receivedAt", { hop: "gmail-received-at", skipped });
     return Response.json({ ok: true, stored });
   } catch {
-    return Response.json({ ok: false, error: "poll_failed" });
+    return Response.json({ ok: false, error: "poll_failed" }, { status: 500 });
   }
 }

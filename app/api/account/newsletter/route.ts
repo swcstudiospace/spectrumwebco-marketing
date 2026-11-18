@@ -1,10 +1,11 @@
 import { account, newsletterPage } from "@/lib/content";
-import { BodyError, canonicalOrigin, readBody, reply, text } from "@/lib/http";
+import { BodyError, canonicalOrigin, readBody, reply, sameOriginRequest, text } from "@/lib/http";
 import { lookup, subscribe, unsubscribe } from "@/lib/newsletter";
 import { dbReady } from "@/lib/supabase/rpc";
 import { serverSupabase } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
+  if (!sameOriginRequest(request)) return reply({ ok: false, message: "Cross-site request refused." }, 403);
   const supabase = await serverSupabase();
   const { data } = await supabase.auth.getUser();
   const user = data.user;
@@ -25,7 +26,9 @@ export async function POST(request: Request) {
       return reply({ ok: true, message: newsletterPage.states.unsubscribed, redirect: "/account#newsletter" });
     }
     const status = await subscribe(user.email, "account", canonicalOrigin());
-    await supabase.from("site_profiles").update({ newsletter: true, updated_at: new Date().toISOString() }).eq("id", user.id);
+    // The profile flag mirrors the confirmed subscription only. A pending or saved request is not a subscription
+    // until the emailed link is clicked; "already" is the only confirmed outcome.
+    await supabase.from("site_profiles").update({ newsletter: status === "already", updated_at: new Date().toISOString() }).eq("id", user.id);
     return reply({ ok: true, message: newsletterPage.states[status], redirect: "/account#newsletter" });
   } catch {
     return reply({ ok: false, message: newsletterPage.states.failed }, 500);
