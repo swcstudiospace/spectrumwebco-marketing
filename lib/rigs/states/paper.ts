@@ -136,8 +136,12 @@ const FIT: Readonly<Record<string, readonly [scale: number, lift: number]>> = {
   "7:paper:answers": [0.948, -0.24], "7:paper:fan": [0.979, -0.46], "7:paper:index": [0.959, -0.46], "7:paper:rollers": [0.934, -0.56], "7:paper:web": [1.012, -0.22],
   "8:paper:fan": [1.044, -0.48], "8:paper:index": [0.96, -0.48], "8:paper:rollers": [0.934, -0.22], "8:paper:stack": [0.968, -0.02], "8:paper:web": [0.924, -0.96],
 };
-// The hero and desk heroes share one phone fit; on a desktop the hero keeps its own distance.
+// The hero and desk heroes share one phone fit. A desktop takes the hero a share further back and raises the look above
+// the top ring, so the orbit rides under the article headline, which reaches past the canvas middle at 1280 when it wraps
+// to four lines (lib/rigs/news-stage-geometry.test.ts "hero copy", e2e/hero-clearance.spec.ts). The phone fit undoes
+// both, so a phone keeps its own framing.
 const HERO_FIT = { scale: 1.385, lift: -0.28 };
+const HERO_DESK = { share: 1.24, rise: 3.3 };
 
 /** Formations the cubes cycle through, section by section and beat by beat; the rig orders their slots in this cycle. */
 export const PAPER_BODY = ["paper:web", "paper:rollers", "paper:stack", "paper:fan", "paper:index"] as const;
@@ -145,15 +149,15 @@ export const PAPER_BODY = ["paper:web", "paper:rollers", "paper:stack", "paper:f
 const FAQ_BODY = PAPER_BODY.map((formation) => (formation === "paper:stack" ? "paper:answers" : formation));
 
 const heroState = (name: string, parts: Record<string, PartPose> = {}): RigState =>
-  st(name, hero, {
+  st(name, [hero[0], hero[1], hero[2] * HERO_DESK.share, hero[3] + HERO_DESK.rise], {
     formation: "paper:orbit",
     parts: { ...delivered(0), ...press(ALL_OFF, 1), ...parts },
     spin: speed(120),
     labels: ["masthead"],
     glow: 1.4,
     light: 9,
-    phoneScale: 1 / HERO_FIT.scale,
-    phoneLift: HERO_FIT.lift,
+    phoneScale: 1 / (HERO_FIT.scale * HERO_DESK.share),
+    phoneLift: HERO_FIT.lift - HERO_DESK.rise,
   });
 
 // The camera each chapter takes; section k takes camera k % SECTION_CAMS.
