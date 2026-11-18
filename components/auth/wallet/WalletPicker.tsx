@@ -67,8 +67,12 @@ function useSheet(onClose: () => void, settled: unknown) {
     document.body.style.overflow = "hidden";
     // aria-modal alone does not stop a VoiceOver or TalkBack swipe from leaving the dialog, so the page regions
     // behind it are hidden from assistive tech while it is open. That also makes this sheet's status line the one
-    // announcement of a step or failure: the screen's own status region is behind it and says the same thing.
-    const behind = Array.from(document.body.children).filter((element) => /^(HEADER|MAIN|FOOTER)$/.test(element.tagName) && !element.hasAttribute("aria-hidden"));
+    // announcement of a step or failure: the screen's own status region is behind it and says the same thing. The
+    // toast stack's live region stays mounted on the body, so it is hidden with them.
+    const behind = Array.from(document.body.children).filter(
+      (element) =>
+        (/^(HEADER|MAIN|FOOTER)$/.test(element.tagName) || element.classList.contains("swc-toasts")) && !element.hasAttribute("aria-hidden"),
+    );
     for (const element of behind) element.setAttribute("aria-hidden", "true");
     // The dialog itself first, so a screen reader reads its name before the controls.
     root.focus();

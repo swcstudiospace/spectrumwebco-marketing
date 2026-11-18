@@ -47,4 +47,25 @@ describe("POST /auth/signout", () => {
     expect(res.headers.get("cache-control")).toContain("no-store");
     expect(log).toHaveBeenCalledWith("global sign-out failed", { hop: "signout", reason: "Error" });
   });
+
+  it("refuses a cross-origin post with a 403 and signs nobody out", async () => {
+    const res = await POST(new Request("https://elsewhere.test/auth/signout", { method: "POST", headers: { origin: "https://evil.example" } }));
+    expect(res.status).toBe(403);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    expect(serverSupabase).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("refuses a post the browser marks cross-site, even without an Origin header", async () => {
+    const res = await POST(new Request("https://elsewhere.test/auth/signout", { method: "POST", headers: { "sec-fetch-site": "cross-site" } }));
+    expect(res.status).toBe(403);
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("signs out a post from its own origin", async () => {
+    const res = await POST(new Request("https://elsewhere.test/auth/signout", { method: "POST", headers: { origin: "https://elsewhere.test", "sec-fetch-site": "same-origin" } }));
+    expect(res.status).toBe(303);
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
 });

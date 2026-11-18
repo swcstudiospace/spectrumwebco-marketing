@@ -66,3 +66,30 @@ describe("GET /auth/confirm", () => {
     expect(location(res)).toBe("https://site.test/account");
   });
 });
+
+describe("GET /auth/confirm: caching and cookie headers", () => {
+  it("hands serverSupabase a sink and copies what @supabase/ssr writes to it onto the success redirect", async () => {
+    vi.mocked(serverSupabase).mockImplementation(async (sink?: Headers) => {
+      sink?.set("Expires", "0");
+      sink?.set("Pragma", "no-cache");
+      return client as never;
+    });
+    const res = await call(`token_hash=${TOKEN_HASH}&type=recovery&next=%2Faccount`);
+    expect(vi.mocked(serverSupabase).mock.calls[0]?.[0]).toBeInstanceOf(Headers);
+    expect(location(res)).toBe("https://site.test/account");
+    expect(res.headers.get("expires")).toBe("0");
+    expect(res.headers.get("pragma")).toBe("no-cache");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it.each([
+    ["a failed verification", `token_hash=${TOKEN_HASH}&type=recovery`],
+    ["a missing token hash", "type=recovery"],
+    ["a refused type", `token_hash=${TOKEN_HASH}&type=sms`],
+  ])("marks the redirect after %s private and no-store", async (_name, query) => {
+    client.auth.verifyOtp.mockResolvedValue({ data: { user: null }, error: { message: "invalid" } });
+    const res = await call(query);
+    expect(location(res)).toMatch(/^https:\/\/site\.test\/login\?error=confirm/);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+  });
+});

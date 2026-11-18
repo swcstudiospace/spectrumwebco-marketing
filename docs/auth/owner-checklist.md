@@ -4,9 +4,13 @@ Every action here is something only the owner can do: a dashboard, a credential,
 
 **The Supabase project `xpfoidcvbwmpbwodjvqb` ("ClippyOS") is shared with other apps.** Project-wide switches (the Phone provider, rate limits, CAPTCHA, the redirect list, manual linking) change what every app on it can do. Each item below names that risk where it applies; coordinate before changing one.
 
-## The one ordering rule
+## Ordering rules
 
-**Switch the Phone provider on in Supabase only after `SEND_SMS_HOOK_SECRET` and the sender variables are live in Vercel and the site is redeployed.** Switching it on first makes every text request fail with a 500 for the visitor. Everything else below is independent unless an item says "after".
+**Switch the Phone provider on in Supabase only after `SEND_SMS_HOOK_SECRET` and the sender variables are live in Vercel and the site is redeployed.** Switching it on first makes every text request fail with a 500 for the visitor.
+
+**Run the member backfill (item 17: `node scripts/backfill-members.mjs` as a dry run, then with `--apply`) before switching Phone on (item 4) or setting the Reown id that opens "Other wallets" (item 10).** Text and wallet sign-ins create the member row from the browser (`POST /auth/member`), so a text or wallet user whose call never happened has none; backfilling first means those methods open to more people with no earlier user still missing a row.
+
+Everything else below is independent unless an item says "after".
 
 ## Last read from the live project (2026-10-28, read-only)
 
@@ -46,10 +50,10 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 - **Do**: set `AUTH_SMS_SENDER` and the provider credentials: today `TWILIO_ACCOUNT_SID` and `TWILIO_AUTH_TOKEN`, with `TWILIO_FROM` staying the numeric meeting-text sender. (`SEND_SMS_HOOK_SECRET` follows in item 4: Supabase generates it.)
 - **Confirms with**: manual (the names exist after a redeploy). **Blocks**: item 4.
 
-### 4. Send SMS hook secret, then switch Phone on (after item 3)
+### 4. Send SMS hook secret, then switch Phone on (after items 3 and 17)
 
 - **Where**: Supabase → Authentication → Hooks → Send SMS hook; Vercel; then Authentication → Sign In / Providers → Phone.
-- **Do**: confirm the hook URL is the production `/api/auth/sms-hook`; use the secret shown when the hook is created (if the existing one is no longer to hand, generate a new one), put it into Vercel as `SEND_SMS_HOOK_SECRET`, redeploy, save the hook; only then enable Phone, OTP expiry 300 s, length 6. **Shared project**: the toggle is project-wide; other apps that never offered phone sign-in are unaffected unless they call it.
+- **Do**: first run the member backfill in item 17 (the dry run, then `--apply`). Then confirm the hook URL is the production `/api/auth/sms-hook`; use the secret shown when the hook is created (if the existing one is no longer to hand, generate a new one), put it into Vercel as `SEND_SMS_HOOK_SECRET`, redeploy, save the hook; only then enable Phone, OTP expiry 300 s, length 6. **Shared project**: the toggle is project-wide; other apps that never offered phone sign-in are unaffected unless they call it.
 - **Confirms with**: `sms.hook` PASS (the route answers 401 to an unsigned call; it also answers 401 while the secret is missing, so this proves deployment, not the secret), then `config.phone_hook` PASS, `phone.enabled` PASS, and a real code on an Australian handset (manual; no handset was available).
 - **Blocks**: text sign-in.
 
@@ -84,10 +88,10 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
 - **Do**: the Web application OAuth client's only authorized redirect URI is the Supabase callback; the consent screen's publishing status is **In production**, not Testing; run one diagnostic sign-in with the 2-step method set to something other than Google prompt (item 1).
 - **Confirms with**: `google.redirect` PASS; the real round trip is manual. **Blocks**: Google sign-in for anyone not listed as a test user, if left in Testing.
 
-### 10. Reown (the "Other wallets" catch-all)
+### 10. Reown (the "Other wallets" catch-all, after item 17)
 
 - **Where**: dashboard.reown.com, Vercel.
-- **Do**: first settle the licence decision in item 13 (and the privacy wording in item 14); then create a free project; allow-list the production and preview origins if the dashboard offers it [INFERENCE: not verified]; set `NEXT_PUBLIC_REOWN_PROJECT_ID` in Vercel (Production and Preview); **redeploy**. The id is read at build time and is the switch for the Reown code itself: while it is unset, the build contains no Reown or WalletConnect library code at all (see [wallets.md](./wallets.md), "Build gate"), so setting it and redeploying is the moment the library starts to be distributed.
+- **Do**: first run the member backfill in item 17 (the dry run, then `--apply`) and settle the licence decision in item 13 (and the privacy wording in item 14); then create a free project; allow-list the production and preview origins if the dashboard offers it [INFERENCE: not verified]; set `NEXT_PUBLIC_REOWN_PROJECT_ID` in Vercel (Production and Preview); **redeploy**. The id is read at build time and is the switch for the Reown code itself: while it is unset, the build contains no Reown or WalletConnect library code at all (see [wallets.md](./wallets.md), "Build gate"), so setting it and redeploying is the moment the library starts to be distributed.
 - **Confirms with**: the "Other wallets" entry appears (manual). **Blocks**: wallets that have no deep link or injected provider. Until the id is set the entry stays hidden and the library is not part of the build.
 
 ### 11. URL configuration
@@ -139,7 +143,7 @@ Vercel Production was last seen **without** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_T
   The first command is the dry run (the default): it reads only and prints counts and user ids. Check the `missing a member row` count, then run the second command. `--apply` inserts `public.site_profiles` rows only, one per text or wallet user who has none, with `id` and `display_name`; it does not change `auth.users`. It has not been run yet, and this change writes nothing to Supabase.
 - **Shared project**: the script lists every auth user on the project, not only this site's, and inserts a row for every text or wallet user without one. Before `--apply`, check whether other apps on the project use `site_profiles` or sign users in by text or wallet (not checked here). If they do, agree the scope with their owners first.
 - **Confirms with**: the dry run's counts; after `--apply`, the line `apply: inserted N of M row(s)`, then a second dry run that reports `dry run: nothing to backfill.` unless a text or wallet sign-in happened in between (manual, from the script's own output).
-- **Blocks**: nothing in the code. Text and wallet users without a `site_profiles` row keep none until this runs.
+- **Blocks**: item 4's switch-on and item 10's Reown id (see "Ordering rules"). Text and wallet users without a `site_profiles` row keep none until this runs.
 
 ## Per environment
 

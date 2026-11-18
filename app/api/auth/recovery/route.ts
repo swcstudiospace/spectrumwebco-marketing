@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { createClient } from "@supabase/supabase-js";
 import { after, NextResponse } from "next/server";
 import { readBoundedText } from "@/lib/auth/core/body";
@@ -14,6 +15,9 @@ const WINDOW_MS = 10 * 60_000;
 const MAX_PER_WINDOW = 5;
 const MAX_TRACKED = 5000;
 const MAX_BODY_BYTES = 1024;
+// Every answer takes at least this long from arrival, so the fallback's wait on GoTrue (which only does mail work
+// for a real account) is hidden: a caller timing the response cannot tell whether the address has an account.
+const MIN_RESPONSE_MS = 900;
 
 // The limiter runs first so a client cannot use oversized bodies to dodge its quota; a refused request reads nothing.
 const limited = createLimiter({ windowMs: WINDOW_MS, max: MAX_PER_WINDOW, maxTracked: MAX_TRACKED });
@@ -34,18 +38,18 @@ function redirectBase(): string | null {
 }
 
 // Runs after the response has gone, so how long it takes cannot tell a caller whether the account exists.
+// The mail carries a /auth/confirm link built from the hashed token, not GoTrue's action_link: that link points at
+// GoTrue's own verify endpoint, and /auth/confirm only consumes token_hash.
 async function sendWithServiceRole(email: string, base: string, serviceKey: string) {
   try {
     const admin = createClient(supabaseUrl, serviceKey);
-    const { data, error } = await admin.auth.admin.generateLink({
-      type: "recovery",
-      email,
-      options: { redirectTo: `${base}/auth/confirm` },
-    });
+    const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email });
     // An unknown address is the normal case for this endpoint, so it is not a failure.
     if (error && error.code !== "user_not_found") return logFailure("recovery link");
-    const actionLink = data?.properties?.action_link;
-    if (actionLink && !(await mailPasswordRecovery(email, actionLink))) logFailure("recovery mail");
+    const tokenHash = data?.properties?.hashed_token;
+    if (!tokenHash) return;
+    const link = `${base}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=recovery&next=%2Faccount`;
+    if (!(await mailPasswordRecovery(email, link))) logFailure("recovery mail");
   } catch {
     logFailure("recovery threw");
   }
@@ -64,7 +68,15 @@ async function sendWithPkce(email: string, base: string) {
 }
 
 export async function POST(req: Request) {
-  if (limited(req, Date.now())) return new Response(null, { status: 429 });
+  const started = Date.now();
+  const response = await answer(req, started);
+  const remaining = MIN_RESPONSE_MS - (Date.now() - started);
+  if (remaining > 0) await sleep(remaining);
+  return response;
+}
+
+async function answer(req: Request, now: number): Promise<Response> {
+  if (limited(req, now)) return new Response(null, { status: 429 });
 
   try {
     // The redirect target comes from the configured site origin, never the request: the Origin header is
