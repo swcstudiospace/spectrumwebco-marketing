@@ -353,6 +353,8 @@ export function buildEngine(): Engine {
   cartridges.forEach((c) => root.add(c.dock));
 
   const dispose = () => {
+    // Frees the instanced buffers the renderer holds for the swarm; the traversal below only reaches its geometry.
+    swarm.dispose();
     root.traverse((o) => {
       const mesh = o as Mesh;
       if (mesh.geometry) mesh.geometry.dispose();

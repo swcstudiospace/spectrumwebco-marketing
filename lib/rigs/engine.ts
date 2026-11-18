@@ -64,6 +64,10 @@ export function buildEngineRig(): Rig {
     "engine:armillary": { frames: 12, reach: 0.5 },
   };
 
+  // These idle loops bypass the kit's loop recorder, so the rig keeps their handles and stops them in dispose
+  // before the objects they drive are freed (they tick on the global engine otherwise).
+  const loops: { cancel: () => unknown }[] = [];
+
   return {
     root: e.root,
     materials: e.materials,
@@ -81,11 +85,15 @@ export function buildEngineRig(): Rig {
     moving,
     unitIdle: CUBE_IDLE,
     idle: [
-      () => e.rotors.forEach((r, n) => animate(r.spin, { rotateY: n % 2 ? -360 : 360, duration: 9000 + n * 3500, ease: "linear", loop: true })),
-      () => animate(e.pistons.map((p) => p.head), { y: [1.66, 1.96], duration: 620, ease: "inOut(2)", loop: true, alternate: true, delay: stagger(105) }),
-      () => animate(e.crystal, { rotateY: 360, duration: 16000, ease: "linear", loop: true }),
+      () => e.rotors.forEach((r, n) => loops.push(animate(r.spin, { rotateY: n % 2 ? -360 : 360, duration: 9000 + n * 3500, ease: "linear", loop: true }))),
+      () => loops.push(animate(e.pistons.map((p) => p.head), { y: [1.66, 1.96], duration: 620, ease: "inOut(2)", loop: true, alternate: true, delay: stagger(105) })),
+      () => loops.push(animate(e.crystal, { rotateY: 360, duration: 16000, ease: "linear", loop: true })),
     ],
     extraMaterials: [],
-    dispose: e.dispose,
+    dispose: () => {
+      loops.forEach((animation) => animation.cancel());
+      loops.length = 0;
+      e.dispose();
+    },
   };
 }

@@ -83,19 +83,28 @@ export function initChrome() {
   window.addEventListener("pageshow", onPageShow);
   document.addEventListener("click", onClick);
   const nav = setupNav();
-  const logo = setupLogo();
   const idle = setupIdle();
-  const veil = setupTransition();
-  const pointer = setupPointer();
+  // The logo spin, page veil and pointer magnet read prefers-reduced-motion
+  // once at setup, so a change rebuilds them under the new preference.
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const setupMotion = () => [setupLogo(), setupTransition(), setupPointer()];
+  let motion = setupMotion();
+  const stopMotion = () => {
+    for (let n = motion.length - 1; n >= 0; n--) motion[n]();
+  };
+  const onReducedMotion = () => {
+    stopMotion();
+    motion = setupMotion();
+  };
+  reducedMotion.addEventListener("change", onReducedMotion);
   const footer = document.querySelector(".site-footer");
   const footerForms = footer ? setupForms(footer) : () => {};
   const footerGate = setupGate(footer ? [footer] : []);
   return () => {
     footerGate();
-    pointer();
-    veil();
+    reducedMotion.removeEventListener("change", onReducedMotion);
+    stopMotion();
     idle();
-    logo();
     footerForms();
     release();
     window.removeEventListener("pageshow", onPageShow);

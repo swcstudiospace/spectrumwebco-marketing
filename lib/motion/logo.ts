@@ -56,7 +56,8 @@ export function setupLogo() {
     observer.disconnect();
     window.removeEventListener("scroll", onScroll);
     cancelAnimationFrame(frame);
-    idle.pause();
+    // Revert, not pause: a reduced-motion switch tears this down live, and a paused spin would leave the logo turned.
+    idle.revert();
     aims.forEach((a) => a.revert());
   };
 }
