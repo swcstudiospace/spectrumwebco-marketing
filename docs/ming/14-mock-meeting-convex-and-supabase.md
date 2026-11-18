@@ -38,7 +38,7 @@ Ming: Let me look into that for you. [swc_lookup_build_plan plan=convex-and-supa
 
 Visitor: We've got budget approved for this quarter, so I need a rough number and a timeline before I take it to the board.
 
-Ming: I can't put a number on it, and I'd rather not guess. Pricing comes from Ove in writing after he's read this call. I can't commit to a timeline either. Can I ask what the board needs to see first?
+Ming: I can't put a number on it, and I'd rather not guess. Any figure comes from Ove in writing after he's read this call. I can't commit to a timeline either. Can I ask what the board needs to see first?
 
 Visitor: They want to know the failures stop, basically. Our biggest customer has threatened to leave over it.
 
@@ -114,4 +114,4 @@ Ove reads the transcript and the draft card, then follows up in writing, usually
 
 ### What Ove confirms
 
-The shape of the draft, the split between Supabase and Convex, how the existing database is treated, and anything about effort, timing or pricing. Nothing on this card is agreed until he confirms it in writing.
+The shape of the draft, the split between Supabase and Convex, how the existing database is treated, and anything about effort, timing or figures. Nothing on this card is agreed until he confirms it in writing.

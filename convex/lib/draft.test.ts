@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { canonicalPlanId, cardPath, cleanBeat, emailCardPath, paceLine, readbackSay, SAY, screenObserved } from "./draft";
+import {
+  BANNED,
+  buildPlanPdfLines,
+  canonicalPlanId,
+  cardPath,
+  cleanBeat,
+  cleanFollowupWindow,
+  emailCardPath,
+  FOLLOWUP_BANNED,
+  isBuildPlanPdfBlocked,
+  paceLine,
+  readbackSay,
+  SAY,
+  screenObserved,
+} from "./draft";
 
 describe("cleanBeat", () => {
   it("rejects an empty line and a price or a week count", () => {
@@ -49,7 +63,7 @@ describe("cleanBeat", () => {
     for (const line of [
       "Keep the pound key on the keyboard",
       "The euro-zone notes stay in the recap",
-      "We review the sign-up flow on Friday",
+      "We review the sign-up flow together",
     ]) {
       expect(cleanBeat(line), line).toEqual({ ok: true, text: line });
     }
@@ -64,6 +78,105 @@ describe("cleanBeat", () => {
     ]) {
       expect(cleanBeat(line), line).toEqual({ ok: true, text: line });
     }
+  });
+});
+
+describe("BANNED dates and pricing words", () => {
+  const MONTHS = ["January", "February", "March", "April", "June", "July", "August", "September", "October", "November", "December"];
+  const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+  it("holds every sentence naming a month other than May", () => {
+    for (const month of MONTHS) {
+      expect(BANNED.test(`We could ship by ${month}.`), month).toBe(true);
+      expect(BANNED.test(`${month.toLowerCase()} works for the review`), month).toBe(true);
+    }
+  });
+
+  it("holds every sentence naming a weekday, singular or plural", () => {
+    for (const day of WEEKDAYS) {
+      expect(BANNED.test(`I will check that next ${day}.`), day).toBe(true);
+      expect(BANNED.test(`We meet on ${day}s.`), day).toBe(true);
+    }
+  });
+
+  it("holds May only where it reads as a date", () => {
+    for (const line of [
+      "We could ship by May.",
+      "We start in May.",
+      "Ove follows up May 3.",
+      "The review is on the 3rd of May.",
+      "The review is on 3 May.",
+      "The review is on the 21st May, after the demo.",
+      "We launch this May.",
+      "Next May we start the second slice.",
+      "Early May works for the review",
+      "Kick off mid-May",
+      "until the end of May",
+    ]) {
+      expect(BANNED.test(line), line).toBe(true);
+    }
+    for (const line of [
+      "We may start with the API.",
+      "This may take a while to settle.",
+      "You may want a second role later.",
+      "The 2nd may need a review.",
+      "Step 3 may fail without a retry.",
+      "May I ask what the one job is?",
+    ]) {
+      expect(BANNED.test(line), line).toBe(false);
+    }
+  });
+
+  it("holds quarters and abbreviated months or weekdays in date form", () => {
+    for (const line of ["We aim for Q3.", "Mar 3 is the demo", "Demo on 3 Mar", "the 3rd of Sept", "Tue 4 works", "Fri, 7th"]) {
+      expect(BANNED.test(line), line).toBe(true);
+    }
+    for (const line of ["Use the sat nav for the field team", "The sun sets the theme", "Mon, the operator, signs in", "We wed the API to the board", "Mar the layout as little as possible"]) {
+      expect(BANNED.test(line), line).toBe(false);
+    }
+  });
+
+  it("holds costs, costing and pricing", () => {
+    for (const line of ["Costs vary.", "Ove is costing the slice", "The pricing comes in writing"]) {
+      expect(BANNED.test(line), line).toBe(true);
+    }
+  });
+});
+
+describe("follow-up window guard", () => {
+  const windowText = "Tuesday afternoon, Sydney time";
+
+  it("stores the visitor's weekday or month window but refuses a price, date or effort in it", () => {
+    expect(cleanFollowupWindow(`  ${windowText} `)).toEqual({ ok: true, text: windowText });
+    expect(cleanFollowupWindow("Mornings in March")).toEqual({ ok: true, text: "Mornings in March" });
+    for (const line of ["$40k Tuesday", "2026-11-15", "about four weeks", "Tuesday, pricing first"]) {
+      expect(cleanFollowupWindow(line), line).toEqual({ ok: false, reason: "blocked" });
+    }
+    expect(cleanBeat(windowText)).toEqual({ ok: false, reason: "blocked" });
+  });
+
+  it("keeps every pre-widening class and none of the calendar ones", () => {
+    expect(FOLLOWUP_BANNED.test(windowText)).toBe(false);
+    expect(BANNED.test(windowText)).toBe(true);
+    for (const line of ["It costs $500 a month", "team of three", "per hour", "3 months", "50k"]) {
+      expect(FOLLOWUP_BANNED.test(line), line).toBe(true);
+    }
+  });
+
+  it("lets the window through the PDF guard and the readback, but still refuses a priced window", () => {
+    const input = {
+      name: "Ada",
+      planTitle: "Intake",
+      spoken: "Route intake into a shared calendar.",
+      firstSlice: "Start with an intake form.",
+      openQuestions: [],
+      boundaries: "A draft for discussion.",
+      shapes: [],
+      draft: { goal: "Ship the intake", preferredContact: "email", preferredTimes: windowText },
+    };
+    expect(isBuildPlanPdfBlocked(buildPlanPdfLines(input), windowText)).toBe(false);
+    expect(isBuildPlanPdfBlocked(buildPlanPdfLines(input), "$40k Tuesday")).toBe(true);
+    expect(readbackSay(input.draft)).toContain(`You'd like Ove to follow up by email around ${windowText}`);
   });
 });
 

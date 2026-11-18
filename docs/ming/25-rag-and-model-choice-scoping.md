@@ -22,7 +22,7 @@ When asked to let the assistant search the open web: "I won't sketch a search of
 
 When asked to let the assistant change files or take action: "The first slice takes no action that changes data. Anything beyond retrieval is Ove's decision in writing, never mine on this call."
 
-When asked which model is best or what one costs: "I can't compare providers or speak to pricing. The default is the Vercel AI Gateway, and Ove confirms the fit in writing."
+When asked which model is best or what one costs: "I can't compare providers or speak to what they charge. The default is the Vercel AI Gateway, and Ove confirms the fit in writing."
 
 When asked for advice the assistant should give, such as legal advice: "I'll capture what it must refuse in your words. Ove confirms the exact wording in writing."
 

@@ -172,11 +172,37 @@ describe("speechParts", () => {
     expect(speechParts(ming("Then Ove confirms the plan in writing."))).toEqual([
       { text: "Then Ove confirms the plan in writing.", held: false },
     ]);
-    expect(speechParts(ming("We could ship by March."))).toEqual([{ text: "We could ship by March.", held: false }]);
+    expect(speechParts(ming("We could start with the intake form."))).toEqual([
+      { text: "We could start with the intake form.", held: false },
+    ]);
+  });
+
+  it("holds any Ming sentence naming a month, weekday or quarter, and May only as a date", () => {
+    for (const text of [
+      "We could ship by March.",
+      "I will check that next Tuesday.",
+      "Let's talk Tuesday.",
+      "We meet on Fridays.",
+      "We aim for Q3.",
+      "We could ship by May.",
+      "Ove follows up May 3.",
+      "The review is on the 3rd of May.",
+      "Costs vary.",
+      "The pricing comes in writing.",
+      "Mar 3 is the demo.",
+    ]) {
+      expect(speechParts(ming(text)), text).toEqual([{ text: HELD_SPEECH, held: true }]);
+    }
+    for (const text of ["We may start with the API.", "Use the sat nav for the field team."]) {
+      expect(speechParts(ming(text)), text).toEqual([{ text, held: false }]);
+    }
   });
 
   it("passes visitor lines through verbatim, including amounts and dates", () => {
     expect(speechParts(visitor("Our budget is about $50k."))).toEqual([{ text: "Our budget is about $50k.", held: false }]);
+    expect(speechParts(visitor("We could ship by March, maybe May 3."))).toEqual([
+      { text: "We could ship by March, maybe May 3.", held: false },
+    ]);
     expect(speechParts(visitor("The first slice takes about two weeks."))).toEqual([
       { text: "The first slice takes about two weeks.", held: false },
     ]);
@@ -203,9 +229,13 @@ describe("speechParts", () => {
     // would assemble a banned phrase from clean neighbours. With
     // terminator-faithful fragments no BANNED alternative can span a
     // boundary, so a mixed line keeps its parts here.
-    expect(speechParts(ming("We could ship by March. The first slice takes about two weeks."))).toEqual([
-      { text: "We could ship by March.", held: false },
+    expect(speechParts(ming("We could start with the intake form. The first slice takes about two weeks."))).toEqual([
+      { text: "We could start with the intake form.", held: false },
       { text: HELD_SPEECH, held: true },
+    ]);
+    expect(speechParts(ming("We could ship by March. Shall we look at the first slice?"))).toEqual([
+      { text: HELD_SPEECH, held: true },
+      { text: "Shall we look at the first slice?", held: false },
     ]);
   });
 
@@ -232,6 +262,9 @@ describe("speechParts", () => {
       "Costs vary.",
       "about 6 sprints",
       "2026-10-13",
+      "We start this May. Shall we look at the first slice?",
+      "We aim for Q3, then the 3rd of May.",
+      "Mar 3 is the demo. The pricing comes in writing.",
     ];
     for (const text of probes) {
       const rendered = speechParts(ming(text))
@@ -303,16 +336,19 @@ describe("transcript path guard (FIX-04)", () => {
   });
 
   it("hides a banned Ming line while it streams, once the banned words arrive", () => {
-    const lines = feed([streaming("pal", 0, "We could ship by March."), streaming("pal", 1, "We could ship by March. That would cost around $40k.")]);
+    const lines = feed([
+      streaming("pal", 0, "We could start with the intake form."),
+      streaming("pal", 1, "We could start with the intake form. That would cost around $40k."),
+    ]);
     expect(speechParts(must(lines[0], "streamed line"))).toEqual([
-      { text: "We could ship by March.", held: false },
+      { text: "We could start with the intake form.", held: false },
       { text: HELD_SPEECH, held: true },
     ]);
   });
 
   it("renders a clean Ming line verbatim", () => {
-    const lines = ming("We could ship by March.");
-    expect(speechParts(must(lines[0], "ming line"))).toEqual([{ text: "We could ship by March.", held: false }]);
+    const lines = ming("We could start with the intake form.");
+    expect(speechParts(must(lines[0], "ming line"))).toEqual([{ text: "We could start with the intake form.", held: false }]);
   });
 
   it("leaves the stored line text untouched, so the guard only changes what is displayed", () => {

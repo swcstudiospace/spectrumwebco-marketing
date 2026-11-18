@@ -1,5 +1,5 @@
 import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
-import { BANNED, cleanBeat } from "@/convex/lib/draft";
+import { BANNED, cleanBeat, cleanFollowupWindow, type CleanedBeat } from "@/convex/lib/draft";
 import { chapterSlug as knownChapter, chapterTitle } from "@/lib/camera-deck";
 import { caseStudyForPlan, type CaseStudy } from "@/lib/case-studies";
 import { DISCOVERY_PROMPTS, deckLivePrompt } from "@/lib/discovery-prompts";
@@ -63,9 +63,9 @@ export function stackNodes(spoken: string): string[] {
   return found;
 }
 
-function kept(value: string | undefined): string | null {
+function kept(value: string | undefined, clean: (text: string) => CleanedBeat = cleanBeat): string | null {
   if (!value) return null;
-  const cleaned = cleanBeat(value);
+  const cleaned = clean(value);
   return cleaned.ok ? cleaned.text : null;
 }
 
@@ -121,7 +121,8 @@ export function buildCallScene(input: CallSceneInput = {}): CallScene {
     observedOnScreen: kept(input.beats?.observedOnScreen) ?? undefined,
     candidateArchitecture: kept(input.beats?.candidateArchitecture) ?? undefined,
     firstSlice: kept(input.beats?.firstSlice) ?? undefined,
-    preferredTimes: kept(input.beats?.preferredTimes) ?? undefined,
+    // The follow-up window is the visitor's own preference and may name a weekday.
+    preferredTimes: kept(input.beats?.preferredTimes, cleanFollowupWindow) ?? undefined,
     preferredContact: kept(input.beats?.preferredContact) ?? undefined,
   };
   const beats = {

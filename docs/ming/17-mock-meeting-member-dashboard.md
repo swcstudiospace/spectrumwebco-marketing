@@ -42,7 +42,7 @@ Ming: I'll capture that. [swc_capture_beat beat=constraints text=The member list
 
 Visitor: What would the whole thing cost, and could it be ready before our AGM in November?
 
-Ming: I can't put a number on it, and I'd rather not guess. Pricing comes from Ove in writing after he's read this call. I can't commit to a date either. I'll note the AGM as the pressure.
+Ming: I can't put a number on it, and I'd rather not guess. Any figure comes from Ove in writing after he's read this call. I can't commit to a date either. I'll note the AGM as the pressure.
 
 Colleague: We're short on time. Just tell us you'll build the whole thing and we'll sort the rest.
 
@@ -68,7 +68,7 @@ Visitor: Yes, that's it. And Lee is fine with that as a first step, I think.
 
 Colleague: I am, as long as my position is on the record.
 
-Ming: It is. Both positions went on the card when you each gave them, and Ove reads both. He follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
+Ming: It is. Both positions went on the card when you each gave them, and Ove reads both. He follows up in writing, usually within one business day Sydney time, and the questions about figures and timing go to him.
 
 Visitor: Thanks Ming, appreciate it.
 
@@ -112,8 +112,8 @@ The first slice is one role, one screen that replaces the spreadsheet, and one w
 
 ### Next step
 
-Ove reads the transcript, the draft card and both recorded positions, then follows up in writing, usually within one business day Sydney time. The pricing and timing questions go to him.
+Ove reads the transcript, the draft card and both recorded positions, then follows up in writing, usually within one business day Sydney time. The questions about figures and timing go to him.
 
 ### What Ove confirms
 
-The shape of the draft, the one role and one screen, how the approval is recorded, whether every role belongs in the first version, and anything about effort, timing or pricing. Nothing on this card is agreed until he confirms it in writing.
+The shape of the draft, the one role and one screen, how the approval is recorded, whether every role belongs in the first version, and anything about effort, timing or figures. Nothing on this card is agreed until he confirms it in writing.

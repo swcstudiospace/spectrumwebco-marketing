@@ -90,7 +90,6 @@ function draftBeats(draft: BuildPlanPdfInput["draft"]): string[] {
     draft.splitB,
     draft.observedOnScreen,
     draft.preferredContact,
-    draft.preferredTimes,
     draft.confirmed,
   ];
   return beats.filter((beat): beat is string => typeof beat === "string" && beat.length > 0);
@@ -344,7 +343,7 @@ export function BuildPlanPdfDocument({ input, logo }: { input: BuildPlanPdfInput
 export async function renderBuildPlanPdf(
   input: BuildPlanPdfInput,
 ): Promise<{ ok: true; bytes: Buffer } | { ok: false; reason: "blocked" }> {
-  if (isBuildPlanPdfBlocked(buildPlanPdfLines(input))) return { ok: false, reason: "blocked" };
+  if (isBuildPlanPdfBlocked(buildPlanPdfLines(input), input.draft?.preferredTimes)) return { ok: false, reason: "blocked" };
   const logo = await brandLogoUri();
   const bytes = await renderToBuffer(<BuildPlanPdfDocument input={input} logo={logo} />);
   return { ok: true, bytes: Buffer.from(bytes) };
@@ -356,7 +355,7 @@ export async function renderBuildPlanPdf(
 export async function renderSceneBuildPlanPdf(
   input: BuildPlanSceneInput,
 ): Promise<{ ok: true; bytes: Buffer } | { ok: false; reason: "blocked" }> {
-  if (isBuildPlanPdfBlocked(buildScenePdfLines(input))) return { ok: false, reason: "blocked" };
+  if (isBuildPlanPdfBlocked(buildScenePdfLines(input), input.draft?.preferredTimes)) return { ok: false, reason: "blocked" };
   const logo = await brandLogoUri();
   const bytes = await renderToBuffer(<BuildPlanSceneDocument input={input} logo={logo} />);
   return { ok: true, bytes: Buffer.from(bytes) };

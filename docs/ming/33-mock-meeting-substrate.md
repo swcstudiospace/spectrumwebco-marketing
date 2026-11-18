@@ -42,7 +42,7 @@ Ming: Understood. Let me look into that for you. [swc_lookup_build_plan plan=sub
 
 Visitor: Close. What would the build run me?
 
-Ming: I can't put a number on it, and I'd rather not guess. Pricing comes from Ove in writing after he's read this call. I also can't commit to a date. What's driving the timing for you?
+Ming: I can't put a number on it, and I'd rather not guess. Any figure comes from Ove in writing after he's read this call. I also can't commit to a date. What's driving the timing for you?
 
 Visitor: We're adding a third agent soon, but that can wait.
 
@@ -101,8 +101,8 @@ The first slice is one brief two agents can both read, and one event both can se
 
 ### Next step
 
-Ove reads the transcript and the draft card, then follows up in writing. The pricing and timing questions go to him.
+Ove reads the transcript and the draft card, then follows up in writing. The questions about figures and timing go to him.
 
 ### What Ove confirms
 
-The shape of the draft, the first slice, whether a later slice adds more events, and anything about effort, timing or pricing. Nothing on this card is agreed until he confirms it in writing.
+The shape of the draft, the first slice, whether a later slice adds more events, and anything about effort, timing or figures. Nothing on this card is agreed until he confirms it in writing.
