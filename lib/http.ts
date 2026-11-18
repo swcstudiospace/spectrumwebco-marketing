@@ -48,10 +48,21 @@ export function origin(request: Request) {
 
 // Cookie-authenticated POST routes call this first. Browsers send Sec-Fetch-Site and Origin on cross-site
 // submissions, and the victim's cookies would otherwise ride along. Server-to-server callers send neither.
+// The Origin is compared with the host the request arrived on (Host, or X-Forwarded-Host behind a proxy), not with
+// request.url: `next start` rewrites request.url's host (127.0.0.1 becomes localhost), so a real same-origin form
+// post would otherwise be refused. A cross-site page cannot set either header on the victim's request.
 export function sameOriginRequest(request: Request): boolean {
   if (request.headers.get("sec-fetch-site") === "cross-site") return false;
   const sent = request.headers.get("origin");
-  return sent === null || sent === new URL(request.url).origin;
+  if (sent === null) return true;
+  let sentHost: string;
+  try {
+    sentHost = new URL(sent).host;
+  } catch {
+    return false;
+  }
+  const arrived = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host") || new URL(request.url).host;
+  return sentHost === arrived;
 }
 
 // Public emitted/stored URLs never derive authority from an incoming request.

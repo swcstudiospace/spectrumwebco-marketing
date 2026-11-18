@@ -244,4 +244,13 @@ describe("origin without a configured site URL, and the same-origin guard", () =
   ])("same-origin guard with %s allows: %s", (_name, headers, allowed) => {
     expect(sameOriginRequest(new Request("https://www.spectrumweb.co/api/newsletter/send", { method: "POST", headers }))).toBe(allowed);
   });
+
+  it("compares the Origin with the host the request arrived on, not request.url's rewritten host", () => {
+    const arrived = (origin: string, host: Record<string, string>) =>
+      sameOriginRequest(new Request("http://localhost:3468/auth/signout", { method: "POST", headers: { origin, ...host } }));
+    expect(arrived("http://127.0.0.1:3468", { host: "127.0.0.1:3468" })).toBe(true);
+    expect(arrived("https://www.spectrumweb.co", { host: "internal:3000", "x-forwarded-host": "www.spectrumweb.co" })).toBe(true);
+    expect(arrived("https://evil.test", { host: "127.0.0.1:3468" })).toBe(false);
+    expect(arrived("https://evil.test", { "x-forwarded-host": "www.spectrumweb.co" })).toBe(false);
+  });
 });

@@ -206,7 +206,7 @@ describe("POST /api/account/newsletter", () => {
       const response = await POST(new Request(REQUEST_URL, {
         method: "POST",
         headers: {
-          "content-type": "application/json", host: "hostile.example", origin: "https://hostile.example",
+          "content-type": "application/json", host: "hostile.example", origin: "https://forwarded.attacker.example",
           "x-forwarded-host": "forwarded.attacker.example", "x-forwarded-proto": "http",
         },
         body: JSON.stringify({ action: "subscribe", email: "attacker@example.com" }),
