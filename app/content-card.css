@@ -166,8 +166,9 @@
 .content-card__glyph {
   position: absolute;
   top: 50%;
-  left: var(--cover-x);
-  translate: -10% -50%;
+  /* The seeded x varies the composition, clamped so the two-letter glyph (about 1.4em wide) never runs off the cover. */
+  left: clamp(var(--content-card-pad), var(--cover-x), calc(100% - 1.5em - var(--content-card-pad)));
+  translate: 0 -50%;
   font-family: var(--font-mono);
   font-size: clamp(56px, 6vw, 88px);
   font-weight: 700;

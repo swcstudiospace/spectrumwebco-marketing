@@ -659,6 +659,7 @@
   .news-feed__chip,
   .news-feed__clear,
   .news-feed__more.field__input {
+    min-width: 44px;
     min-height: 44px;
   }
 }
