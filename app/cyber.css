@@ -69,9 +69,11 @@ body::after {
   text-shadow: 0 0 18px rgb(var(--neon-rgb) / 0.55), 0 0 2px rgb(226 208 255 / 0.5);
 }
 
+/* neon-200, not neon-300: on a light stage the halo (resolved at this 76px size) blurs too wide to hold 3:1 against
+   the darker neon. */
 .spine[data-dark] .step__num,
 .chapter--step .step__num {
-  color: var(--neon-300);
+  color: var(--neon-200);
   text-shadow: var(--glow-md);
 }
 

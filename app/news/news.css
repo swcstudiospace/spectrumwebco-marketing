@@ -624,8 +624,9 @@
   background: var(--lilac-200);
 }
 
+/* violet-700, not 600: white on violet-600 drops under 4.5:1 while a reveal holds the chips at its 0.9 opacity floor. */
 .news-feed__chip[aria-pressed="true"] {
-  background: var(--violet-600);
+  background: var(--violet-700);
   color: var(--white);
 }
 

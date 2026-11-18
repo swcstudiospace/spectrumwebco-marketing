@@ -998,7 +998,8 @@ textarea {
 
 .step__line {
   font-size: 18px;
-  opacity: 0.74;
+  /* The step chapter's secondary tone as a colour, not as opacity on the whole line (which would also fade its halo). */
+  color: rgb(241 236 255 / 0.8);
 }
 
 .final {
@@ -1289,6 +1290,19 @@ textarea {
 
   .spine:not([data-dark]) :is(.chapter--dark, .chapter--step) .chapter__inner :is(.chapter__title, .section-title, .offer__title, .step__title, .step__num) {
     text-shadow: var(--glyph-halo);
+  }
+
+  /* cyber.css gives a link's mono index a neon glow, which would replace the inherited halo and leave it, alone in its
+     row, without an edge on the opposite tone, so the index takes the halo back. */
+  :is(.chapter__inner, .listing__panel) .chapter__link-index {
+    text-shadow: var(--glyph-halo);
+  }
+
+  /* A dark chapter's badge tints the chapter's own surface below 900px; here that surface is gone and a translucent
+     tint would show the light stage through it, so the badge paints a solid dark surface of its own. Badges on cards
+     and link tiles keep their light-surface palette. */
+  .chapter--dark .chapter__inner .badge:not(:is(.product-card, .live-link) .badge) {
+    background: var(--violet-800);
   }
 }
 
