@@ -63,6 +63,44 @@ export type Recap = Infer<typeof recapFields>;
 // is not trusted to fit the owner and attendee emails.
 export const RECAP_TEXT_MAX = 1200;
 
+// At most this many follow-up questions are kept; the rest are dropped. A recap lists a handful, not hundreds.
+export const RECAP_QUESTIONS_MAX = 12;
+
+// A stored transcript is capped by turn count and by total UTF-8 content bytes, so one meeting document stays well
+// inside Convex's 1 MiB limit with both the intro and the voice transcript on it. An hour-long call is ~60 KiB.
+export const TRANSCRIPT_TURNS_MAX = 1000;
+export const TRANSCRIPT_BYTES_MAX = 256 * 1024;
+
+type Turn = { role: "user" | "assistant"; content: string };
+
+// Keeps the first turns, in order, up to both caps; the turn that crosses the byte cap is cut at a code-point
+// boundary. The opening carries the introductions and goals the recap and excerpts are built from, while Tavus's own
+// analysis has already seen the whole call. `truncated` lets the caller mark the meeting.
+export function capTranscript(turns: Turn[]): { turns: Turn[]; truncated: boolean } {
+  const kept: Turn[] = [];
+  const encoder = new TextEncoder();
+  let budget = TRANSCRIPT_BYTES_MAX;
+  for (const turn of turns) {
+    if (kept.length === TRANSCRIPT_TURNS_MAX) return { turns: kept, truncated: true };
+    const bytes = encoder.encode(turn.content).length;
+    if (bytes <= budget) {
+      kept.push(turn);
+      budget -= bytes;
+      continue;
+    }
+    let content = "";
+    for (const char of turn.content) {
+      const size = encoder.encode(char).length;
+      if (size > budget) break;
+      content += char;
+      budget -= size;
+    }
+    if (content) kept.push({ role: turn.role, content });
+    return { turns: kept, truncated: true };
+  }
+  return { turns: kept, truncated: false };
+}
+
 // Stored recap text obeys the same BANNED policy as the draft card: nothing carrying a price, date, effort or team size
 // is kept. A field that breaks the policy is dropped, not rewritten, so the draft-card fallback fills its place.
 function cleanRecapText(text: string): string | undefined {
@@ -78,10 +116,12 @@ export function sanitiseRecap(recap: Recap | undefined): Recap | undefined {
     const text = value === undefined ? undefined : cleanRecapText(value);
     if (text !== undefined) next[key] = text;
   }
-  const questions = (recap.questions ?? []).flatMap((question) => {
+  const questions: string[] = [];
+  for (const question of recap.questions ?? []) {
+    if (questions.length === RECAP_QUESTIONS_MAX) break;
     const text = cleanRecapText(question);
-    return text === undefined ? [] : [text];
-  });
+    if (text !== undefined) questions.push(text);
+  }
   if (questions.length) next.questions = questions;
   return Object.keys(next).length ? next : undefined;
 }

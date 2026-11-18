@@ -6,7 +6,7 @@ import { guard } from "./lib/guard";
 import { findMeetingByConversation } from "./lib/conversation";
 import { BEATS, fillFromDraft, hasRecapCardContent, type DraftCard } from "./lib/draft";
 import { SMS_MAX_PER_CALL, normalizeAuMobile, sydneyHour, smsAllowed } from "./lib/sms";
-import { RECAP_EVENT, recapFields, sanitiseRecap, type Recap } from "./lib/recap";
+import { RECAP_EVENT, capTranscript, recapFields, sanitiseRecap, type Recap } from "./lib/recap";
 import { AGENT } from "./lib/site";
 import { ROOM_LEASE_MS } from "./lib/room";
 import { findRoom, roomMarker, startRoom, tavusReady, voiceReady } from "./lib/tavus";
@@ -474,7 +474,7 @@ async function summonMeeting(ctx: ActionCtx, id: Id): Promise<"joined" | "skippe
       timezone: meeting.timezone,
       meetingId: String(id),
       verified: typeof meeting.emailVerifiedAt === "number",
-      callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
+      callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus-webhook")}`,
       maxSeconds: Math.max(600, Math.min(3600, Math.round((meeting.endsAt - Math.max(Date.now(), meeting.startsAt)) / 1000) + 300)),
     });
     await ctx.runMutation(ref.finish, { id, conversationId: conversation.id, roomUrl: conversation.url, claimedAt: meeting.roomClaimedAt });
@@ -600,11 +600,16 @@ export const tavusEvent = mutation({
         // analysis already landed it sends straight away when claimable,
         // otherwise the sweep's transcript-only fallback is armed — the due
         // date is stamped only if unset, and nothing sends yet.
-        const voiceTranscript = meeting.voiceTranscript ?? args.transcript ?? [];
+        const incoming = capTranscript(args.transcript ?? []);
+        // An empty transcript records arrival (the sweep's fallback gate) but never locks the field: a later event
+        // with real turns replaces it. Stored turns are never replaced.
+        const store = !meeting.voiceTranscript || (incoming.turns.length > 0 && !meeting.voiceTranscript.length);
+        const voiceTranscript = store ? incoming.turns : (meeting.voiceTranscript ?? []);
         const analysed = Boolean(meeting.voiceRecap || meeting.voiceRecapError);
         const send = analysed && claimable;
         const fields = {
-          ...(meeting.voiceTranscript ? {} : { voiceTranscript }),
+          ...(store ? { voiceTranscript } : {}),
+          ...(store && incoming.truncated ? { voiceTranscriptTruncated: true } : {}),
           ...(send ? { voiceRecapClaimedAt: now } : {}),
           ...(!meeting.voiceRecapDueAt ? { voiceRecapDueAt: now + RECAP_WAIT_MS } : {}),
         };
@@ -628,19 +633,27 @@ export const tavusEvent = mutation({
     const now = Date.now();
     const claimable = (m: { recapSentAt?: number; recapClaimedAt?: number }) => !m.recapSentAt && (m.recapClaimedAt ?? 0) <= now - RECAP_LEASE_MS;
     if (args.event === "application.transcription_ready") {
-      const transcript = meeting.transcript ?? args.transcript ?? [];
+      const incoming = capTranscript(args.transcript ?? []);
+      const arrived = meeting.transcript !== undefined;
+      // An empty transcript records arrival (status, the sweep's fallback gate) but never locks the field: a later
+      // event with real turns replaces it. Stored turns are never replaced.
+      const store = !arrived || (incoming.turns.length > 0 && !meeting.transcript?.length);
+      const transcript = store ? incoming.turns : (meeting.transcript ?? []);
       const analysed = Boolean(meeting.recap || meeting.recapError);
       const send = analysed && claimable(meeting);
       const fields = {
-        ...(meeting.transcript ? {} : { transcript, status: "completed" as const }),
+        ...(store ? { transcript } : {}),
+        ...(store && incoming.truncated ? { transcriptTruncated: true } : {}),
+        ...(!arrived ? { status: "completed" as const } : {}),
         ...(send ? { recapClaimedAt: now } : {}),
-        ...(!meeting.transcript || send ? { recapDueAt: now + (analysed ? RECAP_RETRY_MS : RECAP_WAIT_MS) } : {}),
+        ...(!arrived || send ? { recapDueAt: now + (analysed ? RECAP_RETRY_MS : RECAP_WAIT_MS) } : {}),
       };
       if (Object.keys(fields).length) await ctx.db.patch(meeting._id, fields);
       // D-01: the post-call writer runs after this mutation commits, so the
-      // recap and attendee sends never wait on Hindsight. First arrival only:
-      // a duplicate transcription_ready never schedules a second write.
-      if (!meeting.transcript) await ctx.scheduler.runAfter(0, ref.remember, { id: meeting._id });
+      // recap and attendee sends never wait on Hindsight. It runs on first
+      // arrival and again when real turns replace an empty arrival; a
+      // duplicate transcription_ready never schedules another write.
+      if (store) await ctx.scheduler.runAfter(0, ref.remember, { id: meeting._id });
       return { duplicate: Boolean(meeting.recapSentAt), recap: send, channel, meeting: { ...meeting, ...fields, transcript, status: "completed" as const } };
     }
     if (args.event === RECAP_EVENT) {

@@ -5,7 +5,9 @@ import { readTavusEvent } from "@/lib/recap";
 import { authorised } from "@/lib/tavus-tool-body";
 
 export const dynamic = "force-dynamic";
-// Tavus authenticates with the x-site-key header; the key query is accepted for this route only, because Tavus callbacks are registered with ?key=.
+// Tavus authenticates with the x-site-key "tavus" header, or with the ?key= its callbacks are registered with. That
+// query key is the separate "tavus-webhook" purpose and is accepted on this route only; the "tavus" key in a query is
+// refused so the tool-route key never travels in a URL.
 
 export async function POST(request: Request) {
   if (!authorised(request, { allowQueryKey: true })) return new Response(null, { status: 401 });

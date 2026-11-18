@@ -37,7 +37,6 @@ function meeting(over: Partial<Meeting> = {}): Meeting {
 function optinConsent(over: Record<string, unknown> = {}) {
   return {
     phone: "61412345678",
-    optinCode: "4821",
     consentedAt: 0,
     kinds: [],
     stopped: false,
@@ -65,6 +64,8 @@ function mockSms(
     claim?: { ok: boolean; duplicate: boolean };
     fetchResult?: Record<string, unknown>;
     byId?: Record<string, Meeting | null>;
+    // The outstanding code sms:optinCodeFor returns; null means none, Error means the query fails.
+    code?: string | null | Error;
   } = {},
 ) {
   call.mockImplementation(async (_kind, name: string, args?: Record<string, unknown>) => {
@@ -74,6 +75,10 @@ function mockSms(
       return { ...fresh };
     }
     if (name === "sms:consentFor") return overrides.consent !== undefined ? overrides.consent : optinConsent();
+    if (name === "sms:optinCodeFor") {
+      if (overrides.code instanceof Error) throw overrides.code;
+      return overrides.code === null ? null : { code: overrides.code ?? "4821" };
+    }
     if (name === "sms:recordInviteSms") return overrides.claim ?? { ok: true, duplicate: false };
     return { ok: true };
   });
@@ -130,10 +135,22 @@ describe("sendOptinText", () => {
 
   it("sends nothing and releases a request that has no code", async () => {
     const m = meeting();
-    const fetcher = mockSms(m, { consent: optinConsent({ optinCode: undefined }) });
+    const fetcher = mockSms(m, { code: null });
     await sendOptinText(m);
     expect(fetcher).not.toHaveBeenCalled();
     expect(mutations()).toContain("sms:releaseOptin");
+  });
+
+  it("reads the code from optinCodeFor and sends nothing when that read fails", async () => {
+    const m = meeting();
+    const fetcher = mockSms(m, { code: new Error("convex down") });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await sendOptinText(m);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls).toContainEqual(["query", "sms:optinCodeFor", expect.objectContaining({ phone: "61412345678" })]);
+    expect(mutations()).not.toContain("sms:releaseOptin");
+    expect(mutations()).not.toContain("sms:recordInviteSms");
+    errors.mockRestore();
   });
 
   it("sends the plan-only text when every pending meeting has ended", async () => {

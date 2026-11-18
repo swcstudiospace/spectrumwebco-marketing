@@ -4,6 +4,7 @@ import { mutation, query } from "./lib/fn";
 import { guard } from "./lib/guard";
 import {
   OPTIN_COUNT_WINDOW_MS,
+  OPTIN_MAX_FAILURES,
   OPTIN_MAX_UNANSWERED,
   OPTIN_PENDING_MAX,
   OPTIN_TTL_MS,
@@ -30,9 +31,22 @@ export const consentFor = query({
       confirmedAt: found.confirmedAt,
       optinDueAt: found.optinDueAt,
       optinSentAt: found.optinSentAt,
-      optinCode: found.optinCode,
       pendingMeetings: found.pendingMeetings,
     };
+  },
+});
+
+// The outstanding opt-in code, read only by the confirmation-text sender.
+// consentFor feeds every consent check, so the code stays out of it.
+export const optinCodeFor = query({
+  args: { secret: v.string(), phone: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const found = await ctx.db
+      .query("smsConsents")
+      .withIndex("by_phone", (q) => q.eq("phone", args.phone))
+      .first();
+    return found?.optinCode === undefined ? null : { code: found.optinCode };
   },
 });
 
@@ -101,6 +115,7 @@ export const requestOptin = mutation({
         stopped: false,
         optinDueAt: due,
         optinCode: newOptinCode(),
+        optinFailures: 0,
         optinCount: 0,
         pendingMeetings: pending,
         updatedAt: now,
@@ -122,7 +137,7 @@ export const requestOptin = mutation({
     ) {
       return { action: "capped" as const };
     }
-    await ctx.db.patch(row._id, { optinDueAt: due, optinCode: newOptinCode(), updatedAt: now });
+    await ctx.db.patch(row._id, { optinDueAt: due, optinCode: newOptinCode(), optinFailures: 0, updatedAt: now });
     await ctx.scheduler.runAt(due, notifyRef, { id: meeting._id, kind: "optin-sms" });
     return { action: "request" as const };
   },
@@ -146,10 +161,25 @@ export const confirmOptin = mutation({
     // cannot confirm an unmarked newer request.
     const seen = row?.inboundSids ?? [];
     if (!row || seen.includes(args.sid)) return { ok: true as const, confirmed };
-    await ctx.db.patch(row._id, { inboundSids: [...seen, args.sid].slice(-OPTIN_SID_MEMORY), updatedAt: now });
+    const sids = [...seen, args.sid].slice(-OPTIN_SID_MEMORY);
+    // Four digits are guessable: each wrong echo against a live code counts,
+    // and the OPTIN_MAX_FAILURES-th withdraws the code, so no later YES (even
+    // the right one) confirms until a new request issues a fresh code.
+    const failures = row.optinFailures ?? 0;
+    const live = row.optinCode !== undefined && failures < OPTIN_MAX_FAILURES && !row.stopped && !confirmed;
+    if (live && row.optinCode !== args.code) {
+      const next = failures + 1;
+      await ctx.db.patch(row._id, {
+        inboundSids: sids,
+        optinFailures: next,
+        ...(next >= OPTIN_MAX_FAILURES ? { optinCode: undefined } : {}),
+        updatedAt: now,
+      });
+      return { ok: true as const, confirmed };
+    }
+    await ctx.db.patch(row._id, { inboundSids: sids, updatedAt: now });
     const start = confirmWindowStart(row);
-    const echoed = row.optinCode !== undefined && row.optinCode === args.code;
-    if (row.stopped || confirmed || !echoed || start === undefined || now < start || now - start > OPTIN_TTL_MS) {
+    if (!live || start === undefined || now < start || now - start > OPTIN_TTL_MS) {
       return { ok: true as const, confirmed };
     }
     await ctx.db.patch(row._id, {
@@ -158,6 +188,7 @@ export const confirmOptin = mutation({
       kinds: [...new Set([...row.kinds, "invite", "plan"])],
       optinCount: 0,
       optinCode: undefined,
+      optinFailures: undefined,
       pendingMeetings: [],
       updatedAt: now,
     });

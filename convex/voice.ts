@@ -27,6 +27,9 @@ type Meeting = {
   verified: boolean;
   // Set when a create may have reached Tavus without a reply. The next claim reconciles against Tavus before it may create.
   voiceUncertainAt?: number;
+  // The lease stamp this claim holds; releaseVoice and saveVoice clear the lease only while it still equals this stamp,
+  // so a stale attempt never wipes a newer claim's lease.
+  claimedAt: number;
 };
 
 // A claim older than this is treated as abandoned (the action died between claim and save), so the next request may create the room.
@@ -35,11 +38,11 @@ export const VOICE_LEASE_MS = 90_000;
 type Claim = { state: "missing" } | { state: "open"; url: string } | { state: "pending" } | { state: "claimed"; meeting: Meeting };
 
 const claimVoiceRef = makeFunctionReference<"mutation", { id: string }, Claim>("voice:claimVoice");
-const releaseVoiceRef = makeFunctionReference<"mutation", { id: Id }, null>("voice:releaseVoice");
+const releaseVoiceRef = makeFunctionReference<"mutation", { id: Id; claimedAt: number }, null>("voice:releaseVoice");
 const markVoiceUncertainRef = makeFunctionReference<"mutation", { id: Id }, null>("voice:markVoiceUncertain");
 const saveVoiceRef = makeFunctionReference<
   "mutation",
-  { id: Id; voiceConversationId: string; voiceUrl: string; voiceStartsAt: number; voiceEndsAt: number },
+  { id: Id; voiceConversationId: string; voiceUrl: string; voiceStartsAt: number; voiceEndsAt: number; claimedAt: number },
   null
 >("voice:saveVoice");
 const notifyRef = makeFunctionReference<"action", { id: Id; kind: "plan-sms" }, null>("meetings:notify");
@@ -72,15 +75,21 @@ export const claimVoice = internalMutation({
         siteUrl: meeting.siteUrl,
         verified: typeof meeting.emailVerifiedAt === "number",
         voiceUncertainAt: meeting.voiceUncertainAt,
+        claimedAt: now,
       },
     };
   },
 });
 
 export const releaseVoice = internalMutation({
-  args: { id: v.id("meetings") },
+  args: { id: v.id("meetings"), claimedAt: v.number() },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.id, { voiceClaimedAt: undefined, voiceUncertainAt: undefined });
+    // Clear exactly the caller's claim, mirroring releaseRoom: a stale attempt whose lease lapsed and was re-claimed
+    // leaves the newer claim's lease and uncertainty intact.
+    const meeting = await ctx.db.get(args.id);
+    if (meeting && meeting.voiceClaimedAt === args.claimedAt) {
+      await ctx.db.patch(args.id, { voiceClaimedAt: undefined, voiceUncertainAt: undefined });
+    }
     return null;
   },
 });
@@ -96,14 +105,24 @@ export const markVoiceUncertain = internalMutation({
 });
 
 export const saveVoice = internalMutation({
-  args: { id: v.id("meetings"), voiceConversationId: v.string(), voiceUrl: v.string(), voiceStartsAt: v.number(), voiceEndsAt: v.number() },
+  args: {
+    id: v.id("meetings"),
+    voiceConversationId: v.string(),
+    voiceUrl: v.string(),
+    voiceStartsAt: v.number(),
+    voiceEndsAt: v.number(),
+    claimedAt: v.number(),
+  },
   handler: async (ctx, args) => {
+    // The room is stored whichever attempt saves it, like saveRoom; only the lease clear is compare-and-clear.
+    const meeting = await ctx.db.get(args.id);
     await ctx.db.patch(args.id, {
       voiceConversationId: args.voiceConversationId,
       voiceUrl: args.voiceUrl,
       voiceStartsAt: args.voiceStartsAt,
       voiceEndsAt: args.voiceEndsAt,
-      voiceClaimedAt: undefined,
+      ...(meeting && meeting.voiceClaimedAt === args.claimedAt ? { voiceClaimedAt: undefined as undefined } : {}),
+      // A stored room resolves any uncertainty: the canonical room exists.
       voiceUncertainAt: undefined,
     });
     return null;
@@ -151,7 +170,7 @@ export const startVoice = action({
           endsAt: voiceEndsAt,
           timezone: meeting.timezone,
           verified: meeting.verified,
-          callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
+          callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus-webhook")}`,
           maxSeconds: seconds,
           meetingId: String(meeting._id),
         }));
@@ -160,7 +179,7 @@ export const startVoice = action({
       // Any other create failure is definitive, so the claim is released for the next attempt.
       const ambiguous = phase === "lookup" || (err instanceof Error && err.message === "tavus_timeout");
       if (ambiguous) await ctx.runMutation(markVoiceUncertainRef, { id: meeting._id });
-      else await ctx.runMutation(releaseVoiceRef, { id: meeting._id });
+      else await ctx.runMutation(releaseVoiceRef, { id: meeting._id, claimedAt: meeting.claimedAt });
       throw err;
     }
     await ctx.runMutation(saveVoiceRef, {
@@ -169,6 +188,7 @@ export const startVoice = action({
       voiceUrl: conversation.url,
       voiceStartsAt,
       voiceEndsAt,
+      claimedAt: meeting.claimedAt,
     });
     return { ok: true as const, url: conversation.url };
   },

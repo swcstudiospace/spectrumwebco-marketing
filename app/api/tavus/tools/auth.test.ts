@@ -142,6 +142,18 @@ describe("tavus tool route auth", () => {
       expect(await res.text()).toBe("");
     }
   });
+
+  it.each(routes)("%s rejects the webhook-purpose key in the header and in the query", async (name, handler) => {
+    const header = await handler(callHeader(name, siteKey("tavus-webhook")));
+    expect(header.status).toBe(401);
+    expect(await header.text()).toBe("");
+    const url = new URL(`https://www.spectrumweb.co/api/tavus/tools/${name}`);
+    url.searchParams.set("key", siteKey("tavus-webhook"));
+    const query = await handler(new Request(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }));
+    expect(query.status).toBe(401);
+    expect(await query.text()).toBe("");
+    expect(callTool).not.toHaveBeenCalled();
+  });
 });
 
 function toolUrl(name: string) {

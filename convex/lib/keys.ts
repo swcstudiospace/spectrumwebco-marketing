@@ -1,4 +1,5 @@
-export type KeyPurpose = "tavus" | "notify";
+// Must stay identical to KeyPurpose in lib/tavus.ts: both sides HMAC the purpose string with SITE_SERVER_SECRET.
+export type KeyPurpose = "tavus" | "tavus-webhook" | "notify" | "participant-tag";
 
 const hex = (bytes: ArrayBuffer | Uint8Array) =>
   Array.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");

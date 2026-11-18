@@ -6,6 +6,7 @@ import {
   canonicalPlanId,
   isPreferenceChannel,
   isShapeChoice,
+  PLAN_IDS,
   TEXT_MAX,
   type DraftCard,
 } from "./lib/draft";
@@ -162,13 +163,34 @@ export const contactForResource = query({
   },
 });
 
+// The ledger keys send-resource writes: a plan deck (plan id), a plan PDF
+// (pdf:<plan id>), the overview deck, the card link and the sms-plan text.
+// Anything else is refused, so a tool caller cannot grow the meeting row
+// with arbitrary strings; the catalogue size bounds the ledger.
+const RESOURCE_KEYS: ReadonlySet<string> = new Set([
+  ...PLAN_IDS,
+  ...PLAN_IDS.map((id) => `pdf:${id}`),
+  "overview:how-we-build",
+  "card",
+  "sms:plan",
+]);
+export const RESOURCES_SENT_MAX = RESOURCE_KEYS.size;
+
 export const markResourceSent = mutation({
   args: { secret: v.string(), conversationId: v.string(), plan: v.string() },
   handler: async (ctx, args) => {
     guard(args.secret);
+    if (!RESOURCE_KEYS.has(args.plan)) return { ok: false as const, reason: "resource" as const };
     const meeting = await byConversation(ctx, args.conversationId);
     if (!meeting) return { ok: false as const, reason: "missing" as const };
-    await ctx.db.patch(meeting._id, { resourcesSent: [...new Set([...(meeting.resourcesSent ?? []), args.plan])] });
+    const current = meeting.resourcesSent ?? [];
+    const next = [...new Set([...current, args.plan])];
+    // Legacy rows may hold keys outside today's catalogue; a new key never
+    // pushes the ledger past the bound.
+    if (!current.includes(args.plan) && next.length > RESOURCES_SENT_MAX) {
+      return { ok: false as const, reason: "full" as const };
+    }
+    await ctx.db.patch(meeting._id, { resourcesSent: next });
     return { ok: true as const };
   },
 });

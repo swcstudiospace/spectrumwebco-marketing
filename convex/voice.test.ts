@@ -204,6 +204,52 @@ describe("voice:startVoice", () => {
       url: "https://tavus.daily.co/v-new",
     });
   });
+
+  it("clears only the caller's lease: a stale release or save never wipes a newer claim", async () => {
+    const claimVoice = makeFunctionReference<"mutation", { id: string }, { state: string; meeting?: { claimedAt: number } }>("voice:claimVoice");
+    const releaseVoice = makeFunctionReference<"mutation", { id: string; claimedAt: number }, null>("voice:releaseVoice");
+    const saveVoice = makeFunctionReference<
+      "mutation",
+      { id: string; voiceConversationId: string; voiceUrl: string; voiceStartsAt: number; voiceEndsAt: number; claimedAt: number },
+      null
+    >("voice:saveVoice");
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      const first = await t.mutation(claimVoice, { id });
+      expect(first.state).toBe("claimed");
+      // The first attempt stalls past the lease, so a second request claims afresh.
+      clock.mockReturnValue(start + VOICE_LEASE_MS + 1);
+      const second = await t.mutation(claimVoice, { id });
+      expect(second.state).toBe("claimed");
+      const stale = first.meeting!.claimedAt;
+      const live = second.meeting!.claimedAt;
+      expect(live).not.toBe(stale);
+
+      await t.run((ctx) => ctx.db.patch(id, { voiceUncertainAt: live }));
+      await t.mutation(releaseVoice, { id, claimedAt: stale });
+      expect(await meetingRow(t, id)).toMatchObject({ voiceClaimedAt: live, voiceUncertainAt: live });
+
+      await t.mutation(saveVoice, {
+        id,
+        voiceConversationId: "v-stale",
+        voiceUrl: "https://tavus.daily.co/v-stale",
+        voiceStartsAt: start,
+        voiceEndsAt: start + 600_000,
+        claimedAt: stale,
+      });
+      expect(await meetingRow(t, id)).toMatchObject({ voiceClaimedAt: live, voiceUrl: "https://tavus.daily.co/v-stale" });
+
+      await t.mutation(releaseVoice, { id, claimedAt: live });
+      const released = await meetingRow(t, id);
+      expect(released?.voiceClaimedAt).toBeUndefined();
+      expect(released?.voiceUncertainAt).toBeUndefined();
+    } finally {
+      clock.mockRestore();
+    }
+  });
 });
 
 describe("voice call id uniqueness", () => {

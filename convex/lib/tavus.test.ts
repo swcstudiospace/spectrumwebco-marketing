@@ -37,6 +37,7 @@ beforeEach(() => {
   vi.stubEnv("TAVUS_API_KEY", "key");
   vi.stubEnv("TAVUS_PAL_ID", "pal");
   vi.stubEnv("TAVUS_OUTBOUND_PAL_ID", "voice-pal");
+  vi.stubEnv("SITE_SERVER_SECRET", "tavus-test-secret");
   delete process.env.TAVUS_MEMORY;
 });
 
@@ -52,6 +53,20 @@ describe("participantTag", () => {
     expect(a).toBe(b);
     expect(a).toMatch(/^swc-[0-9a-f]{24}$/);
     expect(a).not.toContain("@");
+  });
+
+  it("is keyed by the server secret, not a bare hash anyone can recompute from a candidate email", async () => {
+    const tag = await participantTag("ove@example.com");
+    const bare = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ove@example.com"));
+    const bareHex = Array.from(new Uint8Array(bare), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    expect(tag).not.toBe(`swc-${bareHex.slice(0, 24)}`);
+    vi.stubEnv("SITE_SERVER_SECRET", "another-secret");
+    expect(await participantTag("ove@example.com")).not.toBe(tag);
+  });
+
+  it("refuses to derive a tag without the server secret", async () => {
+    vi.stubEnv("SITE_SERVER_SECRET", "");
+    await expect(participantTag("ove@example.com")).rejects.toThrow(/site_secret_missing/);
   });
 });
 

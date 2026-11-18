@@ -44,6 +44,10 @@ export default defineSchema({
     // the recent Twilio MessageSids a YES was applied for, so one inbound
     // message applies at most once.
     optinCode: v.optional(v.string()),
+    // Wrong codes echoed against the outstanding optinCode. At
+    // OPTIN_MAX_FAILURES the code is withdrawn and no YES confirms until a
+    // new request issues a fresh code (and resets this). Absent reads as 0.
+    optinFailures: v.optional(v.number()),
     inboundSids: v.optional(v.array(v.string())),
     updatedAt: v.number(),
   }).index("by_phone", ["phone"]),
@@ -148,6 +152,7 @@ export default defineSchema({
     transcript: v.optional(
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
+    transcriptTruncated: v.optional(v.boolean()),
     attempts: v.number(),
     joiningAt: v.optional(v.number()),
     recap: v.optional(recapFields),
@@ -167,6 +172,7 @@ export default defineSchema({
     voiceTranscript: v.optional(
       v.array(v.object({ role: v.union(v.literal("user"), v.literal("assistant")), content: v.string() })),
     ),
+    voiceTranscriptTruncated: v.optional(v.boolean()),
     voiceRecap: v.optional(recapFields),
     voiceRecapError: v.optional(v.string()),
     voiceRecapSentAt: v.optional(v.number()),

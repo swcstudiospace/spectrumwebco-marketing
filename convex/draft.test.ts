@@ -312,6 +312,32 @@ describe("draft card", () => {
     expect(await t.run((ctx) => ctx.db.query("meetings").collect())).toEqual(before);
   });
 
+  it("rejects ledger keys outside the resource catalogue", async () => {
+    const t = await seed();
+    const before = await t.run((ctx) => ctx.db.query("meetings").collect());
+    for (const plan of ["not-a-plan", "pdf:not-a-plan", "sms:deck", "x".repeat(10_000), ""]) {
+      expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId: "conv1", plan }))
+        .toEqual({ ok: false, reason: "resource" });
+    }
+    expect(await t.run((ctx) => ctx.db.query("meetings").collect())).toEqual(before);
+  });
+
+  it("never grows a legacy-filled ledger past its bound", async () => {
+    const t = await seed();
+    const legacy = Array.from({ length: 23 }, (_, i) => `sms:legacy-${i}`);
+    await t.run(async (ctx) => {
+      const meeting = await ctx.db.query("meetings").withIndex("by_card", (q) => q.eq("cardToken", TOKEN)).first();
+      if (!meeting) throw new Error("missing fixture");
+      await ctx.db.patch(meeting._id, { resourcesSent: [...legacy, "card"] });
+    });
+    expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId: "conv1", plan: "video-intake" }))
+      .toEqual({ ok: false, reason: "full" });
+    expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId: "conv1", plan: "card" })).toEqual({ ok: true });
+    expect(await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" })).toMatchObject({
+      resourcesSent: [...legacy, "card"],
+    });
+  });
+
   it("stores the follow-up preference and leaves other draft keys intact", async () => {
     const t = await seed();
     await t.mutation(captureBeat, { secret: SECRET, conversationId: "conv1", beat: "goal", text: "Ship the intake" });
