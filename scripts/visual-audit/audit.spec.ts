@@ -380,7 +380,8 @@ function inspectViewport(opts: { touch: boolean; firstStep: boolean }): { check:
       if (opts.firstStep && headerRect && visible.y < headerRect.y + headerRect.h - 1 && headerRect.h > 0) {
         add("interactive-under-header", `header:${describe(el)}`, describe(el), `top ${Math.round(visible.y)}px is under the header (bottom ${Math.round(headerRect.y + headerRect.h)}px) at page load`, [visible]);
       }
-      if (!opts.touch || (box.width >= 44 && box.height >= 44)) continue;
+      // Compare the rounded CSS size the finding reports: a 44px min-height can lay out at 43.99px on a 3x screen.
+      if (!opts.touch || (Math.round(box.width) >= 44 && Math.round(box.height) >= 44)) continue;
       // Inline links inside running text are exempt: WCAG 2.5.8 excepts targets in a sentence.
       if (el.tagName === "A" && style.display === "inline") {
         const block = el.parentElement?.closest("p,li,dd,td,blockquote,figcaption,label");
