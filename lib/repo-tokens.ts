@@ -1,9 +1,11 @@
 import { caseStudyRepos } from "./case-study-repos";
-import { repoCount, repoPath, repoSpdx, repoUrl, repoVersion, repos, type RegistryRepo } from "./repos";
+import { repoCount, repoLicence, repoPath, repoReleaseLine, repoSpdx, repoUrl, repoVersion, repos, type RegistryRepo } from "./repos";
 
 // Case studies and Ming's knowledge documents quote repository facts through tokens such as {{repo:realm.url}},
-// {{repo:realm.version}} or {{repo:swarm.count.agents}}, resolved here when the file is loaded, so the registry stays
-// the only place a URL, version, licence or count is written. Fields: url, path, docs, version, release, spdx, count.<key>.
+// {{repo:realm.line}} or {{repo:swarm.count.agents}}, resolved here when the file is loaded, so the registry stays
+// the only place a URL, version, licence or count is written. Fields: url, path, docs, version, release, line, spdx,
+// licence, count.<key>. `line` is the release line ("v0.5.x") of a repository that releases on every push, whose
+// patch release is stale within hours; `licence` is the SPDX id, or "no licence file" when the repository ships none.
 const TOKEN = /\{\{repo:([^{}]*)\}\}/g;
 
 const registry: readonly RegistryRepo[] = [...repos, ...caseStudyRepos];
@@ -14,7 +16,9 @@ function field(repo: RegistryRepo, name: string): string | null {
   if (name === "docs") return repo.docsUrl;
   if (name === "version") return repoVersion(repo);
   if (name === "release") return repo.release;
+  if (name === "line") return repoReleaseLine(repo);
   if (name === "spdx") return repoSpdx(repo);
+  if (name === "licence") return repoLicence(repo);
   if (name.startsWith("count.")) return String(repoCount(repo, name.slice("count.".length)));
   throw new Error(`unknown field "${name}"`);
 }

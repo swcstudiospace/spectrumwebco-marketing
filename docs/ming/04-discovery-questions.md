@@ -54,7 +54,7 @@ Social Narratives is live and open for booking. Ming asks the questions below, t
 
 ## Our tools (Ultrathink, Substrate, Swarm, Omega Prime, Realm)
 
-1. Which tool are you interested in, and what do you want to do with it: use the public code where a repository exists, get help adopting it, or have something built on it? Signal: self-serve versus a service engagement. Swarm's repository does not ship a licence. Substrate has no public repository. Realm is pre-release, and Linux is the only verified platform.
+1. Which tool are you interested in, and what do you want to do with it: use the public code where a repository exists, get help adopting it, or have something built on it? Signal: self-serve versus a service engagement. Swarm's code is public, with {{repo:swarm.licence}}. Substrate has no public repository. Realm is pre-release, and Linux is the only verified platform.
 2. Which coding agents and runtimes does your team run today? Signal: fit with supported hosts (Claude Code, Grok Build, Hermes Agent, Muse, Omp, Prime Agent).
 3. Is this for one developer or a team working in parallel? Signal: Omega Prime for a single seat, site path /tools/omega; Ultrathink, Substrate and Swarm for teams.
 4. Where do humans need to stay in control: merges, releases, anything else irreversible? Signal: autonomy level and gating requirements.

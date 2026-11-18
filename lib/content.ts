@@ -1,5 +1,5 @@
 import { AGENT } from "../convex/lib/site";
-import { publicRepoById, repoById, repoCount, repoSpdx, repoVersion, type RepoId } from "./repos";
+import { publicRepoById, repoById, repoCount, repoLicence, repoLicenceClause, repoReleaseLine, repoSpdx, repoVersion, type RepoId } from "./repos";
 
 // The agent roster size is quoted in several places; it comes from the repository registry so a roster change is made once.
 const swarmAgentCount = repoCount(repoById("swarm"), "agents");
@@ -1750,10 +1750,10 @@ export const tools: {
       name: "Swarm",
       focus: "swarm",
       repoId: "swarm",
-      definition: `Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists. ${swarmCoreCount - 1} of them are core SDLC specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation, and ${swarmAgentCount - swarmCoreCount} are cloud-native, cluster and Web3 specialists. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code that does not ship a licence.`,
+      definition: `Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists. ${swarmCoreCount - 1} of them are core SDLC specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation, and ${swarmAgentCount - swarmCoreCount} are cloud-native, cluster and Web3 specialists. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code ${repoLicenceClause(swarmRepo)}.`,
       seo: {
         title: `Swarm: ${swarmAgentCount} SI Agents Across the SDLC`,
-        description: `Swarm coordinates ${swarmAgentCount} SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. Public code, no licence file.`,
+        description: `Swarm coordinates ${swarmAgentCount} SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. Public code, ${repoLicence(swarmRepo)}.`,
       },
       faq: [
         {
@@ -1774,7 +1774,7 @@ export const tools: {
         },
         {
           q: "Is the Swarm code public, and is it ready for production teams?",
-          a: `The Swarm code is public on GitHub and in active development. The repository does not ship a licence, its manifest version is ${repoVersion(swarmRepo)} and it has no GitHub release. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.`,
+          a: `The Swarm code is public on GitHub ${repoLicenceClause(swarmRepo)} and in active development. Its manifest version is ${repoVersion(swarmRepo)} and it has no GitHub release. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.`,
         },
       ],
       status: "open",
@@ -1784,7 +1784,7 @@ export const tools: {
         "When a signing key is configured, task assignments and gate verdicts are signed and checked, and runtime policy caps autonomy from L0 to L4, so every step stays traceable to the request.",
       highlights: [`${swarmAgentCount} specialised agents under the A01 Orchestrator`, "Single-writer artifacts and fail-closed gates", "Autonomy levels L0–L4 enforced at runtime"],
       aboutTitle: "What is Swarm?",
-      about: `The code is public on GitHub, the manifest version is ${repoVersion(swarmRepo)} with no GitHub release, and the repository does not ship a licence. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, and correlation tracking from business request to release.`,
+      about: `The code is public on GitHub ${repoLicenceClause(swarmRepo)}, and the manifest version is ${repoVersion(swarmRepo)} with no GitHub release. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, and correlation tracking from business request to release.`,
       sections: [
         {
           eyebrow: "The team",
@@ -1912,11 +1912,11 @@ export const tools: {
         },
         {
           q: "Can I run Realm today?",
-          a: `Yes, but it is pre-release. The latest release is ${realmRepo.release}, and you can build and test it from a clone with npm ci, npm run build and npm test. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live.`,
+          a: `Yes, but it is pre-release. It is on the ${repoReleaseLine(realmRepo)} release line: every green push to main publishes a new GitHub release, so see Releases on its GitHub repository for the current one. You can build and test it from a clone with npm ci, npm run build and npm test. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live.`,
         },
         {
           q: "Which agents can use Realm?",
-          a: `Realm ships an Omp plugin that autostarts per session, and MCP and ACP surfaces over stdio (realm mcp and realm acp) that let ${realmProtocolHosts} use the same sandbox. Per-host setup notes live in the repository’s docs, and for Claude Code the MCP route is claude mcp add realm -- realm mcp. ACP setup is not documented for every host, so check the host notes before relying on it.`,
+          a: `Realm ships an Omp plugin that autostarts per session, and MCP and ACP surfaces over stdio (realm mcp and realm acp) that let ${realmProtocolHosts} use the same sandbox. Per-host setup notes live in the repository’s docs, and for Claude Code the MCP route is claude mcp add realm -- realm mcp --host claude, because capability tokens are enforced by default and a launcher with no --host flag is refused. Hermes Agent’s launcher is realm mcp --host hermes. Grok Build shares the Claude Code bundle and its realm mcp --host claude entry, and has no host id of its own, so a Grok Build session is attributed claude. Muse Code and Prime Agent have no host id, so their launcher stays realm mcp: use the opt-out, capabilityTokens.mode set to off, or launch with the --host id of a host family you accept as the label. ACP setup is not documented for every host, so check the host notes before relying on it.`,
         },
         {
           q: "What does Realm need to run?",
@@ -1924,7 +1924,7 @@ export const tools: {
         },
         {
           q: "How is Realm licensed and versioned?",
-          a: `Realm is licensed ${repoSpdx(realmRepo)}. Versions follow 0.<milestone>.<part>, and each green push to main publishes the next part as a GitHub release with a packed tarball attached. The latest release is ${realmRepo.release}, and the package is private: it is distributed as that release tarball, not on npm.`,
+          a: `Realm is licensed ${repoSpdx(realmRepo)}. Versions follow 0.<milestone>.<part>, and each green push to main publishes the next part as a GitHub release with a packed tarball attached, several a day. The current line is ${repoReleaseLine(realmRepo)}; see Releases on its GitHub repository for the latest. The package is private: it is distributed as the release tarball, not on npm.`,
         },
         {
           q: "How does Realm relate to Ultrathink, Substrate and Swarm?",
@@ -1942,7 +1942,7 @@ export const tools: {
         "The user can see whether the realm is active or disconnected.",
       highlights: ["Agent execution and file mutations in a sandbox", "Fail-closed policy by default; advisory is an explicit opt-in", "Omp plugin, CLI, MCP and ACP surfaces"],
       aboutTitle: "What is Realm?",
-      about: `Realm is the agent sandbox component of the GSD-Core USSR Stack. It is open source under ${repoSpdx(realmRepo)}, pre-release, and its latest release is ${realmRepo.release}. It sits between an agent and the files it changes. Under the default fail-closed policy, every file mutation either lands inside the realm under policy or fails closed. That guard is not containment of Omp’s own tools.`,
+      about: `Realm is the agent sandbox component of the GSD-Core USSR Stack. It is open source under ${repoSpdx(realmRepo)}, pre-release, and on the ${repoReleaseLine(realmRepo)} release line, with the current release under Releases on its GitHub repository. It sits between an agent and the files it changes. Under the default fail-closed policy, every file mutation either lands inside the realm under policy or fails closed. That guard is not containment of Omp’s own tools.`,
       sections: [
         {
           eyebrow: "What it is",
@@ -1965,7 +1965,7 @@ export const tools: {
         {
           eyebrow: "Status",
           title: "Pre-release, and plain about it.",
-          body: `Realm is pre-release. The latest release is ${realmRepo.release}, and the package is private: it ships as a release tarball, not on npm. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live.`,
+          body: `Realm is pre-release. It is on the ${repoReleaseLine(realmRepo)} release line, with a new GitHub release on every green push to main (see Releases on its GitHub repository), and the package is private: it ships as a release tarball, not on npm. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live.`,
         },
       ],
       audienceTitle: "For teams whose agents write files.",
@@ -2006,7 +2006,7 @@ export const tools: {
         },
         {
           q: "Should I use Omega Prime or Swarm?",
-          a: `Choose Omega Prime when one agent in one Python process should carry a programming task through one conversation loop with a tool roster, and Swarm when a team needs ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}, coordinated across the software lifecycle. Swarm uses fail-closed gates and human escalation, and signs task assignments and gate verdicts when a signing key is configured. Its code is public on GitHub and the repository does not ship a licence. Omega Prime is licensed ${repoSpdx(omegaRepo)}.`,
+          a: `Choose Omega Prime when one agent in one Python process should carry a programming task through one conversation loop with a tool roster, and Swarm when a team needs ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}, coordinated across the software lifecycle. Swarm uses fail-closed gates and human escalation, and signs task assignments and gate verdicts when a signing key is configured. Its code is public on GitHub ${repoLicenceClause(swarmRepo)}. Omega Prime is licensed ${repoSpdx(omegaRepo)}.`,
         },
       ],
       status: "open",

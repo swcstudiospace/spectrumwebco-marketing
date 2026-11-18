@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { caseStudyRepos } from "./case-study-repos";
 import { resolveRepoTokens } from "./repo-tokens";
-import { GITHUB_OWNER, publicRepoById, repoById, repoCount, repos } from "./repos";
+import { GITHUB_OWNER, publicRepoById, repoById, repoCount, repoLicence, repoLicenceClause, repos } from "./repos";
 
 describe("resolveRepoTokens", () => {
   it("resolves public URLs, versions and counts from the registry", () => {
@@ -15,6 +15,24 @@ describe("resolveRepoTokens", () => {
     const realm = repoById("realm");
     expect(resolveRepoTokens("{{repo:realm.release}} {{repo:realm.spdx}} {{repo:realm.docs}}")).toBe(`${realm.release} ${realm.license?.spdx} ${realm.docsUrl}`);
     expect(resolveRepoTokens("no tokens here")).toBe("no tokens here");
+  });
+
+  it("resolves a release line, and refuses one the registry does not record", () => {
+    const realm = repoById("realm");
+    expect(realm.releaseLine).toMatch(/^v0\.\d+\.x$/);
+    expect(resolveRepoTokens("the {{repo:realm.line}} release line")).toBe(`the ${realm.releaseLine} release line`);
+    expect(() => resolveRepoTokens("{{repo:swarm.line}}")).toThrow(/\{\{repo:swarm\.line\}\}.*records no release line/);
+  });
+
+  it("renders a licence as its SPDX id, or as no licence file when the registry records none", () => {
+    const realm = repoById("realm");
+    const unlicensed = { ...realm, license: null };
+    expect(resolveRepoTokens("{{repo:realm.licence}}")).toBe(realm.license?.spdx);
+    expect(repoById("swarm").license).toBeNull();
+    expect(resolveRepoTokens("public, with {{repo:swarm.licence}}")).toBe("public, with no licence file");
+    expect(repoLicence(unlicensed)).toBe("no licence file");
+    expect(repoLicenceClause(realm)).toBe(`under ${realm.license?.spdx}`);
+    expect(repoLicenceClause(unlicensed)).toBe("with no licence file");
   });
 
   it("throws, naming the token, on an unknown id, field or count", () => {
@@ -61,5 +79,47 @@ describe("case studies, blog posts and Ming documents read repository URLs from 
 
   it.each(FILES.map((file) => [path.relative(process.cwd(), file), file]))("%s resolves every token", (_name, file) => {
     expect(resolveRepoTokens(readFileSync(file, "utf8"))).not.toContain("{{repo:");
+  });
+});
+
+describe("case studies, blog posts and Ming documents quote fast-moving facts only through tokens", () => {
+  // A repository that releases on every push: its patch number is stale within hours, so copy quotes {{repo:<id>.line}}.
+  const lined = repos.filter((repo) => repo.releaseLine);
+  const PATCH = /\bv?0\.\d+\.\d+\b/g;
+  const NEAR = 60;
+
+  // A hand-typed patch version within NEAR characters of the repository's name; unrelated versions elsewhere pass.
+  function patchNear(line: string, name: string): string[] {
+    return [...line.matchAll(PATCH)].flatMap((match) => {
+      const at = match.index ?? 0;
+      const window = line.slice(Math.max(0, at - NEAR), at + match[0].length + NEAR);
+      return window.includes(name) ? [match[0]] : [];
+    });
+  }
+
+  it("knows which repositories release on every push", () => {
+    expect(lined.map((repo) => repo.id)).toContain("realm");
+    expect(patchNear("Realm 0.5.9 ships", "Realm")).toEqual(["0.5.9"]);
+    expect(patchNear("Realm runs on Podman, which pins OpenShell at a far, far, far, far away version 0.1.5", "Realm")).toEqual([]);
+  });
+
+  it.each(FILES.map((file) => [path.relative(process.cwd(), file), file]))("%s prints no patch release of a repository that releases on every push", (_name, file) => {
+    const hits = readFileSync(file, "utf8")
+      .split("\n")
+      .flatMap((line, n) =>
+        lined.flatMap((repo) => [
+          ...patchNear(line, repo.name).map((version) => `${n + 1}: ${repo.name} ${version}`),
+          ...[...line.matchAll(new RegExp(`\\{\\{repo:${repo.id}\\.(?:version|release)\\}\\}`, "g"))].map((token) => `${n + 1}: ${token[0]}`),
+        ]),
+      );
+    expect(hits).toEqual([]);
+  });
+
+  // "No licence file" is what {{repo:<id>.licence}} renders, so the words never appear in the source unresolved.
+  it.each(FILES.map((file) => [path.relative(process.cwd(), file), file]))("%s states a missing licence only through the licence token", (_name, file) => {
+    const hits = readFileSync(file, "utf8")
+      .split("\n")
+      .flatMap((line, n) => (/\bno licen[cs]e\b(?! fees?\b)|\b(?:does not|doesn't) ship a licen[cs]e/i.test(line) ? [`${n + 1}: ${line.slice(0, 160)}`] : []));
+    expect(hits).toEqual([]);
   });
 });

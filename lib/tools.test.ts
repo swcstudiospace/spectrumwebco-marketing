@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tools, type Tool, type ToolSection } from "@/lib/content";
-import { GITHUB_OWNER, repoAccess, repoById, repoCount, repoCta, repoSpdx, repoTag, repoVersion, repos } from "@/lib/repos";
+import { GITHUB_OWNER, repoAccess, repoById, repoCount, repoCta, repoReleaseLine, repoSpdx, repoTag, repoVersion, repos } from "@/lib/repos";
 
 // Every tool page renders hero, about, one scene per section, who, faq, get and next; each rig defines exactly this many section scenes.
 const SECTIONS_PER_TOOL = 4;
@@ -69,8 +69,22 @@ describe("tool copy", () => {
     for (const tool of tools.items) {
       const repo = repoById(tool.repoId);
       if (repo.visibility !== "public") continue;
-      expect(/does not ship a licence/.test(tool.definition), tool.slug).toBe(repo.license === null);
+      expect(/no licence file/.test(tool.definition), tool.slug).toBe(repo.license === null);
     }
+  });
+
+  it("quotes a tool's release line, never its patch release, when the repository releases on every push", () => {
+    for (const repo of repos.filter((candidate) => candidate.releaseLine)) {
+      const copy = copyOf(toolFor(repo.id));
+      expect(copy, repo.id).toContain(`${repoReleaseLine(repo)} release line`);
+      if (repo.release) expect(copy, repo.id).not.toContain(repo.release);
+      if (repo.version) expect(copy, repo.id).not.toContain(repo.version.value);
+    }
+  });
+
+  it("gives Realm's Claude Code MCP command the host label capability tokens require", () => {
+    const answer = toolFor("realm").faq.find((item) => item.q === "Which agents can use Realm?")?.a ?? "";
+    expect(answer).toContain("claude mcp add realm -- realm mcp --host claude,");
   });
 
   it("quotes version, licence and agent count from the registry", () => {

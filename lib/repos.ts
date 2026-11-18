@@ -27,8 +27,12 @@ type RepoBase = {
   license: RepoLicense | null;
   // A package or manifest version is not a published release, so the source is recorded with it.
   version: { value: string; source: string } | null;
-  // Latest published GitHub release tag; null when the repository has none.
+  // Latest published GitHub release tag when last verified; null when the repository has none. A repository that
+  // releases on every push outgrows this within hours, so copy quotes `releaseLine` for it instead.
   release: string | null;
+  // The release line copy may quote, e.g. "v0.5.x", for a repository that publishes a release on every green push to
+  // main; null when releases are rare enough that `release` itself stays true.
+  releaseLine: string | null;
   docsUrl: string | null;
   // Agent hosts the README says the repository works with.
   hosts: readonly string[];
@@ -69,6 +73,7 @@ export const repos: readonly RepoFact[] = [
     license: { spdx: "AGPL-3.0-or-later", url: AGPL },
     version: { value: "1.21.2", source: "package.json" },
     release: "v0.3.0",
+    releaseLine: null,
     docsUrl: `https://github.com/${GITHUB_OWNER}/ultrathink/tree/main/docs`,
     greptileName: "ultrathink",
     hosts: ["Claude Code", "Grok Build", "Hermes Agent", "Muse Code", "Prime Agent", "Omp"],
@@ -87,6 +92,7 @@ export const repos: readonly RepoFact[] = [
     license: null,
     version: null,
     release: null,
+    releaseLine: null,
     docsUrl: null,
     hosts: [],
     platforms: [],
@@ -105,6 +111,7 @@ export const repos: readonly RepoFact[] = [
     license: null,
     version: { value: "1.0.0", source: "agents.json" },
     release: null,
+    releaseLine: null,
     docsUrl: `https://github.com/${GITHUB_OWNER}/swarm/tree/main/docs`,
     greptileName: "swarm",
     hosts: ["Omp", "Claude Code"],
@@ -123,16 +130,18 @@ export const repos: readonly RepoFact[] = [
     github: { repo: "realm", formerNames: [] },
     visibility: "public",
     license: { spdx: "AGPL-3.0-only", url: AGPL },
-    version: { value: "0.5.8", source: "package.json" },
-    release: "v0.5.8",
+    // Last verified values, kept for the record: Realm releases on every green push to main, so copy never prints them.
+    version: { value: "0.5.9", source: "package.json" },
+    release: "v0.5.9",
+    // The minor of release/milestone.json ({"milestone": "v5.0", "minor": 5}), which the release job reads.
+    releaseLine: "v0.5.x",
     docsUrl: "https://swcstudiospace.github.io/realm/",
     greptileName: "realm",
     hosts: ["Omp", "Claude Code", "Grok Build", "Hermes Agent", "Muse Code", "Prime Agent"],
     platforms: ["Linux"],
     counts: { tools: 6 },
     status: "pre-release",
-    // The release line is the minor in release/milestone.json (milestone v5.0, so 0.5.x), which the release job reads;
-    // README.md#status and SECURITY.md still name 0.3.x, so do not take the line from them.
+    // README.md#status and SECURITY.md still name 0.3.x, so do not take the release line from them.
     statusNote: "v0.5.x is the current release line. The default fail-closed mode refuses host edit and Realm write calls while the realm is not active, but it is a guard, not containment of Omp's own tools. Linux is the only verified platform.",
     verifiedAt: "2026-11-18",
     sources: ["GitHub API repos/swcstudiospace/realm", "README.md#status", "README.md#hosts", "release/milestone.json", "package.json", "src/contract/tools.schema.json", "LICENSE"],
@@ -146,6 +155,7 @@ export const repos: readonly RepoFact[] = [
     license: { spdx: "AGPL-3.0-only", url: AGPL },
     version: { value: "0.1.0", source: "pyproject.toml" },
     release: null,
+    releaseLine: null,
     docsUrl: `https://github.com/${GITHUB_OWNER}/Omega-Prime/tree/main/docs`,
     greptileName: "omega-prime",
     hosts: [],
@@ -198,6 +208,21 @@ export function repoVersion(repo: RegistryRepo): string {
 export function repoSpdx(repo: RegistryRepo): string {
   if (!repo.license) throw new Error(`${repo.name} records no licence`);
   return repo.license.spdx;
+}
+
+// The licence as copy states it: the SPDX id, or "no licence file" when the repository ships none.
+export function repoLicence(repo: RegistryRepo): string {
+  return repo.license ? repo.license.spdx : "no licence file";
+}
+
+// The licence as a clause after "public on GitHub": "under AGPL-3.0-only" or "with no licence file".
+export function repoLicenceClause(repo: RegistryRepo): string {
+  return `${repo.license ? "under" : "with"} ${repoLicence(repo)}`;
+}
+
+export function repoReleaseLine(repo: RegistryRepo): string {
+  if (!repo.releaseLine) throw new Error(`${repo.name} records no release line`);
+  return repo.releaseLine;
 }
 
 export function repoCount(repo: RegistryRepo, key: string): number {

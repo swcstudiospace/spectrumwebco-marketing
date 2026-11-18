@@ -4,7 +4,7 @@
 // lib/ming-plan-flows.ts. Commercial figures stay on the public site and out
 // of the meeting. Services in doc 29 are not products and are not in this list.
 
-import { isPublicRepo, repoForTool, repoUrl } from "./repos";
+import { isPublicRepo, repoForTool, repoLicenceClause, repoUrl } from "./repos";
 
 export type ExampleBuildPlan = {
   id: string;
@@ -60,7 +60,7 @@ const OMEGA = publicRepo("omega");
 const ULTRATHINK = publicRepo("ultrathink");
 const SWARM_AGENTS = required(SWARM.repo.counts.agents, "Swarm agent count");
 // publicRepo() refuses a private entry, so "public on GitHub" holds by construction; the licence clause follows the registry.
-const SWARM_LICENCE_CLAUSE = SWARM.repo.license ? `under ${SWARM.repo.license.spdx}` : "with no licence file";
+const SWARM_LICENCE_CLAUSE = repoLicenceClause(SWARM.repo);
 const SWARM_RUNTIMES = sentenceList(SWARM.repo.hosts, "or");
 const OMEGA_FORMER_NAMES = OMEGA.repo.github.formerNames.join(", ");
 const ULTRATHINK_FORMER_NAMES = ULTRATHINK.repo.github.formerNames.join(", ");

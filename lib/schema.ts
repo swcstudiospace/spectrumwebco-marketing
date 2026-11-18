@@ -288,7 +288,8 @@ export function toolSchema(tool: Tool) {
       url: abs(path),
       ...(codeRepository ? { sameAs: [codeRepository], codeRepository } : {}),
       ...(repo.license ? { license: repo.license.url, isAccessibleForFree: true } : {}),
-      ...(repo.version ? { softwareVersion: repo.version.value } : {}),
+      // A repository with a release line releases on every push, so a pinned version would be stale within hours.
+      ...(repo.version && !repo.releaseLine ? { softwareVersion: repo.version.value } : {}),
       ...(tool.partOf ? { isPartOf: { "@id": `${abs(`/products/${tool.partOf}`)}#app` } } : {}),
       inLanguage: "en-AU",
       keywords: [tool.name, tool.category, "SI coding agents", "agentic software engineering"],
