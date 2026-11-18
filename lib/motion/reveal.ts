@@ -20,7 +20,9 @@ function fadeOut(el: HTMLElement, soft: boolean) {
 // A block's whole pass: it rises in over IN of the viewport, holds, and drifts out once its bottom is within 18% of
 // the top. A split heading passes `enter: false` (its words rise on their own) and keeps only the exit, so a heading
 // and the eyebrow above it leave on the same mapping: the upper one always starts first and the gap never closes.
-function passThrough(el: HTMLElement, vh: number, soft: boolean, enter = true) {
+// A block sitting directly above a split heading (its eyebrow) passes `rise: false`: it fades in without the 42px
+// rise, because the heading below it doesn't move as a block and a rising eyebrow would slide down across its words.
+function passThrough(el: HTMLElement, vh: number, soft: boolean, enter = true, rise = true) {
   const h = el.offsetHeight;
   const range = vh + h;
   const inEnd = clamp((vh * IN) / range, 0.04, 0.45);
@@ -44,7 +46,7 @@ function passThrough(el: HTMLElement, vh: number, soft: boolean, enter = true) {
         }
       : {}),
     y: [
-      { from: enter ? 42 : 0, to: 0, duration: a, ease: "out(3)" },
+      { from: enter && rise ? 42 : 0, to: 0, duration: a, ease: "out(3)" },
       { to: 0, duration: b, ease: "linear" },
       { to: -30, duration: c, ease: "in(2)" },
     ],
@@ -131,7 +133,7 @@ export function createReveals(reduce: boolean) {
       passThrough(heading, vh, soft, false);
     }
 
-    for (const block of blocks) passThrough(block, vh, soft);
+    for (const block of blocks) passThrough(block, vh, soft, true, !block.nextElementSibling?.matches(HEADINGS));
     for (const el of outs) fadeOut(el, soft);
   };
 
