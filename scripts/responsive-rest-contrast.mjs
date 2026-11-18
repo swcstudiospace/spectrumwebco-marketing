@@ -18,7 +18,11 @@
 // candidates are flagged b1Suspect, so a force that did not apply shows up in the JSON rather than as a low ratio.
 // Settle gate: a position is measured once its card state, stage and header tone included, holds still for 2 s
 // (five polls 400 ms apart). anime.js drives the spine timeline and reveals from its own frame loop, which
-// document.getAnimations() cannot see.
+// document.getAnimations() cannot see. anime's smoothed scroll sync also stops stepping when its scroll container
+// sleeps (500 ms after the last scroll event, renewed only by frames that arrive within that window), so on a slow
+// renderer a reveal can hold still part-way in. A held state is therefore re-checked after a synthetic scroll event,
+// which re-arms that container: a state that then moves was not settled. Such positions are counted (rearmedSteps),
+// listed (rearmedPositions) and measured only once the state holds with every poll re-armed.
 // Screenshots retry on timeout. A position that still fails is recorded in positionErrors and the page goes on.
 // Excluded and counted separately, never as contrast failures: visually hidden text, text under an opaque element,
 // pixels under fixed or sticky chrome (header, HUD), and decorative pseudo-element copies of the element's own text.
@@ -316,17 +320,34 @@ function cardState() {
 // Settled: the same card state, stage and header tone included, on five polls in a row, each taken after two rendered frames and
 // 400 ms apart, so 2 s without change in which frames rendered. anime's scroll sync and CSS transitions advance only when a frame
 // renders, so a frozen page must not pass, and slow frames lengthen the wait. No 1 px nudge is used: it restarts the convergence.
+// A held state must also survive a re-armed poll: a synthetic scroll event (no scroll position change) wakes anime's scroll
+// container, and a reveal still short of its scroll target then moves. If it moves, the position is reported as rearmed and
+// every later poll is re-armed until five in a row agree. Returns { settled, rearmed }.
 async function waitSettled(page) {
-  const state = async () => { await page.evaluate(rafTwice); return JSON.stringify(await page.evaluate(cardState)); };
+  const rearm = () => page.evaluate(() => window.dispatchEvent(new Event("scroll")));
+  let rearmed = false;
+  const state = async () => {
+    if (rearmed) await rearm();
+    await page.evaluate(rafTwice);
+    return JSON.stringify(await page.evaluate(cardState));
+  };
   let prev = null, same = 0;
   for (let i = 0; i < 60; i++) {
     const now = await state();
     same = now === prev ? same + 1 : 0;
-    if (same >= 5) return true;
     prev = now;
+    if (same >= 5) {
+      if (rearmed) return { settled: true, rearmed };
+      await rearm();
+      const checked = await state();
+      if (checked === prev) return { settled: true, rearmed };
+      rearmed = true;
+      prev = checked;
+      same = 0;
+    }
     await page.waitForTimeout(400);
   }
-  return false;
+  return { settled: false, rearmed };
 }
 
 // Render masked chrome in isolation; browser painting resolves the actual CSS mask geometry.
@@ -392,7 +413,7 @@ async function settleForced(page) {
 async function runPage(browser, pagePath) {
   const ctx = await browser.newContext(contextOptions(W, H, REDUCED, ZOOM));
   const page = await ctx.newPage();
-  const res = { page: pagePath, vp: `${W}x${H}`, reduced: REDUCED, zoom: ZOOM, control: CONTROL_CSS || null, states: 0, positionErrors: [], totals: { cardTested: 0, nonCardSkipped: 0, hiddenExcluded: 0, occludedExcluded: 0, chromePartial: 0, invisibleExcluded: 0, decorativeExcluded: 0, cardFailP05: 0, cardFailMin: 0, unsettledSteps: 0, b1UnforcedPositions: 0, b1SuspectCandidates: 0 }, failing: [] };
+  const res = { page: pagePath, vp: `${W}x${H}`, reduced: REDUCED, zoom: ZOOM, control: CONTROL_CSS || null, states: 0, positionErrors: [], rearmedPositions: [], totals: { cardTested: 0, nonCardSkipped: 0, hiddenExcluded: 0, occludedExcluded: 0, chromePartial: 0, invisibleExcluded: 0, decorativeExcluded: 0, cardFailP05: 0, cardFailMin: 0, unsettledSteps: 0, rearmedSteps: 0, b1UnforcedPositions: 0, b1SuspectCandidates: 0 }, failing: [] };
   const seenFail = new Map();
   try {
     const resp = await page.goto(BASE + pagePath, { waitUntil: "networkidle", timeout: 90000 });
@@ -410,7 +431,12 @@ async function runPage(browser, pagePath) {
         await page.waitForTimeout(700);
         await waitAnimations(page);
         await page.evaluate(pauseInfinite);
-        if (!(await waitSettled(page))) res.totals.unsettledSteps++;
+        const gate = await waitSettled(page);
+        if (!gate.settled) res.totals.unsettledSteps++;
+        if (gate.rearmed) {
+          res.totals.rearmedSteps++;
+          res.rearmedPositions.push({ targetY: y, settled: gate.settled });
+        }
         const cands = await page.evaluate(collect);
         const masks = await captureChromeMasks(page, cands);
         const scrollY = await page.evaluate(() => Math.round(scrollY));
@@ -471,7 +497,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url
     fs.writeFileSync(path.join(outDir, slug(pagePath) + ".json"), JSON.stringify(r));
     const t = r.totals;
     const p05 = r.failing.filter((f) => f.failP05).length;
-    console.log(`${pagePath} ${W}x${H} ${REDUCED ? "reduce" : "normal"}${ZOOM ? " z200" : ""} states ${r.states}: card tested ${t.cardTested}, unique fail p05 ${p05} | excluded hidden ${t.hiddenExcluded}, occluded ${t.occludedExcluded}, decorative ${t.decorativeExcluded}, invisible ${t.invisibleExcluded}, non-card ${t.nonCardSkipped}, chrome-partial ${t.chromePartial} | unsettled ${t.unsettledSteps}, b1-unforced positions ${t.b1UnforcedPositions}, position errors ${r.positionErrors.length} | ${((Date.now() - t0) / 1000).toFixed(0)}s${r.error ? " ERROR " + r.error : ""}`);
+    console.log(`${pagePath} ${W}x${H} ${REDUCED ? "reduce" : "normal"}${ZOOM ? " z200" : ""} states ${r.states}: card tested ${t.cardTested}, unique fail p05 ${p05} | excluded hidden ${t.hiddenExcluded}, occluded ${t.occludedExcluded}, decorative ${t.decorativeExcluded}, invisible ${t.invisibleExcluded}, non-card ${t.nonCardSkipped}, chrome-partial ${t.chromePartial} | unsettled ${t.unsettledSteps}, rearmed ${t.rearmedSteps}${t.rearmedSteps ? " at y " + r.rearmedPositions.map((p) => p.targetY).join(",") : ""}, b1-unforced positions ${t.b1UnforcedPositions}, position errors ${r.positionErrors.length} | ${((Date.now() - t0) / 1000).toFixed(0)}s${r.error ? " ERROR " + r.error : ""}`);
     // A contrast failure or an incomplete measurement must fail the run; the JSON reports are written either way.
     if (r.error || r.positionErrors.length || r.totals.cardFailP05 > 0) process.exitCode = 1;
   }

@@ -1,0 +1,228 @@
+{
+ "1440x900-normal-oldbuild-newgate": {
+  "run": "1440x900-normal-oldbuild-newgate",
+  "pages": 1,
+  "states": 21,
+  "cardTested": 151,
+  "cardFailP05": 2,
+  "cardFailMin": 7,
+  "uniqueFailP05": 2,
+  "unsettledSteps": 0,
+  "rearmedSteps": 16,
+  "rearmed": [
+   {
+    "page": "/",
+    "targetY": 0,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 810,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 1620,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 2430,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 3240,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 4050,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 4860,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 5670,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 6480,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 7290,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 8100,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 8910,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 9720,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 10530,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 11340,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 13770,
+    "settled": true
+   }
+  ],
+  "b1UnforcedPositions": 0,
+  "b1SuspectCandidates": 0,
+  "positionErrors": 0,
+  "pageErrors": [],
+  "failures": [
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "SI (Super Intelligence) & Web3 Software Engineerin",
+    "tag": "H1",
+    "cls": "hero__title",
+    "pseudo": "::before",
+    "fg": "rgb(155, 92, 255)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 74.9,
+    "large": true,
+    "p05": 3.83,
+    "min": 1,
+    "need": 3,
+    "docY": 174
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "SI (Super Intelligence) & Web3 Software Engineerin",
+    "tag": "H1",
+    "cls": "hero__title",
+    "pseudo": "::after",
+    "fg": "rgb(69, 24, 143)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 74.9,
+    "large": true,
+    "p05": 11.27,
+    "min": 1.71,
+    "need": 3,
+    "docY": 174
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "Discovery, build, launch and a monthly release rhy",
+    "tag": "SPAN",
+    "cls": "chapter__link-line",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 0.7,
+    "dimmed": true,
+    "b1Suspect": false,
+    "fs": 14,
+    "large": false,
+    "p05": 6.63,
+    "min": 3.47,
+    "need": 4.5,
+    "docY": 2523
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "We agree what “done” looks like — the users, the o",
+    "tag": "P",
+    "cls": "step__line",
+    "pseudo": null,
+    "fg": "rgba(241, 236, 255, 0.8)",
+    "eff": 0.966,
+    "dimmed": true,
+    "b1Suspect": false,
+    "fs": 18,
+    "large": false,
+    "p05": 9.15,
+    "min": 3.45,
+    "need": 4.5,
+    "docY": 4844
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "SI · Agentic SDLC",
+    "tag": "SPAN",
+    "cls": "chapter__link-meta",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 0.72,
+    "dimmed": true,
+    "b1Suspect": false,
+    "fs": 10.5,
+    "large": false,
+    "p05": 7.11,
+    "min": 3.6,
+    "need": 4.5,
+    "docY": 9003
+   },
+   {
+    "page": "/",
+    "failP05": true,
+    "text": "07 — FAQ · 02/03",
+    "tag": "P",
+    "cls": "eyebrow",
+    "pseudo": null,
+    "fg": "rgb(113, 55, 234)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 12,
+    "large": false,
+    "p05": 1.48,
+    "min": 1.01,
+    "need": 4.5,
+    "docY": 10975
+   },
+   {
+    "page": "/",
+    "failP05": true,
+    "text": "07 — FAQ · 03/03",
+    "tag": "P",
+    "cls": "eyebrow",
+    "pseudo": null,
+    "fg": "rgb(113, 55, 234)",
+    "eff": 0.9372,
+    "dimmed": true,
+    "b1Suspect": false,
+    "fs": 12,
+    "large": false,
+    "p05": 1.03,
+    "min": 1,
+    "need": 4.5,
+    "docY": 12165
+   }
+  ],
+  "b1": []
+ }
+}
