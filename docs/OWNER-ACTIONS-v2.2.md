@@ -92,7 +92,7 @@ You need your Hindsight service address and API key (from your Hindsight account
 
 - [ ] Step 1 passed, and the tester phone confirmed with YES.
 - [ ] Step 2 done (or memory knowingly skipped).
-- [ ] Whoever runs provisioning confirms both Ming PALs check clean and the chapter decks are set on Sydney (phase 38). Ask before booking.
+- [x] Both Ming PALs check clean and the chapter decks are set on Sydney (phase 38): done 2026-11-19 (`--check` 0 drift on both; 11 chapter decks; 48 knowledge documents ready). If anyone republishes later, re-run `--check` before booking.
 - [ ] Resend dashboard → the sending domain → **click tracking off**. With it on, mail links are rewritten and memory cannot verify you.
 - [ ] Two inboxes you control (A and B), the tester phone, a second phone of the other kind (iPhone or Android, for step 4), a laptop.
 - [ ] **Allocation decision**: this session creates **four video rooms and one audio-only voice room** (call 1, a Start now invitation check, call 2, the email B control, plus the voice room). Say yes to that before booking anything.

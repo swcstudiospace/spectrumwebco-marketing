@@ -74,18 +74,14 @@ human_verification:
   - test: "On a live intro call (phase 40 session), listen to Ming's opening: the Tavus spoken disclosure plays first, then her greeting"
     expected: "The spoken disclosure says she is an SI host and not a person; the on-screen disclosure and the greeting say the call is transcribed; the greeting introduces her as \"I'm Ming\" with no title, and she says what she is again only if asked, without sounding evasive"
     why_human: "Spoken behaviour on a live Tavus call cannot be verified by static reads, a build, a test or a dry run; this verifier called no provider"
-  - test: "Decide the D-14 kept-and-flagged surfaces: the /book meta description (lib/content.ts:1259), the guide frontmatter (content/guides/ai-hosted-intro-call.md:2, 3 and 7) and the guide body disclosure (content/guides/ai-hosted-intro-call.md:19); also lib/voice-agent.ts:54, lib/llms.ts:34 and components/account/MemberStudio.tsx:19 and 464 for the same review"
-    expected: "Owner confirms keep (share previews and metadata reach people with no disclaimer in view, and the body sentence is a disclosure) or asks for a follow-up edit"
-    why_human: "Deliberate scope decision reserved to the owner in CONTEXT D-14; no agent can make it"
-  - test: "Owner confirmation of guide line 21 (content/guides/ai-hosted-intro-call.md:21, changed by 3f2c2c0): confirm \"She keeps notes between calls you join from the link in your email.\" is the intended wording"
-    expected: "Owner keeps the wording. The code at HEAD gates notes on emailVerifiedAt, which is set only when the emailKey that arrives in the emailed link matches (convex/room.ts:80-83, :94; convex/draft.ts:228; convex/memory.ts:29), so the wording matches the behaviour. The owner confirms this is the intended product rule"
-    why_human: "Product intent for which calls carry notes is an owner decision; this item is kept open per the verification rule even though the orchestrator note of 2026-11-04 recorded the code basis"
   - test: "Operator WORD-03: after HEAD is deployed (the recrawl reads production /ming/kb), run node scripts/tavus-pal.mjs --apply (meet PAL, with the documents recrawl) and node scripts/tavus-pal.mjs --apply --outbound (voice PAL), then node scripts/tavus-pal.mjs --check and node scripts/tavus-pal.mjs --check --outbound, and confirm every swc-ming document is ready"
     expected: "Both --check commands exit 0 with zero drift and every swc-ming document is ready. Every write passes --apply: a run without --apply only previews and writes nothing; --check rejects --apply. Secret handling per CONTEXT D-09 (Sydney Convex loyal-scorpion-703 with --deployment, env -u CONVEX_DEPLOY_KEY, secrets only in the child environment, names and ids only in records). The 2026-10-14 result in aimee-44-06-SUMMARY.md describes an older tree and is not evidence about HEAD a0104f6"
     why_human: "Provider write and read operations on live PALs and the Tavus knowledge base, owner-authorised 2026-10-14 under the phase 38 scope; not run by this verifier"
 ---
 
 > Orchestrator note (2026-11-04). The owner item "guide line 21 scope" is closed. The memory gate is `emailVerifiedAt`. It is set only when `emailKeyMatches(meeting.emailKey, args.emailKey)` holds (`convex/room.ts:82-83` and `:94`), and that key arrives in the emailed link. `visitorTag` (`convex/draft.ts:228`) and `notes` (`convex/memory.ts:29`) both require `emailVerifiedAt` and tag memory by the meeting's email. So notes carry over only between calls joined from the emailed link with the same address, which is what `content/guides/ai-hosted-intro-call.md:21` says. No wording change. The earlier statement that the gate ignores the link was wrong. Status stays `human_needed`: the greeting grade, the D-14 decision and WORD-03 remain open.
+
+> Owner decisions (2026-11-19, HITL). **D-14: soften.** Share previews and titles use "Ming", and only the guide's body disclosure sentence keeps "SI host". Changed on `chore/v22-closeout-records`: the `/book` meta description (`lib/content.ts:1259`, now "${AGENT}, our Solutions Architect, takes the brief"), the guide `title`, `description` and `seo_title` (`content/guides/ai-hosted-intro-call.md:2,3,7`, plus `updated`), and the `llms.txt` booking line (`lib/llms.ts:35`, which leads with Ming and keeps "(an SI video agent powered by Tavus)" in brackets). Kept as disclosures: the guide body (`:19`), `lib/legal.ts`, the booking consent line, and `lib/voice-agent.ts:54` (the never-claim-to-be-human instruction). `MemberStudio.tsx` lines are product copy (D-03), not previews, and stay. **Guide line 21: keep.** The owner confirmed that notes carry over only between calls joined from the emailed link, which is what the code does. Both items are closed.
 
 # Phase 44: Just Ming — Drop the Repeated SI Host Phrasing Verification Report
 
@@ -198,13 +194,13 @@ Not applicable beyond the greeting and prompt strings above: the greeting is a l
 **Expected:** The Tavus spoken disclosure plays first and says she is an SI host and not a person; the on-screen disclosure and the greeting say the call is transcribed; the greeting opens "I'm Ming" with no title; she says what she is again only if asked, without sounding evasive.
 **Why human:** Spoken behaviour on a live call cannot be verified by static reads, a build, a test or a dry run.
 
-### 2. D-14 keep decision
+### 2. D-14 keep decision (closed 2026-11-19: owner chose soften, see the owner decisions note above)
 
 **Test:** Review `lib/content.ts:1259` (`/book` meta description), `content/guides/ai-hosted-intro-call.md:2,3,7` (guide frontmatter), `:19` (guide disclosure sentence), and for the same review `lib/voice-agent.ts:54`, `lib/llms.ts:34`, `components/account/MemberStudio.tsx:19` and `:464`.
 **Expected:** Owner confirms keep, or asks for a follow-up edit.
 **Why human:** A deliberate scope decision reserved to the owner in CONTEXT D-14.
 
-### 3. Guide line 21 wording
+### 3. Guide line 21 wording (closed 2026-11-19: owner keeps the wording)
 
 **Test:** Confirm `content/guides/ai-hosted-intro-call.md:21` ("She keeps notes between calls you join from the link in your email.") is the intended product rule.
 **Expected:** Owner keeps the wording (the code gates notes on the verified emailed-link key at HEAD, see Key Link Verification), or asks for code or wording to change.

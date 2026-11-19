@@ -3,9 +3,9 @@ phase: "34"
 slug: "in-room-presentation-cues-and-speech-guard"
 status: draft
 # threats_open = count of OPEN threats at or above workflow.security_block_on severity (the blocking gate)
-threats_open: 1
-threats_open_note: "T-34-SC owner-accepted dated exception, PR #264 pending merge; record not on chore/v22-milestone-closeout (bb70a9a)"
-refreshed: 2026-11-18T13:00:00Z
+threats_open: 0
+threats_open_note: "T-34-SC closed 2026-11-19 by the owner-accepted dated exception docs/security/dependency-exceptions.md, merged in PR #264 (35dd8bc); Next 16.4.6 merged in PR #262 (a7f9337). Recheck by 2026-12-19."
+refreshed: 2026-11-19T00:00:00Z
 refreshed_head: bb70a9a
 asvs_level: 1
 created: "2026-10-13"
@@ -25,13 +25,13 @@ refresh_correlation: ut-mvvqwxsa-84f89805
 
 ## Update 2026-11-18 (HEAD bb70a9a)
 
-`threats_open: 1`. The single blocking item is T-34-SC.
+`threats_open: 0` since 2026-11-19. T-34-SC is closed by the owner-accepted dated exception, merged in PR #264 (35dd8bc).
 
 | Item | Status | Evidence |
 |------|--------|----------|
 | SEC-OUTBOUND-01: a stale attempt A could mutate or release attempt B | **closed** | `resolveOutboundCallback` (`convex/voice.ts:231-275`) resolves the callback against the meeting's full attempt history. Duplicate stored provider ids return `ambiguous` (:252, :256), and a multi-attempt history without an explicit match is `ambiguous` (:265). A match that is not the latest attempt returns `stale` (:271), with no known-old→latest fallback. Every bridge/bind/finish mutation goes through it (:413, :446, :468) after `verifyOutboundOp` MAC and `consumeOpNonce`. Tests: `convex/outbound.test.ts` CB10 cases at :349 (all delayed A callbacks fenced after B), :420, :438, :461, :478 and :492. 42/42 pass on bb70a9a. |
 | SEC-OUTBOUND-02: a repeat bridge regresses live or rebinds | **closed** | `markBridging` (`convex/voice.ts:440-459`) refuses `failed`/`ended`, moves only `dialing`→`bridging`, never patches a `live` row's state or clock, and only fills a missing `callSid` after `callSidFree`. Tests: CB10 :377 (reordered/concurrent bridge and bind stay monotone) and :401 (a SID fill on live changes no state or clock). 42/42 pass on bb70a9a. |
-| T-34-SC (high, supply chain) | **open: owner-accepted dated exception, PR #264 pending merge** | Owner decision 2026-11-18: upgrade every dependency that has an advisory fix and accept the rest with a dated exception, rechecked by 2026-12-18 and monthly after that. Next 16.4.6 is in PR #262. The record is `docs/security/dependency-exceptions.md` at de1e6b7 on `chore/deps-advisories` (PR #264). This branch has no `docs/security/`, so the accepted exception is not yet on this tree and the threat still counts. Set `threats_open: 0` once PR #264 merges. |
+| T-34-SC (high, supply chain) | **closed 2026-11-19: owner-accepted dated exception** | Owner decision 2026-11-18: upgrade every dependency that has an advisory fix and accept the rest with a dated exception. Next 16.4.6 merged in PR #262 (a7f9337); the upgrades and `docs/security/dependency-exceptions.md` merged in PR #264 (35dd8bc). `npm audit` on main after #264: 11 packages flagged, all high, all through one advisory (zod 3, GHSA-mrhx-c7xc-m3w5, inside the Reown/WalletConnect relay chain that loads only when `NEXT_PUBLIC_REOWN_PROJECT_ID` is set); GitHub withdrew the picomatch advisory GHSA-fc5q-39xc-vjpf on 2026-11-18. Recheck by 2026-12-19. |
 
 ## Trust Boundaries
 

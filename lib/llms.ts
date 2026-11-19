@@ -1,3 +1,4 @@
+import { AGENT } from "../convex/lib/site";
 import { getPosts } from "@/lib/blog";
 import { home, news, products, services, site, socials, tools, type Faq } from "@/lib/content";
 import { absUrl, sourceMarkdown } from "@/lib/feed";
@@ -31,7 +32,7 @@ const guideLines = () => [
 ];
 
 const contactLines = () => [
-  `- [Book an intro call](${absUrl("/book")}): a 30-minute intro call in our embedded video room hosted by an SI video agent (powered by Tavus); the transcript goes to ${site.founder.name}, who follows up personally.`,
+  `- [Book an intro call](${absUrl("/book")}): a 30-minute intro call in our embedded video room hosted by ${AGENT}, our Solutions Architect (an SI video agent powered by Tavus); the transcript goes to ${site.founder.name}, who follows up personally.`,
   `- [Newsletter](${absUrl("/newsletter")}): SI updates, trends and shipping notes, roughly monthly, double opt-in.`,
   `- [Talk to us](${absUrl("/contact")}): reply by email or phone call, your choice`,
   `- Email: ${site.email}`,
