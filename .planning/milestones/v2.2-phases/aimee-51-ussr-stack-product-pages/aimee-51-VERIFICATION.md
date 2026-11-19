@@ -2,7 +2,7 @@
 phase: aimee-51-ussr-stack-product-pages
 verified: 2026-11-19T06:30:00Z
 status: human_needed
-score: 5/5 must-haves verified (main 1c5da69; PRD-05 spoken leg and the hypergrok attribution call are owner items)
+score: 5/5 must-haves verified (main 1c5da69; PR #266 tokenises the hypergrok upstream credit per the owner; PRD-05 spoken leg is the owner's live-call item)
 covered_files:
   - ".planning/milestones/v2.2-REQUIREMENTS.md"
   - ".planning/milestones/v2.2-phases/aimee-51-ussr-stack-product-pages/aimee-51-01-PLAN.md"
@@ -59,7 +59,7 @@ covered_files:
   - "lib/tools.test.ts"
   - "next.config.ts"
   - "scripts/tavus-pal.mjs"
-covered_digest: "v3:sha256:2725000a62e4a70a2e65d5526f47a869ab4a6a096c5bdc775416790b670d39fa"
+covered_digest: "v3:sha256:adbb59e0d2f780b949af49a7b257aac56b317694da8644a837a3914b73450e22"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -84,9 +84,6 @@ human_verification:
   - test: "In the live intro call (docs/OWNER-ACTIONS-v2.2.md section 3, 'Before you start', third tick: both Ming PALs check clean), ask Ming what Realm is and which release line it is on, and what Swarm's licence is."
     expected: "Ming says Realm is pre-release on the current line from Releases (after the PRD-04 fix and recrawl), and that Swarm's code is public with no licence file."
     why_human: "What Ming says from the knowledge base is observable only on a live call."
-  - test: "Owner decides whether hypergrok-trading-desk.md:37 and :90 (the upstream authors' MIT release) stay as hand-written third-party facts."
-    expected: "Kept as third-party attribution, or tokenised."
-    why_human: "The registry records SWC's fork, not the upstream project. Whether an upstream licence counts as a PRD-01 fact is a scope call."
 ---
 
 # Phase 51: USSR Stack Product Pages Verification Report
@@ -96,8 +93,9 @@ human_verification:
 - **PRD-04 closed.** PR #265 merged as `1c5da69`. Before writing it, the orchestrator read Realm upstream (`gh api`, 2026-11-19): latest release v0.6.8, `package.json` 0.6.8, `release/milestone.json` `{"milestone":"v6.0","minor":6}`, README Status "Only the latest release line is supported: currently 0.6.x", README :258-261 and :273 host ids `muse-code`, `prime-agent` and `grok-build` registered by `realm host install`. `lib/repos.ts` now has releaseLine `v0.6.x`, record 0.6.8/v0.6.8, statusNote "v0.6.x is the current release line", the comment updated, and verifiedAt 2026-11-19. `lib/content.ts:1919` gives the three host ids, says `realm host install <id>` registers each launcher with `--host`, and limits the opt-out to a bare launcher. Production `https://www.spectrumweb.co/tools/realm` serves "v0.6.x is the current release line" (curl after deploy).
 - **PRD-05 publish leg closed.** The three Realm-bearing documents were recrawled through `POST /v2/documents/{id}/recrawl` (each 202): 01-what-we-build `d2-31ae39980303`, 02-solution-architecture-playbook `d6-a65f1520ea37` and 29-products-services-tools `d4-28553c91dcc1`. All are `ready`, updated 06:22:43Z to 06:23:09Z. The chunks of `d2-31ae39980303` contain "v0.6.x" twice and "v0.5.x" zero times. `node scripts/tavus-pal.mjs --check`: meet `p3d4964b89c3` 0 drift, 102 ok, 1 unknown, exit 0. `--outbound --check`: voice `p59f24f7ac73` 0 drift, 101 ok, 1 unknown, exit 0.
 - **Gates for the change:** tsc 0, eslint 0, and 11 targeted Vitest files 360/360 (repo-tokens, repos, tools, schema-tools, llms route, example build plans, ming-kb, blog, guides, seo, book). GitHub Actions did not start (account billing). Vercel and Vercel Agent Review passed.
-- **Still open (owner):** what Ming says on the live call (human item 1), and the hypergrok upstream MIT attribution scope call (human item 2).
-- **Fingerprint:** the same 55 covered files, re-emitted at 1c5da69: `v3:sha256:2725000a62e4a70a2e65d5526f47a869ab4a6a096c5bdc775416790b670d39fa`.
+- **Hypergrok attribution: decided 2026-11-19 (owner: tokenise).** PR #266 adds an optional `upstream` block (name, authors, url, licence) to `lib/case-study-repos.ts`. `hypergrok-autonomous-desk` records HyperGrok Trading Desk by Andrew Wilkinson and Galleon Labs, MIT, checked against the fork's ATTRIBUTION.md and LICENSE and `gh api repos/galleonlabs/hypergrok-trading-desk` (public, MIT). `lib/repo-tokens.ts` resolves `upstream.name|authors|url|spdx`; a repository with no upstream throws, naming the token. `hypergrok-trading-desk.md:37` and `:90` use the tokens. The rendered text is unchanged (`scripts/sync-case-study-seo.ts`: 9 unchanged). Gates: tsc 0, eslint 0, Vitest 332/332 (repo-tokens, case-study*, product-case-studies, repos).
+- **Still open (owner):** what Ming says on the live call (human item 1).
+- **Fingerprint:** the same 55 covered files, re-emitted on PR #266 (after the hypergrok tokens): `v3:sha256:adbb59e0d2f780b949af49a7b257aac56b317694da8644a837a3914b73450e22`.
 
 ## Re-verification 2026-11-19 (main 35dd8bc)
 
