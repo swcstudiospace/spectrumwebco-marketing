@@ -24,6 +24,15 @@ describe("resolveRepoTokens", () => {
     expect(() => resolveRepoTokens("{{repo:swarm.line}}")).toThrow(/\{\{repo:swarm\.line\}\}.*records no release line/);
   });
 
+  it("credits a fork's upstream from the registry, and refuses an upstream the registry does not record", () => {
+    const fork = caseStudyRepos.find((repo) => repo.id === "hypergrok-autonomous-desk");
+    expect(resolveRepoTokens("{{repo:hypergrok-autonomous-desk.upstream.name}} by {{repo:hypergrok-autonomous-desk.upstream.authors}} ({{repo:hypergrok-autonomous-desk.upstream.spdx}})")).toBe(
+      `${fork?.upstream?.name} by Andrew Wilkinson and Galleon Labs (${fork?.upstream?.license.spdx})`,
+    );
+    expect(() => resolveRepoTokens("{{repo:omp-os.upstream.name}}")).toThrow(/\{\{repo:omp-os\.upstream\.name\}\}.*records no upstream\.name/);
+    expect(() => resolveRepoTokens("{{repo:hypergrok-autonomous-desk.upstream.owner}}")).toThrow(/unknown field "upstream\.owner"/);
+  });
+
   it("renders a licence as its SPDX id, or as no licence file when the registry records none", () => {
     const realm = repoById("realm");
     const unlicensed = { ...realm, license: null };

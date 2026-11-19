@@ -1,4 +1,4 @@
-import type { PublicRepo } from "@/lib/repos";
+import type { PublicRepo, RepoLicense } from "@/lib/repos";
 
 // Public repositories that case studies cite but that have no /tools page. Kept apart from lib/repos.ts,
 // whose entries are tools and each must have a tool page. Facts were checked on GitHub on 2026-11-15.
@@ -7,7 +7,11 @@ const MIT = "https://opensource.org/licenses/MIT";
 
 export type CaseStudyRepoId = "omp-os" | "pump-grok" | "hypergrok-autonomous-desk" | "programming-desk" | "purple-team";
 
-export type CaseStudyRepo = Omit<PublicRepo, "id" | "toolSlug"> & { id: CaseStudyRepoId };
+// The project a fork was made from, which the fork's attribution must credit. Not an SWC repository, so it never
+// gets a page or a Greptile name; only the credit and licence facts are kept.
+export type UpstreamRepo = { name: string; authors: readonly string[]; url: string; license: RepoLicense };
+
+export type CaseStudyRepo = Omit<PublicRepo, "id" | "toolSlug"> & { id: CaseStudyRepoId; upstream?: UpstreamRepo };
 
 export const caseStudyRepos: readonly CaseStudyRepo[] = [
   {
@@ -64,8 +68,14 @@ export const caseStudyRepos: readonly CaseStudyRepo[] = [
     counts: {},
     status: "active",
     statusNote: null,
-    verifiedAt: "2026-11-15",
-    sources: ["GitHub API repos/swcstudiospace/hypergrok-autonomous-desk (main)"],
+    verifiedAt: "2026-11-19",
+    sources: ["GitHub API repos/swcstudiospace/hypergrok-autonomous-desk (main)", "ATTRIBUTION.md", "LICENSE", "GitHub API repos/galleonlabs/hypergrok-trading-desk"],
+    upstream: {
+      name: "HyperGrok Trading Desk",
+      authors: ["Andrew Wilkinson", "Galleon Labs"],
+      url: "https://github.com/galleonlabs/hypergrok-trading-desk",
+      license: { spdx: "MIT", url: MIT },
+    },
   },
   {
     id: "programming-desk",
