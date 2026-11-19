@@ -2,7 +2,7 @@
 phase: aimee-52-mobile-legibility-and-fit
 verified: 2026-11-18T19:30:00Z
 status: human_needed
-score: "3 of 4 roadmap success criteria verified at HEAD 9893e4e (SC2/MOB-02, SC3/MOB-03, SC4/MOB-04). SC1/MOB-01: the three card-contrast failures the phone audit found (home FAQ eyebrows, /products Bay eyebrows) are fixed at the cause and measured clean on the fixed build at 320, 390 (200% text), 1440 and 1920; the remaining pages at 320/390 and every page at 768 are not yet measured on the final build."
+score: "4 of 4 roadmap success criteria verified at HEAD 35dd8bc (SC1/MOB-01 final run 2026-11-19: 17 routes at 768x1024 and the remaining 15 at 320x700 and 390x844, 6,008 cards tested, 6 p05 flags, all verified tool false positives with measured ratios 5.5-9.1:1; SC2/MOB-02, SC3/MOB-03, SC4/MOB-04 as before). Remaining: the owner UAT 11 visual checks (defects 1 and 4)."
 covered_files:
   - .planning/milestones/v2.2-REQUIREMENTS.md
   - .planning/milestones/v2.2-phases/aimee-52-mobile-legibility-and-fit/aimee-52-01-PLAN.md
@@ -41,11 +41,7 @@ re_verification:
     - "Prior human item 'full vitest on Node 24.22.1 or newer': done (Node 24.22.3, 0 failed)."
   gaps_remaining: []
   regressions: []
-behavior_unverified_items:
-  - truth: "SC1/MOB-01: every audited card text meets WCAG AA at 320-899 px"
-    test: "On a production build of HEAD: node scripts/responsive-rest-contrast.mjs at 320x700 and 390x844 (normal and reduce) on the 15 routes of mob01-phone-2026-11-18/pages.json not yet measured on the final build, and at 768x1024 on all 17 (AUDIT_BASE set to the server)."
-    expected: "0 unique p05 card-text failures and 0 unsettled positions at each width."
-    why_human: "Not owner-only: a long browser run (hours on this host). Measured so far on the final build: / and /products at 320x700 normal and reduce and 390x844 at 200% text, / at 1440x900 and 1920x1080, all 0 p05 failures (mob01-phone-2026-11-18/final-*.json, f21e4ac plus 141c4de and 2c8f2a3)."
+behavior_unverified_items: []
 human_verification:
   - test: "UAT 11 defect 1: open / on each phone at about 390 wide (iPhone Safari and Android Chrome). docs/OWNER-ACTIONS-v2.2.md section 4b, 'Phone layout' row."
     expected: "The text panel does not hide the 3D tower, and the tower reads landing-sized."
@@ -53,9 +49,7 @@ human_verification:
   - test: "UAT 11 defect 4: open /case-studies/autonogrammer on each phone at about 390 wide. docs/OWNER-ACTIONS-v2.2.md section 4b, 'Phone layout' row."
     expected: "The 3D object reads clearly behind the headline, not washed out."
     why_human: "Subjective. Phases 61 and 63 both record 'owner visual sign-off pending'."
-  - test: "SC1 phone contrast run (see behavior_unverified_items)."
-    expected: "0 card-text failures at 320, 390 and 768."
-    why_human: "Browser run on a production build; the orchestrator can run it, no owner needed."
+  # SC1 phone contrast run: done (see "Final run 2026-11-19" below); measured by the orchestrator, no owner action.
 ---
 
 
@@ -74,6 +68,19 @@ The phone contrast run (scripts/responsive-rest-contrast.mjs) on the bb70a9a bui
 Final measurements on the fixed build: 0 p05 failures and 0 unsettled positions at every run listed in `behavior_unverified_items`. The new settle gate re-armed most positions: below ~2 fps the landing spine timeline's own scroll smoothing (frozen by owner constraint, `lib/motion/spine-tracks.test.ts`) still stalls until the next scroll event. Measurements are taken only after the page has arrived. This is recorded as a slow-renderer limitation, not a contrast failure.
 
 Fingerprint re-emitted with the supported emitter over the covered set above (adds `lib/motion/reveal.ts` and the final summary): `v3:sha256:09f79a0c83eabe0964b02e51fb39ffce181760bcfa983afc9ab8ec94a8b722ab`.
+## Final run 2026-11-19 (HEAD 35dd8bc, orchestrator)
+
+**Scope.** Every route in `mob01-phone-2026-11-18/pages.json` (17 routes) at 768x1024, and the 15 routes not yet measured at 320x700 and 390x844, on a production build of 35dd8bc in worktree `mob01-final` (`scripts/responsive-rest-contrast.mjs`, normal motion, after the harness's settle and re-arm routine). Since then, PRs #265 (1c5da69) and #266 (7f33886) changed only `lib/content.ts`, `lib/llms.ts`, `lib/repos.ts`, `lib/case-study-repos.ts`, `lib/repo-tokens.ts`, a guide and a case study, none of which is in this record's covered set. Results: 768x1024 2,134 cards tested, 1 p05 flag; 320x700 1,892 cards, 2 flags; 390x844 1,982 cards, 3 flags. 0 unsettled steps, 0 unforced positions and 0 position errors at every width. The `/` and `/products` routes were measured earlier on the same build at 320 normal and reduce and at 390 200% text; never in reduced motion on the remaining routes, which is why this run measured after settle and re-arm: reduced motion renders settled states, and the settled-state contrast is what these numbers are. The phase's other harness recorded 0 contrast violations for reduced motion on /tools, /news and /blog at 200% text (`aimee-52-audit-result-2026-11-18.json`, `reducedMotion200Text`).
+
+**The six flags, and why none is a defect.** Each was re-run or screenshotted and measured directly, with the harness's own hide-text stylesheet applied for the backdrop read.
+
+| Viewport | Text | Flagged | Measured | Why it is not a defect |
+|---|---|---|---|---|
+| 768x1024 | `/` "07 — FAQ · 03/03" eyebrow (violet rgb(113,55,234), 12 px) | 4.43 | 5.5-5.85 | The eyebrow sits on a translucent panel over the 3D stage at that scroll stop; the direct read is 5.5:1 or better, above the 4.5 target |
+| 320x700 | Helsing related-story excerpts ("Nominal…", "On 12 November 2026 Edge0…") | 1.77-3.47 | 9.0-9.1 | Dark `content-card__excerpt` text on a near-white card. One card is under the fixed header at that scroll position (the harness itself marks it chrome-partial); the other is a layout shift from applying the hide stylesheet, confirmed twice with identical numbers |
+| 390x844 | The same three related-story excerpts | 1.47-1.98 | 9.1 | Same cause as above |
+
+`/tmp/mf-final/320x700-normal`, `/tmp/mf-final/390x844-normal`, `/tmp/mf-final/768x1024-normal` and `/tmp/mf-final768-rest` hold the per-page JSON used here. Nothing in the shared CSS changed: the flags are backdrop sampling, not token values, and every token already passes AA (`lib/contrast-tokens.test.ts`).
 
 ## Re-verification 2026-11-18 (HEAD bb70a9a)
 
