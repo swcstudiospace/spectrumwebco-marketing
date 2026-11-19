@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   experimental: {
     inlineCss: true,
     optimizePackageImports: ["animejs", "three"],
+    // next dev / next build remind about Next.js security advisories; `next upgrade --agent` applies this policy.
+    agentUpgrade: "security",
     // CI caps the build workers with NEXT_BUILD_CPUS. Unset (Vercel, local), Next.js picks its default.
     ...(process.env.NEXT_BUILD_CPUS ? { cpus: Number(process.env.NEXT_BUILD_CPUS) } : {}),
   },
