@@ -97,7 +97,7 @@ You don't need a vendor to run a bot. These are the open-source projects we'd lo
 
 **Hermes Agent** is where we'd send a developer who wants to understand bots. Its docs describe it as "not tied to your laptop": it can run on a cheap cloud server, a GPU cluster or serverless infrastructure, hibernating when idle.
 
-Disclosure: our own open-source [Omega Prime](/tools/omega) desk treats Hermes and oh-my-pi as behaviour ports, not imported upstream runtimes. [Swarm](/tools/swarm)'s code is public on GitHub, and that repository does not ship a licence.
+Disclosure: our own open-source [Omega Prime](/tools/omega) desk treats Hermes and oh-my-pi as behaviour ports, not imported upstream runtimes. [Swarm](/tools/swarm)'s code is public on GitHub, with {{repo:swarm.licence}}.
 
 ## How do the CLI coding agents rank in October 2026?
 

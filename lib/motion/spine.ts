@@ -1,4 +1,4 @@
-import { animate, createTimeline, createTimer, eases, onScroll, scrambleText, stagger, utils, type Timeline, type Timer } from "animejs";
+import { animate, createScope, createTimeline, createTimer, eases, onScroll, scrambleText, stagger, utils, type Timeline, type Timer } from "animejs";
 import "animejs/adapters/three";
 import type { Object3D } from "three";
 import { ink } from "@/lib/engine/palette";
@@ -275,12 +275,42 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
   let beats = collectBeats(spine, rigName);
   let first = beats.states[0];
 
+  // A lost WebGL context shows the CSS stage until the browser restores it. `failed` marks a stage that never got a
+  // frame (prepare rejected), which a later restore must leave on the fallback.
+  let lost = false;
+  let failed = false;
   // Reduced-motion still frame has no per-frame draw, so a density change
   // with no CSS resize must re-snap labels explicitly; the main path
-  // self-heals on the next frame. The closure runs after
-  // measureLabels/measureHostScreen/draw are defined (density changes only
-  // fire post-mount), so no TDZ issue.
-  const vp: Viewport | null = host ? createViewport(host, { fov: 24, onDensity: () => { if (reduce) { measureLabels(); measureHostScreen(); draw(); } } }) : null;
+  // self-heals on the next frame. These closures run after
+  // measureLabels/measureHostScreen/draw are defined (density and context
+  // events only fire post-mount), so no TDZ issue.
+  const vp: Viewport | null = host
+    ? createViewport(host, {
+        fov: 24,
+        onDensity: () => {
+          if (reduce) {
+            measureLabels();
+            measureHostScreen();
+            draw();
+          }
+        },
+        onContextLost: () => {
+          lost = true;
+          stage.classList.remove("is-engine");
+          stage.classList.add("is-fallback");
+        },
+        onContextRestored: () => {
+          lost = false;
+          if (failed) return;
+          stage.classList.remove("is-fallback");
+          if (!ready) return;
+          stage.classList.add("is-engine");
+          measureLabels();
+          measureHostScreen();
+          draw();
+        },
+      })
+    : null;
   if (!vp) stage.classList.add("is-fallback");
   const rig: Rig | null = vp ? loaded : null;
   const scanner: Scanner | null = rig && !reduce ? createScanner(rig) : null;
@@ -439,6 +469,13 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
   let disposed = false;
   // Releases the idle hold the intro takes (see wake); a no-op until the intro starts.
   let releaseIntro = () => {};
+  // The rig loads after the page scope's execute has returned, so nothing
+  // created here registers with it: the render loop and its scroll observer,
+  // the rig's idle loops (several rigs start them without the kit's loop
+  // recorder) and the intro would outlive navigation and scope.refresh(),
+  // ticking into a disposed viewport. They run in this scope instead, which
+  // cleanup reverts.
+  const engineScope = createScope();
   // Web-font loads change label sizes without resizing the host, so neither
   // ResizeObserver fires; re-cache once when fonts settle. Guarded: a
   // disposed engine never touches labels.
@@ -501,7 +538,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
     }
   };
   const draw = () => {
-    if (!vp || !ready) return;
+    if (!vp || !ready || disposed || lost) return;
     live?.frame();
     if (timeline) {
       const time = timeline.currentTime;
@@ -576,6 +613,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
 
   const cleanup = () => {
     disposed = true;
+    engineScope.revert();
     releaseIntro();
     window.clearTimeout(growTimer);
     growth.disconnect();
@@ -586,6 +624,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
     header?.removeAttribute("data-dark");
     spine.removeAttribute("data-dark");
     stage.classList.remove("is-engine");
+    if (lost) stage.classList.remove("is-fallback");
     live?.dispose();
     scanner?.dispose();
     rig?.dispose();
@@ -600,7 +639,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
       .then(() => {
         if (disposed) return;
         ready = true;
-        if (vp && rig) stage.classList.add("is-engine");
+        if (vp && rig && !lost) stage.classList.add("is-engine");
         measureLabels();
         measureHostScreen();
         measureCopy();
@@ -608,6 +647,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
         engineReady();
       })
       .catch(() => {
+        failed = true;
         stage.classList.add("is-fallback");
         engineReady();
       });
@@ -801,13 +841,15 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
   relayout = build;
 
   if (vp && rig) {
-    const renderLoop = createTimer({ onUpdate: draw });
+    const renderLoop = engineScope.execute(() => createTimer({ onUpdate: draw }));
     loop = renderLoop;
-    onScroll({
-      target: spine,
-      onEnter: () => renderLoop.play(),
-      onLeave: () => renderLoop.pause(),
-    });
+    engineScope.execute(() =>
+      onScroll({
+        target: spine,
+        onEnter: () => renderLoop.play(),
+        onLeave: () => renderLoop.pause(),
+      }),
+    );
 
     live = setupLive(stage, vp, rig, instances, labels, anchors, labelCenters, telemetry);
 
@@ -815,7 +857,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
     if (rig.intro.length) utils.set(rig.intro, { y: 5 });
     if (instances.length) pop.forEach((p) => (p.s = 0.0001));
 
-    rig.idle.forEach((fn) => fn());
+    engineScope.execute(() => rig.idle.forEach((fn) => fn()));
     scanner?.start();
 
     const viewport = vp;
@@ -826,14 +868,16 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
       .then(() => {
         if (disposed) return;
         ready = true;
-        stage.classList.add("is-engine");
+        if (!lost) stage.classList.add("is-engine");
         measureLabels();
         measureHostScreen();
         measureCopy();
         // The intro starts without input; a slow compile can land after the idle sleep, which would freeze its first
         // frame, so the engine stays awake until the intro has played.
         releaseIntro = wake();
-        const intro = createTimeline({ defaults: { ease: "out(4)" }, onComplete: () => releaseIntro() }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0);
+        const intro = engineScope.execute(() =>
+          createTimeline({ defaults: { ease: "out(4)" }, onComplete: () => releaseIntro() }).add(viewport.dolly, { z: 0, duration: 2200, ease: "out(3)" }, 0),
+        );
         if (built.intro.length) {
           intro.add(built.intro, { y: 0, duration: 1200, ease: "outBack(1.25)", delay: stagger(90) }, 250);
         }
@@ -844,6 +888,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
         engineReady();
       })
       .catch(() => {
+        failed = true;
         stage.classList.add("is-fallback");
         engineReady();
       });

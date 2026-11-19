@@ -25,10 +25,18 @@ const refine = vi.mocked(refineCallScene);
 const TOKEN = "a".repeat(32);
 const OTHER = "b".repeat(32);
 
-function request(body: Record<string, unknown>) {
+// The per-IP limiter is module-scoped and survives across tests, so each request gets its own client address;
+// the limiter tests below pin one address on purpose.
+let client = 0;
+function address() {
+  client += 1;
+  return `10.${(client >> 16) & 255}.${(client >> 8) & 255}.${client & 255}`;
+}
+
+function request(body: Record<string, unknown>, ip = address()) {
   return new Request("https://www.spectrumweb.co/api/meetings/genui", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "x-forwarded-for": ip },
     body: JSON.stringify(body),
   });
 }
@@ -68,6 +76,30 @@ describe("POST /api/meetings/genui", () => {
     expect(await res.json()).toEqual({ ok: false, reason: "token" });
     expect(call).not.toHaveBeenCalled();
     expect(refine).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 after 90 requests a minute from one client, before any Convex read", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    call.mockResolvedValue(null);
+    const ip = "203.0.113.90";
+    for (let index = 0; index < 90; index += 1) expect((await POST(request({ token: TOKEN }, ip))).status).toBe(200);
+    expect(call).toHaveBeenCalledTimes(90);
+    const refused = await POST(request({ token: TOKEN }, ip));
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toEqual({ ok: false, reason: "rate_limited" });
+    expect(call).toHaveBeenCalledTimes(90);
+    // Another client is unaffected, and the same client recovers once the window has passed.
+    expect((await POST(request({ token: TOKEN }))).status).toBe(200);
+    vi.setSystemTime(Date.now() + 60_000);
+    expect((await POST(request({ token: TOKEN }, ip))).status).toBe(200);
+  });
+
+  it("does not spend the quota on a malformed token", async () => {
+    const ip = "203.0.113.91";
+    for (let index = 0; index < 100; index += 1) expect((await POST(request({ token: "nope" }, ip))).status).toBe(400);
+    call.mockResolvedValue(null);
+    expect((await POST(request({ token: TOKEN }, ip))).status).toBe(200);
   });
 
   it("returns the deterministic catalogue scene for an unknown token", async () => {

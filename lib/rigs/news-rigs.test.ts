@@ -94,7 +94,7 @@ describe("news stage wiring", () => {
   });
 });
 
-describe("Edition Stack fan", () => {
+describe("Rotary Press delivery stack", () => {
   it("fans further through the article and never folds a sheet back from s0 to s15", () => {
     const order = ["hero", "photo", "story", ...SECTIONS];
     const fanned = (state: RigState) => SHEETS.filter((sheet) => sheetPose(state, sheet).rotateY > 0).length;

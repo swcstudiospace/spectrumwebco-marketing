@@ -125,3 +125,23 @@ export function deriveValidSeoDescription(summary: string, fail: (rule: string) 
   if (issue) throw fail(issue);
   return description;
 }
+
+// One rule for every loader: an explicit seo_title / seo_description must fit a results page; without one the headline
+// and summary are cut to fit, and the cut is checked against the same bounds. `fail` names the owner of the field.
+export function resolveSeoFields(
+  data: Readonly<Record<string, unknown>>,
+  headline: string,
+  summary: string,
+  fail: (field: string, rule: string) => Error,
+): { seoTitle: string; seoDescription: string } {
+  const seoTitle = typeof data.seo_title === "string" ? data.seo_title.trim() : "";
+  const seoDescription = typeof data.seo_description === "string" ? data.seo_description.trim() : "";
+  const titleIssue = seoTitle && seoTitleIssue(seoTitle);
+  if (titleIssue) throw fail("seo_title", titleIssue);
+  const descriptionIssue = seoDescription && seoDescriptionIssue(seoDescription);
+  if (descriptionIssue) throw fail("seo_description", descriptionIssue);
+  return {
+    seoTitle: seoTitle || deriveValidSeoTitle(headline, (rule) => fail("derived seo_title", rule)),
+    seoDescription: seoDescription || deriveValidSeoDescription(summary, (rule) => fail("derived seo_description", rule)),
+  };
+}

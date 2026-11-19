@@ -58,8 +58,8 @@ const unsubscribeUrl = "https://www.spectrumweb.co/newsletter/unsubscribe?token=
 
 const contact = {
   name: "Priya Raman",
-  email: "priya@harbourlogistics.com.au",
-  phone: "+61 412 345 678",
+  email: "priya@harbour-logistics.example",
+  phone: "+61 400 000 000",
   preferred: "call" as const,
   need: "Ship a Product",
   message:
@@ -68,8 +68,8 @@ const contact = {
 
 const meeting = {
   name: "Jordan Lee",
-  email: "jordan@northshorehealth.com.au",
-  phone: "+61 400 111 222",
+  email: "jordan@north-shore-health.example",
+  phone: "+61 400 000 000",
   company: "North Shore Health",
   topic: "AI intake assistant for a clinic network",
   notes: "We run six clinics across Sydney and want to cut admin time on patient intake.",
@@ -262,7 +262,7 @@ const previews: Preview[] = [
     subject: repoAccessRequestedSubject({ githubUsername: "priyaraman" }),
     element: (
       <RepoAccessRequested
-        email="priya@harbourlogistics.com.au"
+        email="priya@harbour-logistics.example"
         githubUsername="priyaraman"
         note="Working through the agent orchestration guide and would love to see the reference implementation."
       />
@@ -282,9 +282,9 @@ const previews: Preview[] = [
 
 const authHookUser = {
   id: "8484b834-f29e-4af2-bf42-80644d154f76",
-  email: "priya@harbourlogistics.com.au",
-  new_email: "priya.raman@harbourlogistics.com.au",
-  phone: "61412345678",
+  email: "priya@harbour-logistics.example",
+  new_email: "priya.raman@harbour-logistics.example",
+  phone: "61400000000",
 };
 
 const authHookPreviews: Preview[] = authEmailActionTypes.flatMap((type) => {
@@ -296,11 +296,11 @@ const authHookPreviews: Preview[] = authEmailActionTypes.flatMap((type) => {
         token_hash: "pkce_sample_token_hash",
         redirect_to: "https://www.spectrumweb.co/auth/callback?next=%2Faccount",
         email_action_type: type,
-        site_url: "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1",
+        site_url: "https://<project>.supabase.co/auth/v1",
         token_new: type === "email_change" ? "730214" : "",
         token_hash_new: type === "email_change" ? "pkce_sample_token_hash_current" : "",
-        old_email: "priya@oldmail.com",
-        old_phone: "61400111222",
+        old_email: "priya@old-mail.example",
+        old_phone: "61400000001",
         provider: "google",
         factor_type: "totp",
       },
@@ -328,13 +328,13 @@ const placeholders = {
 
 const supabaseSamples: Record<string, string> = {
   "{{ .ConfirmationURL }}":
-    "https://xpfoidcvbwmpbwodjvqb.supabase.co/auth/v1/verify?token=sample&type=signup&redirect_to=https://www.spectrumweb.co/auth/callback",
+    "https://<project>.supabase.co/auth/v1/verify?token=sample&type=signup&redirect_to=https://www.spectrumweb.co/auth/callback",
   "{{ .Token }}": "482915",
-  "{{ .Email }}": "priya@harbourlogistics.com.au",
-  "{{ .NewEmail }}": "priya.raman@harbourlogistics.com.au",
-  "{{ .OldEmail }}": "priya@oldmail.com",
-  "{{ .Phone }}": "61412345678",
-  "{{ .OldPhone }}": "61400111222",
+  "{{ .Email }}": "priya@harbour-logistics.example",
+  "{{ .NewEmail }}": "priya.raman@harbour-logistics.example",
+  "{{ .OldEmail }}": "priya@old-mail.example",
+  "{{ .Phone }}": "61400000000",
+  "{{ .OldPhone }}": "61400000001",
   "{{ .Provider }}": "google",
   "{{ .FactorType }}": "totp",
 };

@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   insert: vi.fn(),
   eq: vi.fn(),
   update: vi.fn(),
-  mailRepoAccess: vi.fn<(email: string | undefined, github: string, note?: string) => Promise<unknown>>(),
+  mailRepoAccess: vi.fn<(email: string | undefined, github: string, note?: string) => Promise<boolean[]>>(),
   recordIntake: vi.fn(),
 }));
 
@@ -86,7 +86,7 @@ describe("POST /api/account/repo-access", () => {
     mocks.from.mockReturnValue({ insert: mocks.insert, update: mocks.update });
     mocks.eq.mockResolvedValue({ error: null });
     mocks.update.mockReturnValue({ eq: mocks.eq });
-    mocks.mailRepoAccess.mockResolvedValue(true);
+    mocks.mailRepoAccess.mockResolvedValue([true, true]);
   });
 
   it("stores the request and mails the owner once for a signed-in request, and answers the success body", async () => {
@@ -97,6 +97,39 @@ describe("POST /api/account/repo-access", () => {
     expect(mocks.insert).toHaveBeenCalledWith({ user_id: USER.id, github_username: GITHUB, note: NOTE });
     expect(mocks.mailRepoAccess).toHaveBeenCalledTimes(1);
     expect(mocks.mailRepoAccess).toHaveBeenCalledWith(USER.email, GITHUB, NOTE);
+  });
+
+  it("logs the owner-mail hop and answers a failure instead of sent when the owner mail is not delivered", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.mailRepoAccess.mockResolvedValue([false, true]);
+    const res = await post({ github: GITHUB, note: NOTE }, address());
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, message: account.repos.failed });
+    expect(error).toHaveBeenCalledExactlyOnceWith("repo access owner notification failed", { hop: "repo-access-owner-mail" });
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it("still answers sent when only the member's receipt fails", async () => {
+    mocks.mailRepoAccess.mockResolvedValue([true, false]);
+    const res = await post({ github: GITHUB }, address());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, message: account.repos.sent, redirect: "/account#repos" });
+  });
+
+  it.each([
+    [{ "sec-fetch-site": "cross-site" }],
+    [{ origin: "https://attacker.example" }],
+  ])("refuses a cross-site POST %j with 403 before auth, body or storage", async (headers) => {
+    const res = await POST(new Request("https://www.spectrumweb.co/api/account/repo-access", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": address(), ...headers },
+      body: JSON.stringify({ github: GITHUB }),
+    }));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, message: "Cross-site request refused." });
+    expect(mocks.getUser).not.toHaveBeenCalled();
+    expectNoRepoWork();
   });
 
   it("answers 429 with the failed copy on the eleventh valid request from one client, and writes nothing more; another client still succeeds", async () => {

@@ -9,7 +9,7 @@ const dir = vi.hoisted(() => {
   return scratch;
 });
 
-import { getNews } from "@/lib/news";
+import { getNews, parseStory } from "@/lib/news";
 import { must } from "@/lib/must";
 
 beforeAll(() => {
@@ -102,5 +102,47 @@ describe("news drafts", () => {
       fs.writeFileSync(path.join(dir, "orbit.md"), `---\ntitle: "${LONG_TITLE}"\nsummary: "${SUMMARY}"\ndate: TBD\n---\nBody.\n`);
       getNews();
     }).toThrow('News story "orbit": date "TBD" is not a valid date');
+  });
+});
+
+describe("news x post", () => {
+  const parse = (x: string) => must(parseStory({ file: "orbit.md", text: `---\ntitle: Orbit\nsummary: Orbit.\ndate: 2026-10-20\nx: "${x}"\n---\nBody.\n` }) ?? undefined, "story").x;
+
+  it("stores a bare post id as the canonical post URL, so the RSS <comments> element is a link", () => {
+    expect(parse("1850000000000000001")).toBe("https://x.com/i/status/1850000000000000001");
+  });
+
+  it("stores any post URL form as the same canonical URL, and drops what is not a post", () => {
+    expect(parse("https://twitter.com/acme/status/1850000000000000001?s=20")).toBe("https://x.com/i/status/1850000000000000001");
+    expect(parse("https://example.com/status/1")).toBeNull();
+  });
+});
+
+describe("news image", () => {
+  const image = (fields: string) =>
+    must(parseStory({ file: "orbit.md", text: `---\ntitle: Orbit\nsummary: Orbit.\ndate: 2026-10-20\nimage:\n${fields}---\nBody.\n` }) ?? undefined, "story").image;
+
+  it("rejects a protocol-relative src, which a browser loads from another host", () => {
+    expect(image('  src: "//evil.example/a.png"\n')).toBeNull();
+    expect(image('  src: "/\\\\evil.example/a.png"\n')).toBeNull();
+    expect(image('  src: "/images/a.png"\n')?.src).toBe("/images/a.png");
+  });
+
+  it("keeps an https or site-path href and drops any other", () => {
+    expect(image('  src: /a.png\n  href: "https://example.com/a"\n')?.href).toBe("https://example.com/a");
+    expect(image('  src: /a.png\n  href: "/news"\n')?.href).toBe("/news");
+    expect(image('  src: /a.png\n  href: "javascript:alert(1)"\n')?.href).toBeUndefined();
+    expect(image('  src: /a.png\n  href: "//evil.example"\n')?.href).toBeUndefined();
+  });
+});
+
+describe("news content directory", () => {
+  it("fails, naming the directory, when it is missing", () => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    try {
+      expect(() => getNews()).toThrow(`Content directory "${path.resolve(dir)}" does not exist`);
+    } finally {
+      fs.mkdirSync(dir, { recursive: true });
+    }
   });
 });

@@ -87,8 +87,8 @@ describe("POST /api/tavus/tools/followup-preference", () => {
     expect(JSON.stringify(body)).not.toContain("@");
   });
 
-  it("refuses an ISO date or an effort phrase with the blocked line", async () => {
-    for (const windows of ["2026-11-15", "about four weeks"]) {
+  it("refuses an ISO date, an effort phrase or a price beside a weekday with the blocked line", async () => {
+    for (const windows of ["2026-11-15", "about four weeks", "$40k Tuesday"]) {
       const body = await (
         await POST(call({ conversation_id: "conv1", channel: "email", windows }, siteKey("tavus")))
       ).json();

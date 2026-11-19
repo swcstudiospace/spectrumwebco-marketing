@@ -210,9 +210,12 @@
   overflow: hidden;
 }
 
+/* line-height 16px makes a chip exactly the row's 24px (16 + 2 x 3px padding + 2 x 1px border); the inherited 1.6
+   made it 24.8px, so the row clipped every chip's bottom edge. */
 .content-card__tags .tag {
   padding-block: 3px;
   font-size: 10.5px;
+  line-height: 16px;
   white-space: nowrap;
 }
 

@@ -129,3 +129,53 @@ describe("GET /api/gmail/inbound recordInbound call", () => {
     expect(mutation).not.toHaveBeenCalled();
   });
 });
+
+describe("GET /api/gmail/inbound failure statuses", () => {
+  it("answers 503 gmail_not_configured without reading mail", async () => {
+    ready.mockReturnValue(false);
+    const res = await GET(request(`Bearer ${CRON}`));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, error: "gmail_not_configured" });
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 store_not_configured when there is no Convex client", async () => {
+    client.mockReturnValue(null as unknown as ConvexHttpClient);
+    const res = await GET(request(`Bearer ${CRON}`));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, error: "store_not_configured" });
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("answers 500 poll_failed when listing unread mail throws", async () => {
+    list.mockRejectedValue(new Error("gmail down"));
+    const res = await GET(request(`Bearer ${CRON}`));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ ok: false, error: "poll_failed" });
+  });
+
+  it("logs each failed message with the hop and error name only, and keeps storing the rest", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    list.mockResolvedValue([{ id: "g-1", threadId: "t-1" }, { id: "g-2", threadId: "t-2" }, { id: "g-3", threadId: "t-3" }]);
+    class GmailFetchError extends Error {
+      override name = "GmailFetchError";
+    }
+    fetchMessage
+      .mockRejectedValueOnce(new GmailFetchError("could not read ada@example.com: secret subject"))
+      .mockResolvedValueOnce(message({ messageId: "m-2", from: "private@example.com", subject: "secret subject" }))
+      .mockResolvedValueOnce(message({ messageId: "m-3" }));
+    mutation.mockResolvedValueOnce(null).mockRejectedValueOnce(new TypeError("convex said private@example.com"));
+
+    const res = await GET(request(`Bearer ${CRON}`));
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, stored: 1 });
+    expect(error.mock.calls).toEqual([
+      ["gmail inbound message failed", { hop: "gmail-inbound-message", reason: "GmailFetchError" }],
+      ["gmail inbound message failed", { hop: "gmail-inbound-message", reason: "TypeError" }],
+    ]);
+    const logged = JSON.stringify(error.mock.calls);
+    expect(logged).not.toContain("example.com");
+    expect(logged).not.toContain("secret subject");
+  });
+});

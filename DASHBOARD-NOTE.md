@@ -153,7 +153,8 @@ any provider flag with `curl -s -H "apikey: <publishable-key>" "https://xpfoidcv
 
 `SUPABASE_SERVICE_ROLE_KEY` is set in Vercel production: `POST
 /api/auth/recovery` mints links with `auth.admin.generateLink({ type:
-"recovery", email, options: { redirectTo: "<origin>/auth/confirm" } })`, sends
+"recovery", email })`, mails `<origin>/auth/confirm?token_hash=<hashed_token>&type=recovery&next=/account`
+(the form `/auth/confirm` verifies), sends
 `emails/auth/PasswordReset.tsx` (mirrors `MagicLink.tsx`) via the
 `mailPasswordRecovery` mailer through `sendEmail()`, and the SignIn
 "Trouble signing in?" panel posts to that route. Nothing further needed; §1–§2

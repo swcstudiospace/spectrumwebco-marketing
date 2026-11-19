@@ -212,9 +212,10 @@ describe("authorised", () => {
     expect(authorised(withQuery(siteKey("tavus")))).toBe(false);
   });
 
-  it("accepts the query key only when allowQueryKey is set", () => {
-    expect(authorised(withQuery(siteKey("tavus")), queryOnly)).toBe(true);
-    expect(authorised(withQuery(siteKey("tavus")), { allowQueryKey: false })).toBe(false);
+  it("accepts only the webhook-purpose query key, and only when allowQueryKey is set", () => {
+    expect(authorised(withQuery(siteKey("tavus-webhook")), queryOnly)).toBe(true);
+    expect(authorised(withQuery(siteKey("tavus-webhook")), { allowQueryKey: false })).toBe(false);
+    expect(authorised(withQuery(siteKey("tavus")), queryOnly)).toBe(false);
   });
 
   it("rejects a missing or wrong key in both carriers", () => {

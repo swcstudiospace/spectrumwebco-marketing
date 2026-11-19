@@ -20,10 +20,11 @@ function fadeOut(el: HTMLElement, soft: boolean) {
 // A block's whole pass: it rises in over IN of the viewport, holds, and drifts out once its bottom is within 18% of
 // the top. A split heading passes `enter: false` (its words rise on their own) and keeps only the exit, so a heading
 // and the eyebrow above it leave on the same mapping: the upper one always starts first and the gap never closes.
-// A block sitting directly above a split heading (its eyebrow) passes `rise: false`: it fades in without the 42px
-// rise, because the heading below it doesn't move as a block and a rising eyebrow would slide down across its words.
-function passThrough(el: HTMLElement, vh: number, soft: boolean, enter = true, rise = true) {
-  const h = el.offsetHeight;
+// A block passes `rise: false` when the element below it does not rise as a block (see `risesOnEntry`): it fades in
+// without the 42px rise, because a rising block would slide down across the static content under it.
+// `trigger` is the element whose scroll pass drives the animation (see `revealTrigger`); the timing is sized to it.
+function passThrough(el: HTMLElement, vh: number, soft: boolean, enter = true, rise = true, trigger: HTMLElement = el) {
+  const h = trigger.offsetHeight;
   const range = vh + h;
   const inEnd = clamp((vh * IN) / range, 0.04, 0.45);
   const outStart = clamp((vh * 0.82 + h) / range, inEnd + 0.08, 0.97);
@@ -50,7 +51,7 @@ function passThrough(el: HTMLElement, vh: number, soft: boolean, enter = true, r
       { to: 0, duration: b, ease: "linear" },
       { to: -30, duration: c, ease: "in(2)" },
     ],
-    autoplay: onScroll({ target: el, enter: "bottom top", leave: "top bottom", sync: SYNC }),
+    autoplay: onScroll({ target: trigger, enter: "bottom top", leave: "top bottom", sync: SYNC }),
   });
 }
 
@@ -88,6 +89,33 @@ function riseWords(heading: HTMLElement, words: HTMLElement[], vh: number) {
 const HEADINGS = "[data-split]";
 const BLOCKS = "[data-reveal], [data-prose] > *";
 const OUTS = '[data-fx="out"]';
+const EYEBROW = ".eyebrow";
+
+type Sibling = Pick<Element, "matches"> & { readonly nextElementSibling: Sibling | null };
+
+/**
+ * Whether a reveal block takes the 42px entry rise. It rises when nothing follows it in its container, or when the
+ * element after it is a reveal block that rises too, so the two travel together. Anything else below it (a split
+ * heading, whose words rise inside their own clip lines, or content that is not a reveal block, such as a list or a
+ * card grid) stays put while the block moves, so a rising block would slide down across it: it fades in place.
+ */
+export function risesOnEntry(block: Sibling): boolean {
+  for (let next = block.nextElementSibling; next; next = next.nextElementSibling) {
+    if (!next.matches(BLOCKS)) return false;
+  }
+  return true;
+}
+
+/**
+ * The element whose scroll pass drives a block's reveal. An eyebrow and the rising block it labels are one unit: the
+ * eyebrow follows that block's trigger for entry and exit, so the two move by the same amount on every frame and the
+ * gap between them stays constant. On separate triggers the eyebrow, only its own height ahead, could fall behind the
+ * block under it and slide beneath it. Every other block is its own trigger.
+ */
+export function revealTrigger<T extends Sibling>(block: T): T {
+  const next = block.nextElementSibling;
+  return next && block.matches(EYEBROW) && risesOnEntry(block) ? (next as T) : block;
+}
 
 // Each root itself plus its descendants, minus elements an earlier call already bound.
 function unbound(roots: Element[], selector: string, bound: WeakSet<Element>) {
@@ -108,6 +136,9 @@ function unbound(roots: Element[], selector: string, bound: WeakSet<Element>) {
  * content appended later (a listing feed's windows) fades like
  * server-rendered content without double-binding it. `revert` undoes the
  * text splits; the scroll animations belong to the motion scope.
+ * Known limitation: below ~2 fps anime's scroll ticker sleeps between frames, so a reveal can rest part-way in until
+ * the next scroll (pre-existing; a settler was tried on 2026-11-18 and removed after it starved the main thread on a
+ * slow renderer).
  */
 export function createReveals(reduce: boolean) {
   const bound = new WeakSet<Element>();
@@ -133,7 +164,7 @@ export function createReveals(reduce: boolean) {
       passThrough(heading, vh, soft, false);
     }
 
-    for (const block of blocks) passThrough(block, vh, soft, true, !block.nextElementSibling?.matches(HEADINGS));
+    for (const block of blocks) passThrough(block, vh, soft, true, risesOnEntry(block), revealTrigger(block));
     for (const el of outs) fadeOut(el, soft);
   };
 

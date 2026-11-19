@@ -200,7 +200,7 @@ export const joinRoom = action({
         timezone: meeting.timezone,
         meetingId: String(meeting._id),
         verified: meeting.verified,
-        callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus")}`,
+        callbackUrl: `${base}/api/tavus/webhook?key=${await siteKey("tavus-webhook")}`,
         maxSeconds: seconds,
       });
     } catch (err) {

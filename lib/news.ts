@@ -2,15 +2,35 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { cache } from "react";
-import { collectionFile, splitSections, slugify, toDate, toFaq, toHtml, toStamp, WORDS_PER_MINUTE, type PostSection } from "@/lib/blog";
+import {
+  contentFile,
+  contentFiles,
+  splitSections,
+  slugify,
+  toDate,
+  toFaq,
+  toHtml,
+  toStamp,
+  WORDS_PER_MINUTE,
+  type ContentFile,
+  type ContentSource,
+  type PostSection,
+} from "@/lib/blog";
 import { site, type Faq } from "@/lib/content";
 import { buildTagIndex, canonicalTags, tagLabels, type FeedStory, type TagCount } from "@/lib/news-filter";
-import { deriveValidSeoDescription, deriveValidSeoTitle, seoDescriptionIssue, seoTitleIssue } from "@/lib/seo-text";
+import { resolveSeoFields } from "@/lib/seo-text";
 import { getXPost, xPostId, type XPost } from "@/lib/x-post";
 import { hostOf, isOwnHost } from "@/lib/own-url";
 import { must } from "@/lib/must";
 
-const DIR = process.env.NEWS_CONTENT_DIR ? path.resolve(process.env.NEWS_CONTENT_DIR) : path.join(process.cwd(), "content", "news");
+// NEWS_CONTENT_DIR is the e2e fixtures seam.
+const NEWS_DIR = process.env.NEWS_CONTENT_DIR ? path.resolve(process.env.NEWS_CONTENT_DIR) : path.join(process.cwd(), "content", "news");
+
+export const NEWS_SOURCE: ContentSource = {
+  dir: NEWS_DIR,
+  list: () => fs.readdirSync(NEWS_DIR),
+  read: (file) => fs.readFileSync(path.join(NEWS_DIR, file), "utf8"),
+};
 
 export const NEWS_CATEGORIES = ["SI", "Tech", "Web3"] as const;
 
@@ -52,17 +72,21 @@ function toCategory(value: unknown): NewsCategory {
   return NEWS_CATEGORIES.find((c) => c.toLowerCase() === normalized) ?? "Tech";
 }
 
+// An https URL or a path on this site. "//host" and "/\host" are protocol-relative to a browser, so they are neither.
+const isHttpsOrSitePath = (value: string) => /^https:\/\//.test(value) || /^\/(?![/\\])/.test(value);
+
 function toImage(value: unknown, alt: unknown, credit: unknown, title: string): NewsImage | null {
   const data: Record<string, unknown> = value && typeof value === "object" ? (value as Record<string, unknown>) : { src: value };
   const src = String(data.src ?? data.url ?? "").trim();
-  if (!src || !(src.startsWith("/") || /^https:\/\//.test(src))) return null;
+  if (!isHttpsOrSitePath(src)) return null;
+  const href = String(data.href ?? "").trim();
   return {
     src,
     alt: String(data.alt ?? alt ?? title),
     width: Number(data.width) || 1600,
     height: Number(data.height) || 900,
     credit: String(data.credit ?? credit ?? site.brand),
-    href: data.href ? String(data.href) : undefined,
+    href: isHttpsOrSitePath(href) ? href : undefined,
   };
 }
 
@@ -77,40 +101,24 @@ function toSources(value: unknown): NewsSource[] {
   });
 }
 
-const invalid = (slug: string, field: string, rule: string) => new Error(`News story "${slug}": ${field} ${rule}`);
-
-const override = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-
-// An explicit override must fit a results page; without one the headline and summary are cut to fit,
-// and the cut is checked against the same bounds.
-function seoFields(slug: string, data: Record<string, unknown>, title: string, summary: string) {
-  const seoTitle = override(data.seo_title);
-  const seoDescription = override(data.seo_description);
-  const titleIssue = seoTitle && seoTitleIssue(seoTitle);
-  if (titleIssue) throw invalid(slug, "seo_title", titleIssue);
-  const descriptionIssue = seoDescription && seoDescriptionIssue(seoDescription);
-  if (descriptionIssue) throw invalid(slug, "seo_description", descriptionIssue);
-  return {
-    seoTitle: seoTitle || deriveValidSeoTitle(title, (rule) => invalid(slug, "derived seo_title", rule)),
-    seoDescription: seoDescription || deriveValidSeoDescription(summary, (rule) => invalid(slug, "derived seo_description", rule)),
-  };
-}
-
-function read(file: string): NewsItem | null {
-  const { data, content } = matter(fs.readFileSync(path.join(DIR, file), "utf8"));
-  // A draft is not built, so it is not held to the checks a published story must pass.
+// Pure: front matter and body in, story out, so tests need no files. A draft is not built, so it is not held to the
+// checks a published story must pass, and parses to null.
+export function parseStory({ file, text }: ContentFile): NewsItem | null {
+  const { data, content } = matter(text);
   if (data.draft) return null;
   const slug = file.replace(/\.md$/, "");
   const title = String(data.title ?? "").trim() || humanise(slug);
   const summary = String(data.summary ?? data.description ?? "").trim();
   const [lead, ...rest] = splitSections(content);
   const words = content.split(/\s+/).filter(Boolean).length + summary.split(/\s+/).filter(Boolean).length;
-  const x = typeof data.x === "string" && xPostId(data.x) ? data.x.trim() : null;
+  // Stored as the canonical post URL whatever the file wrote (a bare id or any x.com/twitter.com form), so every
+  // consumer, the RSS <comments> element among them, gets a link.
+  const xId = typeof data.x === "string" ? xPostId(data.x) : null;
   return {
     slug,
     title,
     summary,
-    ...seoFields(slug, data, title, summary),
+    ...resolveSeoFields(data, title, summary, (field, rule) => new Error(`News story "${slug}": ${field} ${rule}`)),
     date: toDate(data.date),
     published: toStamp(data.date, `News story "${slug}"`),
     modified: toStamp(data.modified ?? data.updated ?? data.date, `News story "${slug}"`),
@@ -122,7 +130,7 @@ function read(file: string): NewsItem | null {
     intro: toHtml(must(lead, "lead section").lines.join("\n")),
     sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
     faq: toFaq(data.faq),
-    x,
+    x: xId ? `https://x.com/i/status/${xId}` : null,
     image: toImage(data.image, data.image_alt, data.image_credit, title),
     sources: toSources(data.sources),
   };
@@ -133,19 +141,14 @@ function toTags(value: unknown): string[] {
   return Array.isArray(value) ? value.map(String) : [];
 }
 
-function storyFiles(): string[] {
-  if (!fs.existsSync(DIR)) return [];
-  return fs.readdirSync(DIR).filter((f) => f.endsWith(".md") && !f.startsWith("_"));
-}
-
 /**
- * Every tag of the published stories, canonicalised (lib/news-filter.ts), most used first. Reads front matter only, so a
+ * Every tag of the published stories, canonicalised (lib/news-filter.ts), most used first. Parses front matter only, so a
  * single story page can show canonical labels without parsing every story's body.
  */
 export const getNewsTags = cache((): TagCount[] =>
   buildTagIndex(
-    storyFiles().flatMap((file) => {
-      const { data } = matter(fs.readFileSync(path.join(DIR, file), "utf8"));
+    contentFiles(NEWS_SOURCE).flatMap(({ text }) => {
+      const { data } = matter(text);
       return data.draft ? [] : [toTags(data.tags)];
     }),
   ),
@@ -157,17 +160,16 @@ function withCanonicalTags(item: NewsItem, labels: ReadonlyMap<string, string>):
 
 export function getNews(): NewsItem[] {
   const labels = tagLabels(getNewsTags());
-  return storyFiles()
-    .flatMap((file) => read(file) ?? [])
+  return contentFiles(NEWS_SOURCE)
+    .flatMap((file) => parseStory(file) ?? [])
     .map((item) => withCanonicalTags(item, labels))
     .sort((a, b) => b.published.localeCompare(a.published));
 }
 
 // Reads only the file the slug names (and the tag vocabulary). A slug that collectionFile rejects, or a draft, has no story.
 export function getNewsItem(slug: string): NewsItem | undefined {
-  const file = collectionFile(slug);
-  if (!file || !fs.existsSync(path.join(DIR, file))) return undefined;
-  const item = read(file);
+  const file = contentFile(NEWS_SOURCE, slug);
+  const item = file && parseStory(file);
   return item ? withCanonicalTags(item, tagLabels(getNewsTags())) : undefined;
 }
 

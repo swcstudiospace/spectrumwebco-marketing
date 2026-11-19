@@ -6,10 +6,11 @@ const mocks = vi.hoisted(() => ({
   mailNewsletterConfirm: vi.fn<(to: string, confirmUrl: string) => Promise<boolean>>(),
   recordIntake: vi.fn(),
   dbReady: vi.fn(),
+  emailReady: vi.fn(() => true),
 }));
 
 vi.mock("@/lib/supabase/rpc", () => ({ dbReady: mocks.dbReady, rpc: mocks.rpc }));
-vi.mock("@/lib/email", () => ({ emailReady: () => true }));
+vi.mock("@/lib/email", () => ({ emailReady: mocks.emailReady }));
 vi.mock("@/lib/mailers", () => ({ mailNewsletterConfirm: mocks.mailNewsletterConfirm }));
 vi.mock("@/lib/convex/server", () => ({ recordIntake: mocks.recordIntake }));
 
@@ -61,6 +62,7 @@ describe("POST /api/newsletter", () => {
     ({ POST } = await import("./route"));
     mocks.dbReady.mockReturnValue(true);
     mocks.rpc.mockResolvedValue({ status: "pending", token: "3f1c2a9e-8d4b-4c7a-9e2f-1b6d5a7c8e90" });
+    mocks.emailReady.mockReturnValue(true);
     mocks.mailNewsletterConfirm.mockResolvedValue(true);
   });
 
@@ -71,7 +73,7 @@ describe("POST /api/newsletter", () => {
   it("subscribes and sends the confirmation mail once for a valid address", async () => {
     const res = await post({ email: EMAIL }, address());
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, status: "pending" });
+    expect(await res.json()).toEqual({ ok: true, message: newsletterPage.states.pending });
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
     expect(mocks.rpc).toHaveBeenCalledWith("site_subscribe", expect.objectContaining({ p_email: EMAIL }));
     expect(mocks.mailNewsletterConfirm).toHaveBeenCalledTimes(1);
@@ -143,7 +145,7 @@ describe("POST /api/newsletter", () => {
       body: JSON.stringify({ email: EMAIL, source: "footer" }),
     }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, status: "pending" });
+    expect(await res.json()).toEqual({ ok: true, message: newsletterPage.states.pending });
     expect(mocks.rpc).toHaveBeenCalledWith("site_subscribe", { p_email: EMAIL, p_source: "footer" });
     expect(mocks.mailNewsletterConfirm).toHaveBeenCalledWith(
       EMAIL, `${expected}/newsletter/confirm?token=3f1c2a9e-8d4b-4c7a-9e2f-1b6d5a7c8e90`,
@@ -243,26 +245,40 @@ describe("POST /api/newsletter", () => {
     }
     const res = await POST(new Request("https://www.spectrumweb.co/api/newsletter", { method: "POST", headers, body }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, status: "pending" });
+    expect(await res.json()).toEqual({ ok: true, message: newsletterPage.states.pending });
     expect(mocks.rpc).toHaveBeenCalledWith("site_subscribe", { p_email: EMAIL, p_source: "café + footer" });
     expect(mocks.mailNewsletterConfirm).toHaveBeenCalledOnce();
     expect(mocks.recordIntake).toHaveBeenCalledOnce();
   });
 
-  it("AC-2 preserves already-confirmed subscriptions without sending another confirmation", async () => {
+  it("answers an already-confirmed address with the exact body a new pending address gets", async () => {
+    const pending = await (await post({ email: EMAIL }, address())).json();
+    mocks.mailNewsletterConfirm.mockClear();
     mocks.rpc.mockResolvedValue({ status: "confirmed" });
     const res = await post({ email: EMAIL }, address());
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, status: "already" });
+    const body = await res.json();
+    expect(body).toEqual(pending);
+    expect(body).toEqual({ ok: true, message: newsletterPage.states.pending });
+    expect(body).not.toHaveProperty("status");
     expect(mocks.mailNewsletterConfirm).not.toHaveBeenCalled();
-    expect(mocks.recordIntake).toHaveBeenCalledWith("newsletter", { email: EMAIL, source: "site", status: "already" });
+    expect(mocks.recordIntake).toHaveBeenLastCalledWith("newsletter", { email: EMAIL, source: "site", status: "already" });
+  });
+
+  it("answers an already-confirmed address like an unconfirmed one when the sender is not configured", async () => {
+    mocks.emailReady.mockReturnValue(false);
+    const unconfirmed = await (await post({ email: EMAIL }, address())).json();
+    expect(unconfirmed).toEqual({ ok: true, message: newsletterPage.states.saved });
+    mocks.rpc.mockResolvedValue({ status: "confirmed" });
+    expect(await (await post({ email: EMAIL }, address())).json()).toEqual(unconfirmed);
+    expect(mocks.mailNewsletterConfirm).not.toHaveBeenCalled();
   });
 
   it("AC-2 preserves saved subscriptions when confirmation delivery fails", async () => {
     mocks.mailNewsletterConfirm.mockResolvedValue(false);
     const res = await post({ email: EMAIL }, address());
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, status: "saved" });
+    expect(await res.json()).toEqual({ ok: true, message: newsletterPage.states.saved });
     expect(mocks.recordIntake).toHaveBeenCalledWith("newsletter", { email: EMAIL, source: "site", status: "saved" });
   });
 

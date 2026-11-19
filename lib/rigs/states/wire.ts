@@ -63,11 +63,14 @@ const dishes = (pose: (desk: number) => Record<string, PartPose>) => Object.assi
 // Every chapter re-forms the cubes into a new figure round the station and re-aims the dishes, so each beat changes
 // the machine as well as the shot.
 export const wireStates: StateTable = {
-  hero: st("Newswire", [24, -10, 27, 3.5], {
+  // The look sits 0.8 above the phone's, so on a desktop the satellite orbits ride below the headline that runs into the
+  // canvas at 1024 (lib/rigs/news-stage-geometry.test.ts "hero copy", e2e/hero-clearance.spec.ts); phoneLift takes the
+  // phone back to its own look.
+  hero: st("Newswire", [24, -10, 27, 4.3], {
     formation: "wire:orbit",
     glow: 1.6,
     phoneScale: 0.78,
-    phoneLift: -0.4,
+    phoneLift: -1.2,
     light: 11,
     // Tracking the sky: each dish follows its own satellite over the mast.
     parts: {

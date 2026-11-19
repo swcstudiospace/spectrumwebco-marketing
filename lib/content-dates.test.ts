@@ -1,8 +1,5 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { getPosts, readCollection, toStamp } from "@/lib/blog";
+import { getPosts, parseCollection, toStamp } from "@/lib/blog";
 import { getGuides } from "@/lib/guides";
 import { getNews } from "@/lib/news";
 
@@ -21,26 +18,16 @@ describe("toStamp", () => {
 });
 
 describe("collections", () => {
+  const late = { file: "late.md", text: "---\ntitle: Late\ndate: TBD\n---\nBody.\n" };
+
   it("fails loading, naming the file, when a post's date does not parse", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "content-dates-"));
-    try {
-      fs.writeFileSync(path.join(dir, "late.md"), "---\ntitle: Late\ndate: TBD\n---\nBody.\n");
-      expect(() => readCollection(dir)).toThrow('Content file "late.md": date "TBD" is not a valid date');
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    expect(() => parseCollection([late])).toThrow('Content file "late.md": date "TBD" is not a valid date');
   });
 
   it("skips a draft whose date does not parse, and still fails the published file beside it", () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "content-dates-"));
-    try {
-      fs.writeFileSync(path.join(dir, "wip.md"), "---\ntitle: Wip\ndate: TBD\ndraft: true\n---\nBody.\n");
-      expect(readCollection(dir)).toEqual([]);
-      fs.writeFileSync(path.join(dir, "late.md"), "---\ntitle: Late\ndate: TBD\n---\nBody.\n");
-      expect(() => readCollection(dir)).toThrow('Content file "late.md": date "TBD" is not a valid date');
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    const wip = { file: "wip.md", text: "---\ntitle: Wip\ndate: TBD\ndraft: true\n---\nBody.\n" };
+    expect(parseCollection([wip])).toEqual([]);
+    expect(() => parseCollection([wip, late])).toThrow('Content file "late.md": date "TBD" is not a valid date');
   });
 
   it("loads every shipped blog post, guide and news story with parseable dates", () => {

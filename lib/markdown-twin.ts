@@ -1,12 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { getPost, getPosts, splitSections } from "@/lib/blog";
+import { BLOG_SOURCE, contentFile, getPost, getPosts, splitSections, type ContentSource } from "@/lib/blog";
 import type { Faq } from "@/lib/content";
 import { absUrl, sourceMarkdown } from "@/lib/feed";
 import { must } from "@/lib/must";
-import { getNews, getNewsItem } from "@/lib/news";
+import { getNews, getNewsItem, NEWS_SOURCE } from "@/lib/news";
 import { getProductCaseStudies, getProductCaseStudy, renderedSections } from "@/lib/product-case-studies";
+import { resolveRepoTokens } from "@/lib/repo-tokens";
 
 export const TWIN_COLLECTIONS = ["news", "blog", "case-studies"] as const;
 
@@ -26,17 +27,23 @@ type TwinMeta = {
 };
 
 type Collection = {
-  dir: string;
+  source: ContentSource;
   slugs: () => string[];
   meta: (slug: string) => TwinMeta | null;
 };
 
-// Mirrors the directory each loader reads, including the e2e fixtures seam for news.
-const contentDir = (name: string) => path.join(process.cwd(), "content", name);
+// lib/product-case-studies.ts keeps its directory private, so the twin names the same one here, beside its fs calls.
+const CASE_STUDIES_DIR = path.join(process.cwd(), "content", "case-studies");
+
+const CASE_STUDIES_SOURCE: ContentSource = {
+  dir: CASE_STUDIES_DIR,
+  list: () => fs.readdirSync(CASE_STUDIES_DIR),
+  read: (file) => fs.readFileSync(path.join(CASE_STUDIES_DIR, file), "utf8"),
+};
 
 const collections: Record<TwinCollection, Collection> = {
   news: {
-    dir: process.env.NEWS_CONTENT_DIR ? path.resolve(process.env.NEWS_CONTENT_DIR) : contentDir("news"),
+    source: NEWS_SOURCE,
     slugs: () => getNews().map((item) => item.slug),
     meta(slug) {
       const item = getNewsItem(slug);
@@ -53,7 +60,7 @@ const collections: Record<TwinCollection, Collection> = {
     },
   },
   blog: {
-    dir: contentDir("blog"),
+    source: BLOG_SOURCE,
     slugs: () => getPosts().map((post) => post.slug),
     meta(slug) {
       const post = getPost(slug);
@@ -62,7 +69,7 @@ const collections: Record<TwinCollection, Collection> = {
     },
   },
   "case-studies": {
-    dir: contentDir("case-studies"),
+    source: CASE_STUDIES_SOURCE,
     slugs: () => getProductCaseStudies().map((study) => study.slug),
     meta(slug) {
       const study = getProductCaseStudy(slug);
@@ -98,10 +105,11 @@ export const twinSlugs = (collection: TwinCollection) => collections[collection]
 // The page's markdown for answer engines: the authored body verbatim, plus the FAQ and sources that live in front matter.
 // Returns null unless the loader publishes the slug, so drafts and unpublished studies never get a twin.
 export function markdownTwin(collection: TwinCollection, slug: string): string | null {
-  const { dir, meta } = collections[collection];
+  const { source, meta } = collections[collection];
   const info = meta(slug);
   if (!info) return null;
-  const { content } = matter(fs.readFileSync(path.join(dir, `${slug}.md`), "utf8"));
+  // meta(slug) found a published entry, so its file exists.
+  const { content } = matter(resolveRepoTokens(must(contentFile(source, slug) ?? undefined, `${collection} file for ${slug}`).text));
   return [
     `# ${info.title}`,
     "",

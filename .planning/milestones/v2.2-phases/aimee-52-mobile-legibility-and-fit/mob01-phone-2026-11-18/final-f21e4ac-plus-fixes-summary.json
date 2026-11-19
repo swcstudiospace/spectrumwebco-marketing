@@ -1,0 +1,667 @@
+{
+ "1440x900-normal": {
+  "run": "1440x900-normal",
+  "pages": 1,
+  "states": 21,
+  "cardTested": 149,
+  "cardFailP05": 0,
+  "cardFailMin": 3,
+  "uniqueFailP05": 0,
+  "unsettledSteps": 0,
+  "rearmedSteps": 17,
+  "rearmed": [
+   {
+    "page": "/",
+    "targetY": 0,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 810,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 1620,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 2430,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 3240,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 4050,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 4860,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 5670,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 6480,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 7290,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 8100,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 9720,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 10530,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 11340,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 12150,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 12960,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 13770,
+    "settled": true
+   }
+  ],
+  "b1UnforcedPositions": 0,
+  "b1SuspectCandidates": 0,
+  "positionErrors": 0,
+  "pageErrors": [],
+  "failures": [
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "Discovery, build, launch and a monthly release rhy",
+    "tag": "SPAN",
+    "cls": "chapter__link-line",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 0.7,
+    "dimmed": true,
+    "b1Suspect": false,
+    "fs": 14,
+    "large": false,
+    "p05": 6.63,
+    "min": 3.47,
+    "need": 4.5,
+    "docY": 2523
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "We agree what “done” looks like — the users, the o",
+    "tag": "P",
+    "cls": "step__line",
+    "pseudo": null,
+    "fg": "rgba(241, 236, 255, 0.8)",
+    "eff": 0.966,
+    "dimmed": true,
+    "b1Suspect": false,
+    "fs": 18,
+    "large": false,
+    "p05": 9.16,
+    "min": 3.45,
+    "need": 4.5,
+    "docY": 4844
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "SI · Agentic SDLC",
+    "tag": "SPAN",
+    "cls": "chapter__link-meta",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 0.72,
+    "dimmed": true,
+    "b1Suspect": false,
+    "fs": 10.5,
+    "large": false,
+    "p05": 7.11,
+    "min": 3.6,
+    "need": 4.5,
+    "docY": 9003
+   }
+  ],
+  "b1": []
+ },
+ "1920x1080-normal": {
+  "run": "1920x1080-normal",
+  "pages": 1,
+  "states": 21,
+  "cardTested": 151,
+  "cardFailP05": 0,
+  "cardFailMin": 0,
+  "uniqueFailP05": 0,
+  "unsettledSteps": 0,
+  "rearmedSteps": 18,
+  "rearmed": [
+   {
+    "page": "/",
+    "targetY": 0,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 972,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 1944,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 2916,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 3888,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 4860,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 5832,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 6804,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 7776,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 8748,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 9720,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 10692,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 12636,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 13608,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 14580,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 15552,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 16524,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 17496,
+    "settled": true
+   }
+  ],
+  "b1UnforcedPositions": 0,
+  "b1SuspectCandidates": 0,
+  "positionErrors": 0,
+  "pageErrors": [],
+  "failures": [],
+  "b1": []
+ },
+ "320x700-normal": {
+  "run": "320x700-normal",
+  "pages": 1,
+  "states": 24,
+  "cardTested": 156,
+  "cardFailP05": 0,
+  "cardFailMin": 0,
+  "uniqueFailP05": 0,
+  "unsettledSteps": 0,
+  "rearmedSteps": 11,
+  "rearmed": [
+   {
+    "page": "/",
+    "targetY": 0,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 630,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 1260,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 1890,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 3780,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 4410,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 6300,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 6930,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 7560,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 8820,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 10080,
+    "settled": true
+   }
+  ],
+  "b1UnforcedPositions": 0,
+  "b1SuspectCandidates": 0,
+  "positionErrors": 0,
+  "pageErrors": [],
+  "failures": [],
+  "b1": []
+ },
+ "390x844-normal-z200": {
+  "run": "390x844-normal-z200",
+  "pages": 1,
+  "states": 50,
+  "cardTested": 164,
+  "cardFailP05": 0,
+  "cardFailMin": 11,
+  "uniqueFailP05": 0,
+  "unsettledSteps": 0,
+  "rearmedSteps": 21,
+  "rearmed": [
+   {
+    "page": "/",
+    "targetY": 0,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 1140,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 2280,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 2660,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 3800,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 4180,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 4940,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 5700,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 6080,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 6840,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 7600,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 7980,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 8360,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 8740,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 9120,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 9500,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 9880,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 10640,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 11780,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 12920,
+    "settled": true
+   },
+   {
+    "page": "/",
+    "targetY": 14060,
+    "settled": true
+   }
+  ],
+  "b1UnforcedPositions": 0,
+  "b1SuspectCandidates": 0,
+  "positionErrors": 0,
+  "pageErrors": [],
+  "failures": [
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "What does Spectrum Web Co do?",
+    "tag": "H3",
+    "cls": "faq-list__title",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 16,
+    "large": false,
+    "p05": 17.19,
+    "min": 2.96,
+    "need": 4.5,
+    "docY": 10426
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "What SI and Web3 software does Spectrum Web Co bui",
+    "tag": "H3",
+    "cls": "faq-list__title",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 16,
+    "large": false,
+    "p05": 17.43,
+    "min": 2.96,
+    "need": 4.5,
+    "docY": 10842
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "Who owns the code Spectrum Web Co writes?",
+    "tag": "H3",
+    "cls": "faq-list__title",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 16,
+    "large": false,
+    "p05": 17.57,
+    "min": 2.96,
+    "need": 4.5,
+    "docY": 12395
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "What happens on a Spectrum Web Co intro call?",
+    "tag": "H3",
+    "cls": "faq-list__title",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 16,
+    "large": false,
+    "p05": 17.31,
+    "min": 2.96,
+    "need": 4.5,
+    "docY": 13149
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "What does a free Spectrum Web Co member account in",
+    "tag": "H3",
+    "cls": "faq-list__title",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 16,
+    "large": false,
+    "p05": 17.29,
+    "min": 2.96,
+    "need": 4.5,
+    "docY": 13346
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "How do we start working with Spectrum Web Co?",
+    "tag": "H3",
+    "cls": "faq-list__title",
+    "pseudo": null,
+    "fg": "rgb(26, 15, 51)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 16,
+    "large": false,
+    "p05": 17.57,
+    "min": 2.96,
+    "need": 4.5,
+    "docY": 13585
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "Spectrum Web Co has four live products. KanbanOS i",
+    "tag": "P",
+    "cls": "",
+    "pseudo": null,
+    "fg": "rgb(74, 61, 107)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 15,
+    "large": false,
+    "p05": 9.39,
+    "min": 3.93,
+    "need": 4.5,
+    "docY": 14448
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "A Spectrum Web Co intro call is a 30-minute video ",
+    "tag": "P",
+    "cls": "",
+    "pseudo": null,
+    "fg": "rgb(74, 61, 107)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 15,
+    "large": false,
+    "p05": 9.39,
+    "min": 3.93,
+    "need": 4.5,
+    "docY": 14447
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "The quickest way to start with Spectrum Web Co is ",
+    "tag": "P",
+    "cls": "",
+    "pseudo": null,
+    "fg": "rgb(74, 61, 107)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 15,
+    "large": false,
+    "p05": 9.45,
+    "min": 3.93,
+    "need": 4.5,
+    "docY": 14440
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "A free Spectrum Web Co member account unlocks memb",
+    "tag": "P",
+    "cls": "",
+    "pseudo": null,
+    "fg": "rgb(74, 61, 107)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 15,
+    "large": false,
+    "p05": 9.39,
+    "min": 2.47,
+    "need": 4.5,
+    "docY": 14820
+   },
+   {
+    "page": "/",
+    "failP05": false,
+    "text": "The quickest way to start with Spectrum Web Co is ",
+    "tag": "P",
+    "cls": "",
+    "pseudo": null,
+    "fg": "rgb(74, 61, 107)",
+    "eff": 1,
+    "dimmed": false,
+    "b1Suspect": false,
+    "fs": 15,
+    "large": false,
+    "p05": 9.2,
+    "min": 2.47,
+    "need": 4.5,
+    "docY": 14820
+   }
+  ],
+  "b1": []
+ }
+}

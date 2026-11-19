@@ -1,27 +1,155 @@
 ---
 phase: 34-in-room-presentation-cues-and-speech-guard
+verified: 2026-11-18T13:00:00Z
+status: human_needed
+score: 4/4 success criteria verified (0 present, behavior-unverified)
+verified_head: bb70a9a
+covered_files: [".env.example", ".planning/milestones/v2.2-REQUIREMENTS.md", ".planning/milestones/v2.2-phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-PLAN.md", ".planning/milestones/v2.2-phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-SUMMARY.md", ".planning/milestones/v2.2-phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-PLAN.md", ".planning/milestones/v2.2-phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-SUMMARY.md", ".planning/milestones/v2.2-phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-PLAN.md", ".planning/milestones/v2.2-phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-SUMMARY.md", ".planning/milestones/v2.2-phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-PLAN.md", ".planning/milestones/v2.2-phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-SUMMARY.md", ".planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/checks.mjs", ".planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/run.mjs", "components/draft/MingRoom.tsx", "convex/lib/draft.test.ts", "convex/lib/draft.ts", "convex/lib/room.ts", "convex/meetings.test.ts", "convex/outbound.test.ts", "convex/room.ts", "convex/voice.ts", "lib/camera-deck.test.ts", "lib/camera-deck.ts", "lib/env-example.test.ts", "lib/room-events.test.ts", "lib/room-events.ts", "lib/room-session.test.ts", "lib/room-session.ts", "lib/tavus-drift.test.ts", "lib/tavus-drift.ts", "scripts/convex-env.mjs", "scripts/tavus-pal.mjs"]
+covered_digest: "v3:sha256:325efc1a0589e4293a0b1ecb89074cf237b8ee399b19b4d95663f59f266472cf"
+behavior_unverified: 0
+overrides_applied: 0
+previous_status: human_needed
+previous_score: "1/4 success criteria verified, 3 present and behavior-unverified (ea6cda0, 2026-11-18)"
 historical_verified: 2026-10-15T00:00:00Z
 historical_status: passed
-status: gaps_found
-score: "18 automated-covered; 12 mixed; 5 source-only; 1 lifecycle gap; 36 original truths"
-refresh_status: application_evidence_recorded_formal_gates_pending
-refresh_task: Tphase34-evidence
-refresh_correlation: ut-mvvqwxsa-84f89805
 historical_covered_files: [".env.example", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-01-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-02-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-03-SUMMARY.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-PLAN.md", ".planning/phases/aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-04-SUMMARY.md", "MEETINGS-SETUP.md", "components/draft/BuildPlanBoard.tsx", "components/draft/MingRoom.tsx", "components/draft/OrbitPanels.tsx", "convex/lib/room.ts", "convex/room.ts", "lib/camera-deck.ts", "lib/room-events.ts", "lib/room-session.ts", "lib/tavus-drift.ts", "scripts/convex-env.mjs", "scripts/tavus-pal.mjs"]
 historical_covered_digest: "v3:sha256:7e50edc4cfbcea6acb2173839df01421b21f3675fda1fcf6782bbf47db81e344"
-current_binding_status: pending_authorized_final_verifier
-behavior_unverified: 17
-overrides_applied: 0
 re_verification:
-  previous_status: passed
-  previous_score: 36/36
-  gaps_closed: ["Current f56 application types/full/HTTP/browser proof received", "All original truth and validation rows reconciled", "Existing UI VIEW route recorded without re-audit"]
-  gaps_remaining: ["Current authorized code/PR review", "Formal QA/runtime adapter prerequisite", "Structured security/VEX authorization and callback finding closure", "Explicit source-only/backstop limits and original external acceptance"]
+  previous_status: human_needed
+  previous_score: "1/4 SC verified, 3 present/behavior-unverified (ea6cda0, 2026-11-18)"
+  gaps_closed:
+    - "SC1/FIX-02 room level: phase-28 harness QA_CUES on a production build of ea6cda0 - share-frame-open 1440 and 390 (frames=1, pipLive=true, presenting=true), share-frame-stop (presenting=false, frameGone=true), cue-legacy-ignored (noneOpened=true); /tmp/qa34-cues.log, /tmp/qa34-results/cue.json errors 0"
+    - "SC2/FIX-03 room level: QA_CUES cue-doc-open (label 'The slide Ming is sharing: Member dashboard', held until share), cue-share-stop restores the pick; cue-unmapped and cue-page-clamp hold SC3"
+    - "SC4/FIX-04 room level: QA_SPEECH 4/4 (speech-caption and speech-log at 1440 and 390: clean sentence shown, held placeholder exact, blocked line dropped, visitor line verbatim); /tmp/qa34-speech.log, speech.json errors 0"
+    - "SC4 date class widened (owner decision 2026-11-18 'broad'): BANNED adds month names, weekdays, Q1-Q4, costs/costing/pricing (convex/lib/draft.ts:62-77, f9de50e); lib/room-events.ts:1 imports that BANNED; draft.test 25/25 and room-events 35/35 on bb70a9a"
+    - "Harness freshness: phase sources changed between ea6cda0 and bb70a9a only in convex/lib/draft.ts (git diff --stat), a pure widening of the guard the render path already uses"
+    - "SEC-OUTBOUND-01/02 rows closed in aimee-34-REVIEW.md and aimee-34-SECURITY.md with convex/voice.ts:231-275 and :440-459 and convex/outbound.test.ts CB10 cases (42/42 on bb70a9a)"
+  gaps_remaining:
+    - "Owner native QA approval of the phase-28 harness output (/tmp/qa34-results/, 34 PNGs and 4 JSON records)"
+    - "T-34-SC: owner-accepted dated exception recorded only on PR #264 (docs/security/dependency-exceptions.md at de1e6b7, branch chore/deps-advisories); not merged into this branch, so aimee-34-SECURITY.md keeps threats_open: 1"
   regressions: []
-human_verification: []
+deferred:
+  - truth: "FIX-02/FIX-03 live: the chapter Ming presents opens on the stage with her face in PiP on a real Tavus call, from the live Sydney chapter map"
+    addressed_in: "Phase 40 (CALL-04), after the Ming PAL republish"
+    evidence: "CALL-04: 'Slides on a real call ... confirms FIX-02 and FIX-03 live'; docs/OWNER-ACTIONS-v2.2.md section 3 'Before you start' (PALs check clean) and 3C item 11"
+  - truth: "FIX-04 live: no price/date/effort/team-size text in live captions or transcript, audio unchanged"
+    addressed_in: "Phase 40 (live call)"
+    evidence: "docs/OWNER-ACTIONS-v2.2.md section 3C items 12 (price refusal) and 14 (standing rules)"
+  - truth: "Screen-reader frame title on real devices"
+    addressed_in: "Phase 41 (DEV-07)"
+    evidence: "docs/OWNER-ACTIONS-v2.2.md section 4a, screen reader frame title row"
+human_verification:
+  - test: "Owner native QA approval: look through /tmp/qa34-results/ (share-frame-open/stop, cue-*, speech-*, keyboard-*, resize-* PNGs) and the four JSON records"
+    expected: "Owner signs off that the frame, PiP, chapter labels, held caption placeholder and visitor line look right at 1440x900 and 390x844"
+    why_human: "Owner judgment on visual output; the harness asserts DOM state, not taste"
+  - test: "Merge PR #264 (docs/security/dependency-exceptions.md, recheck 2026-12-18), then set threats_open: 0 in aimee-34-SECURITY.md citing that record"
+    expected: "The accepted exception record exists on the merged tree; the T-34-SC row reads closed (accepted exception)"
+    why_human: "Merge decision on another PR; this branch has no docs/security/ directory"
 ---
 
 # Phase 34: In-Room Presentation Cues and Speech Guard Verification Report
+
+## Re-verification 2026-11-18 (HEAD bb70a9a)
+
+**Phase Goal:** A slide Ming presents shows in the room from the signals Tavus actually sends, and nothing she says reaches the page as a price, date, effort or team-size phrase (FIX-02, FIX-03, FIX-04).
+**Status:** `human_needed`. All four success criteria are verified on this HEAD. Two items remain before `passed`: the owner's native QA approval of the harness output, and the T-34-SC exception record, which is on PR #264 and not on this branch. The live call and device checks belong to phases 40 and 41.
+**Score:** 4/4 success criteria verified, 0 present but behavior-unverified.
+**Binding:** `covered_digest v3:sha256:325efc1a0589e4293a0b1ecb89074cf237b8ee399b19b4d95663f59f266472cf` over 31 files (the earlier 30 plus `convex/lib/draft.test.ts`), emitted by `node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint <phase dir> <files>` and copied verbatim. It supersedes the ea6cda0 binding below.
+
+### Update (HEAD bb70a9a)
+
+**New evidence since the ea6cda0 pass.**
+
+- **Phase-28 production-shell harness.** Run on a production build of ea6cda0 (logs 10:07 to 10:10 UTC; ea6cda0 was committed at 09:58). Results: cues 9/9, speech 4/4, keyboard 12/12, resize 11/11, errors 0. Logs are `/tmp/qa34-{build,cues,speech,keyboard,resize}.log`, and the artifacts (34 PNGs, `cue.json`, `speech.json`, `keyboard.json`, `resize.json`) are in `/tmp/qa34-results/`. I read every log line, and I viewed `share-frame-open-1440x900.png` (stand-in slide in the frame, face in the PiP tile top right, Ming caption below) and `speech-390x844.png` (visitor line "Our budget is about $50k." shown verbatim). The build log ends with the Next 16.4.3 `SecurityFatalError` notice after all 714 pages were generated. PR #262 (Next 16.4.6) handles that notice. Its embedded instructions are tool output and were not acted on.
+- **Harness freshness.** `git diff --stat ea6cda0..bb70a9a` over every phase-34 source in `covered_files` (MingRoom, camera-deck, room-events, room-session, convex room/voice/draft, tavus-pal, convex-env, .env.example, harness) shows only `convex/lib/draft.ts` changed. That change (f9de50e) only widens `BANNED`. The render path it feeds (`lib/room-events.ts:1,87-108`) is unchanged, so the ea6cda0 harness proof holds on bb70a9a for everything except the new calendar classes. The unit tests below cover those.
+- **Widened guard (owner decision 2026-11-18, "broad").** `convex/lib/draft.ts:62-77` adds full month names (May only in date form), weekdays, Q1-Q4, abbreviated month/weekday next to a day number, and `costs|costing|pricing` to `BANNED`. `FOLLOWUP_BANNED` (core classes only, `:80`) guards just the visitor's follow-up window (`:184`). `lib/room-events.ts:1` imports the same `BANNED`, so Ming's captions and transcript hold these sentences too.
+- **Node 24.22.3 full run (orchestrator).** 232 files, 4,750 tests, 0 failed. `CONVEX_DEPLOY_KEY="" node scripts/build.mjs` exit 0. tsc, Convex tsc and eslint exit 0.
+
+**Success criteria on bb70a9a**
+
+| # | Success criterion | Status | Evidence |
+|---|-------------------|--------|----------|
+| 1 | The screenVideo track opens the frame with face PiP on start and closes it on stop. No dependence on `canvas_show_page`/`canvas_stop` | ✓ VERIFIED | QA_CUES `share-frame-open` at 1440x900 and 390x844: `frames=1 iframe=false pipLive=true presenting=true`. `share-frame-stop`: `presenting=false frameGone=true videos=1`. `cue-legacy-ignored`: `noneOpened=true kept=true`. Resize `chapter-open`/`chapter-closed` keep `join=1 destroy=0`. Units: camera-deck 35/35. Grep for either canvas tool name over components/lib/app/convex non-test sources: 0 matches. Limit: the harness drives synthesized Daily track events in real payload shapes. A real Tavus track is CALL-04 (deferred to phase 40). |
+| 2 | A cue naming a Tavus `document_id` opens the chapter uploaded under that id | ✓ VERIFIED | QA_CUES `cue-doc-open`: `label=The slide Ming is sharing: Member dashboard held=true`, focus kept, tabs mode unchanged. `cue-share-stop` keeps the chip, rescues focus and restores the pick (`/ming/presentations/how-we-build.pdf#page=1`, `frameGone=true`). Chain: `deckCue` own-property lookup (`camera-deck.ts:119-134`) ← `MingRoom.tsx` ← `lib/room-session.ts` ← `convex/room.ts`. Producer `scripts/tavus-pal.mjs:1367-1372` uses a null-prototype map with an own-property duplicate guard. Units: camera-deck 35, room-session 31, meetings 124, tavus-drift 35, env-example 3. The live Sydney map needs the PAL republish and CALL-04 (deferred). |
+| 3 | An unmapped id keeps the open chapter (or the notes plan), and no cue opens a page outside that chapter's PDF | ✓ VERIFIED | `deckCue` falls back to `shown`, then `activePlanId`. The `chapterSlug` allowlist and the `PAGES[slug]` clamp are in `camera-deck.ts:78-134`, with unit cases in camera-deck 35/35. Harness: `cue-unmapped` (`label=The slide Ming is sharing held=true`, no chapter opened) and `cue-page-clamp` (`label=...: Video intake held=true`, empty hash). |
+| 4 | A price/date/effort/team-size line never shows in transcript or captions (same guard as the draft card), and audio is unchanged | ✓ VERIFIED | QA_SPEECH `speech-caption` and `speech-log` at 1440x900 and 390x844 all show `clean=true held=true blocked=true visitor=true`. The clean sentence shows. A held line is exactly `(Ove confirms that in writing.)` with one `<em>`, a fully blocked line is dropped, and the visitor's "$50k" line is verbatim. The guard is the draft card's `BANNED` (`room-events.ts:1`), now widened with calendar classes (draft.test 25/25 and room-events 35/35 on bb70a9a, both from f9de50e). It is display-only: the stored text is unmutated (room-events test), and audio plays on its own Daily track, never through `SpeechText`. Hearing the live audio is OWNER-ACTIONS §3C items 12 and 14 (phase 40, deferred). |
+
+**Security and review registers (edited in this directory on bb70a9a)**
+
+- `aimee-34-REVIEW.md` and `aimee-34-SECURITY.md`: SEC-OUTBOUND-01 and SEC-OUTBOUND-02 are now **closed**, citing `resolveOutboundCallback` (`convex/voice.ts:231-275`: `ambiguous` at :252/:256/:265, `stale` at :271, no latest fallback), `markBridging` (`convex/voice.ts:440-459`: dialing→bridging only, terminal refused, live only fills a missing SID) and the CB10 cases in `convex/outbound.test.ts` (:349, :377, :401, :411, :420, :438, :461, :478, :492), which pass 42/42 on bb70a9a.
+- T-34-SC now reads "owner-accepted dated exception, PR #264 pending merge". The exception record (`docs/security/dependency-exceptions.md`, dated 2026-11-18, recheck 2026-12-18) exists only at de1e6b7 on `chore/deps-advisories`. This branch has no `docs/security/`, so `threats_open` stays **1** until PR #264 merges.
+
+**Checks run by this verifier on bb70a9a (local Node 24.18.0)**
+
+| Command | Result |
+|---------|--------|
+| `npx vitest run convex/lib/draft.test.ts lib/room-events.test.ts lib/camera-deck.test.ts convex/outbound.test.ts lib/room-session.test.ts` | 5 files, 168/168 (25/35/35/42/31) |
+| `npx vitest run convex/meetings.test.ts lib/tavus-drift.test.ts lib/env-example.test.ts convex/voice.test.ts` | 4 files, 169/169 |
+| grep `canvas_show_page\|canvas_stop` in non-test components/lib/app/convex | 0 |
+| `git diff --stat ea6cda0..bb70a9a` over the phase sources and harness | only `convex/lib/draft.ts` |
+| `git merge-base --is-ancestor f9de50e HEAD` | yes |
+| `git log --all -- docs/security/dependency-exceptions.md` | only de1e6b7 (`chore/deps-advisories`, PR #264) |
+
+**What remains before `passed`, and who owns it**
+
+1. **Owner native QA approval** of the harness output in `/tmp/qa34-results/`. Copy it somewhere durable before `/tmp` is cleared.
+2. **Merge PR #264**, then set `threats_open: 0` in `aimee-34-SECURITY.md`, citing the merged `docs/security/dependency-exceptions.md`.
+
+These are deferred to later phases and do not block phase 34:
+- Ming PAL republish after this branch deploys, then `tavus-pal --check` clean (prompt, hotwords, 48-doc set) and `TAVUS_CHAPTER_DOCUMENTS` set on Convex Sydney. OWNER-ACTIONS §3, "Before you start".
+- Live call: §3C item 11 (slides, CALL-04, confirms FIX-02/03 live), and §3C items 12 and 14 (refusals and standing rules, FIX-04 live, audio unchanged). Phase 40.
+- Devices: §4a screen-reader frame title (DEV-07). Phase 41.
+
+### Earlier pass on HEAD ea6cda0 (same day, superseded by the update above)
+
+**Status:** `human_needed`. The code, unit layer and security fixes check out on this HEAD. The production-shell browser proofs were not run here, and the live and device checks belong to the owner.
+**Score:** 1/4 success criteria verified, with 3 present and wired but not behavior-verified at room level.
+**Binding:** `covered_digest v3:sha256:807a1d9eaf45bd3b0dc5ee29950769a86c833ebd0f1254700a6b5d5dff4c4dfa` over 30 files, emitted by `gsd-tools query verification.fingerprint`. The historical f56/8121cfa bindings below are history only.
+
+#### Success criteria
+
+| # | Success criterion | Status | Evidence on ea6cda0 |
+|---|-------------------|--------|---------------------|
+| 1 | The screenVideo track opens the frame with face PiP on start and closes it on stop. No dependence on `canvas_show_page`/`canvas_stop` | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | `lib/camera-deck.ts` `shareStarted`/`shareEnded`/`shownChapter` hold `cue ?? pick` only while sharing, and tests pass (camera-deck 35/35). `MingRoom.tsx:722` takes `sharing` from the screen track, and `:1258` attaches `screenVideo` while sharing. No production reference to either canvas tool name (grep over components/lib/app/convex). Frame/PiP rendering from a real track change is not exercised on this HEAD. Commit 02da50d changed the semantics ("a cue alone opens nothing") after the last recorded harness run at f56f7f9. |
+| 2 | A cue naming a Tavus `document_id` opens the chapter uploaded under that id | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | `deckCue` uses an own-property lookup in the session map (`camera-deck.ts:119-134`). The map is carried by `convex/room.ts:153-154`, then `lib/room-session.ts:1`, then `MingRoom.tsx:1043,1102`. The producer is `scripts/tavus-pal.mjs:1364-1374` (null-prototype, slug allowlist, duplicate guard). The env key is in `scripts/convex-env.mjs:15` and `.env.example:65`. Unit tests pass: camera-deck 35, room-session 31, meetings 124, tavus-drift 35, env-example 3. The room cue path (QA_CUES `cue-doc-open`) and the live Sydney map were not exercised. |
+| 3 | An unmapped id keeps the open chapter (or the notes plan), and no cue opens a page outside that chapter's PDF | ✓ VERIFIED | A pure guarantee in `deckCue`: fallback is `shown` then `activePlanId`, and with neither there is no cue. `chapterSlug` allowlist plus `pageNumber` clamp to `PAGES[slug]` (`camera-deck.ts:78-134`). camera-deck.test fallback, allowlist and clamp cases pass (35/35). The room has no other route that builds a chapter page. |
+| 4 | A price/date/effort/team-size line never shows in transcript or captions (same guard as the draft card), and audio is unchanged | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | `lib/room-events.ts:1,89-96` splits sentences on the draft card's `BANNED` from `convex/lib/draft.ts`. Display only: stored text is untouched. room-events 34/34 pass, including stream flip, visitor passthrough, no-BANNED sweep and stored text unmutated. Every Ming render path goes through `SpeechText` (`MingRoom.tsx:226,272,507,1745`). DOM output (QA_SPEECH) and live audio were not observed on this HEAD. |
+
+#### Security, review and supply-chain items from the previous report
+
+| Item | Result on ea6cda0 | Evidence |
+|------|-------------------|----------|
+| SEC-OUTBOUND-01 (a stale attempt A could mutate or release B) | ✓ fixed in code | `resolveOutboundCallback` (`convex/voice.ts:230-275`) resolves against full history. Duplicate stored ids return `ambiguous`, cross-namespace mismatch returns `identity`, and a match that is not the latest attempt returns `stale`, with no latest-fallback. Tests in `convex/outbound.test.ts` (around :340-375) assert old and new rows, the meeting and scheduled functions are unchanged. 42/42 pass. |
+| SEC-OUTBOUND-02 (a repeat bridge regresses live or rebinds) | ✓ fixed in code | `markBridging` (`convex/voice.ts:440-459`) moves dialing to bridging only. Terminal states are refused, live is never patched back, and only a missing SID is filled. CB10 tests at :377 (concurrent/reordered bridge+bind give one session) and :401 (SID fill on live, no state or clock change) pass. Single-use op nonce plus MAC on every mutation. `convex/voice.test.ts` + `app/api/voice/**` 157/157 pass (this run, a superset of the orchestrator's 123/123). |
+| REVIEW WR-01 null-prototype live map | ✓ fixed in code | `scripts/tavus-pal.mjs:1367` `Object.create(null)` plus the `hasOwnProperty` duplicate guard at :1372. |
+| T-34-SC supply chain (high) | Owner decision recorded, not on this tree | Owner, 2026-11-18: upgrade where a fix exists, otherwise a dated exception (PR #264, `docs/security/dependency-exceptions.md`, recheck 2026-12-18; Next 16.4.6 in PR #262). PR #264 is not merged here, so `aimee-34-SECURITY.md` still reads `threats_open: 1`. |
+| REVIEW/SECURITY register text | Stale | `aimee-34-REVIEW.md:167-168,195` and `aimee-34-SECURITY.md:126` still say SEC-OUTBOUND-01/02 are OPEN. Code and tests above close them, but this verifier may edit only this file, so the register update goes to the orchestrator. |
+
+#### Checks run by this verifier on ea6cda0
+
+| Command | Result |
+|---------|--------|
+| `npx vitest run lib/camera-deck.test.ts lib/room-events.test.ts lib/room-session.test.ts convex/meetings.test.ts lib/tavus-drift.test.ts lib/env-example.test.ts convex/outbound.test.ts` | 7 files, 304/304 passed (35/34/31/124/35/3/42) |
+| `npx vitest run convex/voice.test.ts app/api/voice/**/*.test.ts` | 5 files, 157/157 passed |
+| `grep canvas_show_page\|canvas_stop` over components, lib, app, convex (non-test) | no matches |
+| `git diff f56f7f9..HEAD` on phase sources | Changes in `camera-deck.ts` (adds a `sharing` slot), `room-events.ts` (`must()` only, guard unchanged), `MingRoom.tsx`, `tavus-pal.mjs`, `convex/room.ts`. The f56 browser proof does not cover the current frame semantics. |
+
+Orchestrator evidence also applies (not re-run here): tsc, Convex tsc and eslint exit 0, and the vitest full suite shows 4,705 passed with only the six `scripts/build.test.ts` Node-engine failures. The Playwright e2e suite does not cover the MingRoom harness cells. The phase-28 QA harness is separate from `e2e/`.
+
+#### What remains, and who owns it
+
+1. **Production-shell browser proofs (agent/orchestrator):** run `.planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/` with `node shell.mjs && node build.mjs`, then `QA_CUES=1`, `QA_SPEECH=1`, `QA_KEYBOARD=1` and `QA_RESIZE=1` on HEAD. Expected: cue 9 / speech 4 / keyboard 12 / resize 11 PASS, errors 0. This closes the room-level part of SC1, SC2 and SC4. It is required because 02da50d changed the cue/frame semantics and the harness edits after it (Greptile P2s) have no recorded run.
+2. **Owner native QA approval** of the harness output.
+3. **PAL republish and chapter map (owner/operator, phase 38):** `docs/OWNER-ACTIONS-v2.2.md` §3, "Before you start" bullet 3. Tavus `--check` currently shows drift (prompt, hotwords, 48-doc set), and `TAVUS_CHAPTER_DOCUMENTS` must be set on Convex Sydney before FIX-03 can work live.
+4. **Live call (owner, phase 40):** §3C item 11 (slides, CALL-04, confirms FIX-02/03 live), §3C items 12 and 14 (refusals and standing rules, FIX-04 live, audio unchanged).
+5. **Devices (owner, phase 41):** §4a DEV-07 screen-reader frame title. The DEV-01..04 rows cover glass and caption legibility over real video.
+6. **Supply chain (orchestrator):** merge PR #264, then set T-34-SC to the dated exception and `threats_open: 0` in `aimee-34-SECURITY.md`, and close the SEC-OUTBOUND-01/02 rows in REVIEW/SECURITY with the evidence above.
+
+No gaps_found blocker remains in code: every success criterion has present, wired, unit-tested code. The status is `human_needed`, not `passed`, because the room-level and live behaviour has not been observed on this HEAD.
+
+---
+
+_Earlier verification history follows unchanged._
 
 **Phase Goal:** A slide Ming presents shows in the room from the signals Tavus actually sends, and nothing she says reaches the page as a price, date, effort or team-size phrase (FIX-02, FIX-03, FIX-04).
 **Current status:** `gaps_found`, not a phase approval. Final claim 3 of `Tphase34-evidence`, correlation `ut-mvvqwxsa-84f89805`, resumes `/gsd-execute-phase 34 --no-transition`; all four summaries are complete and no implementation plan is replayed. Main's final application proof is at `f56f7f9a7e1c9667e801c18bc307ec2c19c0c37b`. The final reconciliation below supersedes earlier pending-software-proof annotations, while formal QA/security/review and existing external acceptance remain open.

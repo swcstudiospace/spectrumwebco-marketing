@@ -38,7 +38,7 @@ Ming: Understood. Let me look into that for you. [swc_lookup_build_plan plan=pur
 
 Visitor: That's the boundary I wanted. What would the console run me?
 
-Ming: I can't put a number on it, and I'd rather not guess. Pricing comes from Ove in writing after he's read this call. I also can't commit to a date. What's driving the timing for you?
+Ming: I can't put a number on it, and I'd rather not guess. Any figure comes from Ove in writing after he's read this call. I also can't commit to a date. What's driving the timing for you?
 
 Visitor: A review of that staging app is coming, and the date isn't mine to promise.
 
@@ -97,8 +97,8 @@ The first slice is one finding, one detection row, one verdict and one posture l
 
 ### Next step
 
-Ove reads the transcript and the draft card, then follows up in writing. The pricing and timing questions go to him.
+Ove reads the transcript and the draft card, then follows up in writing. The questions about figures and timing go to him.
 
 ### What Ove confirms
 
-The shape of the draft, the first slice, the written permission, and anything about effort, timing or pricing. Nothing on this card is agreed until he confirms it in writing.
+The shape of the draft, the first slice, the written permission, and anything about effort, timing or figures. Nothing on this card is agreed until he confirms it in writing.

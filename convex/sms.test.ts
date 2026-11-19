@@ -12,6 +12,7 @@ const modules = {
 
 const SECRET = "sms-test-secret";
 const consentFor = makeFunctionReference<"query", Record<string, unknown>, Record<string, unknown> | null>("sms:consentFor");
+const optinCodeFor = makeFunctionReference<"query", Record<string, unknown>, { code: string } | null>("sms:optinCodeFor");
 const recordStop = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:recordStop");
 const requestOptin = makeFunctionReference<"mutation", Record<string, unknown>, { action: string }>("sms:requestOptin");
 const confirmOptin = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; confirmed: boolean }>("sms:confirmOptin");
@@ -759,6 +760,90 @@ describe("sms confirmOptin", () => {
     expect(await rowFor(t, "61412345678")).toMatchObject({ stopped: true });
     expect((await rowFor(t, "61412345678"))?.optinCode).toBeUndefined();
     expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678", code: "4821", sid: "SMAFTERSTOP" })).toEqual({ ok: true, confirmed: false });
+  });
+
+  describe("wrong-code lockout", () => {
+    const seedOutstanding = async (t: T, id: string, now: number) =>
+      t.run(async (ctx) => {
+        await ctx.db.insert("smsConsents", {
+          optinCode: "4821",
+          phone: "61412345678",
+          consentedAt: 0,
+          kinds: [],
+          stopped: false,
+          optinDueAt: now,
+          optinSentAt: now,
+          optinCount: 1,
+          pendingMeetings: [id],
+          updatedAt: now,
+        });
+      });
+    const wrong = (t: T, n: number) =>
+      t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678", code: "0000", sid: `SMWRONG-${n}` });
+
+    it("still accepts the right code after four wrong ones", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+      const t = convexTest(schema, modules);
+      const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+      await seedOutstanding(t, id, Date.now());
+      for (let n = 1; n <= 4; n++) expect(await wrong(t, n)).toEqual({ ok: true, confirmed: false });
+      expect(await rowFor(t, "61412345678")).toMatchObject({ optinFailures: 4, optinCode: "4821" });
+      expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678", code: "4821", sid: "SMRIGHT" }))
+        .toEqual({ ok: true, confirmed: true });
+      expect((await rowFor(t, "61412345678"))?.optinFailures).toBeUndefined();
+    });
+
+    it("withdraws the code at the fifth wrong code, so the right code no longer confirms", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+      const t = convexTest(schema, modules);
+      const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+      await seedOutstanding(t, id, Date.now());
+      for (let n = 1; n <= 5; n++) expect(await wrong(t, n)).toEqual({ ok: true, confirmed: false });
+      expect(await rowFor(t, "61412345678")).toMatchObject({ optinFailures: 5, pendingMeetings: [id] });
+      expect((await rowFor(t, "61412345678"))?.optinCode).toBeUndefined();
+      expect(await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678", code: "4821", sid: "SMRIGHT" }))
+        .toEqual({ ok: true, confirmed: false });
+      // Further guesses stop counting: the code is gone.
+      expect(await wrong(t, 6)).toEqual({ ok: true, confirmed: false });
+      const row = await rowFor(t, "61412345678");
+      expect(row?.optinFailures).toBe(5);
+      expect(row?.confirmedAt).toBeUndefined();
+      expect(await t.query(optinCodeFor, { secret: SECRET, phone: "61412345678" })).toBeNull();
+    });
+
+    it("a new request after the window issues a fresh code and resets the counter", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+      const t = convexTest(schema, modules);
+      const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+      await seedOutstanding(t, id, Date.now());
+      for (let n = 1; n <= 5; n++) await wrong(t, n);
+      vi.setSystemTime(new Date("2026-07-02T03:00:00Z"));
+      expect(await t.mutation(requestOptin, { secret: SECRET, meetingId: id })).toEqual({ action: "request" });
+      const row = await rowFor(t, "61412345678");
+      expect(row?.optinFailures).toBe(0);
+      expect(row?.optinCode).toMatch(/^\d{4}$/);
+    });
+  });
+});
+
+describe("sms opt-in code projection", () => {
+  it("keeps the code out of consentFor and serves it only through optinCodeFor", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    await t.mutation(requestOptin, { secret: SECRET, meetingId: id });
+    const code = (await rowFor(t, "61412345678"))?.optinCode;
+    expect(code).toMatch(/^\d{4}$/);
+    const consent = await t.query(consentFor, { secret: SECRET, phone: "61412345678" });
+    expect(consent).not.toHaveProperty("optinCode");
+    expect(consent).not.toHaveProperty("optinFailures");
+    expect(await t.query(optinCodeFor, { secret: SECRET, phone: "61412345678" })).toEqual({ code });
+    expect(await t.query(optinCodeFor, { secret: SECRET, phone: "61499999999" })).toBeNull();
+    await expect(t.query(optinCodeFor, { secret: "wrong", phone: "61412345678" })).rejects.toThrow(/unauthorized/);
   });
 });
 

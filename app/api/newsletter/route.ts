@@ -1,6 +1,7 @@
 import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { recordIntake } from "@/lib/convex/server";
 import { newsletterPage } from "@/lib/content";
+import { emailReady } from "@/lib/email";
 import { BodyError, canonicalOrigin, EMAIL, readBody, reply, text } from "@/lib/http";
 import { subscribe } from "@/lib/newsletter";
 import { dbReady } from "@/lib/supabase/rpc";
@@ -27,7 +28,10 @@ export async function POST(request: Request) {
     const source = text(body.source, 40) || "site";
     const status = await subscribe(email, source, canonicalOrigin());
     recordIntake("newsletter", { email, source, status });
-    return reply({ ok: true, status, message: newsletterPage.states[status] });
+    // Anyone can post any address, so a confirmed subscriber must read exactly like a new one: no status in the
+    // body, and the message an unconfirmed address would get from the same sender configuration.
+    const shown = status === "already" ? (emailReady() ? "pending" : "saved") : status;
+    return reply({ ok: true, message: newsletterPage.states[shown] });
   } catch {
     return reply({ ok: false, message: newsletterPage.states.failed }, 500);
   }

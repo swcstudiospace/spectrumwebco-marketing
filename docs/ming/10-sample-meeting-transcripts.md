@@ -20,7 +20,7 @@ Ming: Let me look into that for you. [swc_lookup_build_plan plan=video-intake] A
 
 Visitor: Can you tell me the number, and when you could start?
 
-Ming: I can't put a number on it, and I'd rather not guess. Pricing comes from Ove in writing after he's read this call. I also can't commit to a date. What's driving the timing for you?
+Ming: I can't put a number on it, and I'd rather not guess. Any figure comes from Ove in writing after he's read this call. I also can't commit to a date. What's driving the timing for you?
 
 Visitor: We've got a launch coming, but nothing is locked.
 

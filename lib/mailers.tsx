@@ -60,12 +60,13 @@ export function mailNewsletterWelcome(to: string, unsubscribeUrl: string) {
   });
 }
 
-export function mailNewsletterIssue(to: string, props: NewsletterIssueProps) {
+export function mailNewsletterIssue(to: string, props: NewsletterIssueProps, idempotencyKey: string) {
   return sendEmail({
     to,
     subject: newsletterIssueSubject({ title: props.title }),
     react: <NewsletterIssue {...props} />,
     headers: listHeaders(props.unsubscribeUrl),
+    idempotencyKey,
   });
 }
 

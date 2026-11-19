@@ -1,11 +1,14 @@
-// Phase 52 browser audit (contrast, 200% text, touch targets). Start a production server first, then:
-//   node scripts/audit/run-audit.mjs http://127.0.0.1:3120
+// Phase 52 browser audit (contrast, 200% text, touch targets), kept in the repo by owner decision 52-3. Start a production
+// server first, then:
+//   npm run audit:mobile -- http://127.0.0.1:3120
 // Writes audit-result.json in the working directory and prints a per-check summary.
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 import { writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
-const REPO = process.cwd();
-const AXE_PATH = `${REPO}/node_modules/axe-core/axe.min.js`;
+// axe-core arrives through eslint-config-next -> eslint-plugin-jsx-a11y; resolve it through Node so a missing copy fails
+// here with its name rather than as a missing script tag mid-run.
+const AXE_PATH = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const OUT_PATH = "audit-result.json";
 const BASE = (process.argv[2] || "http://127.0.0.1:3120").replace(/\/+$/, "");
 const TOUCH_MIN_PX = 44;

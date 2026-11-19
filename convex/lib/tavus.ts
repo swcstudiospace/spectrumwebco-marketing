@@ -1,3 +1,4 @@
+import { siteKey } from "./keys";
 import { AGENT, BRAND, FOUNDER } from "./site";
 
 // Each Tavus request (room lookup, room create, voice start) gets this long.
@@ -30,9 +31,20 @@ export type Visit = {
 
 // Web Crypto, not node:crypto: this module is bundled for the default Convex runtime (meetings.ts and voice.ts
 // hold queries and mutations), which has SubtleCrypto but no Node APIs.
+// HMAC-SHA256 under the server-only participant-tag site key, so the tag cannot be reversed by hashing a list of
+// candidate emails. No live call has stored a tag yet (phase 40 pending), so no Hindsight bank holds the old
+// plain-SHA-256 tags and nothing needs migrating.
 export async function participantTag(email: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.trim().toLowerCase()));
-  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(await siteKey("participant-tag")),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, enc.encode(email.trim().toLowerCase()));
+  const hex = Array.from(new Uint8Array(mac), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `swc-${hex.slice(0, 24)}`;
 }
 

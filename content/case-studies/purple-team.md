@@ -16,28 +16,28 @@ tags:
 sources:
   - title: "Purple Team README"
     path: "swcstudiospace/purple-team, README.md"
-    url: "https://github.com/swcstudiospace/purple-team/blob/main/README.md"
+    url: "{{repo:purple-team.url}}/blob/main/README.md"
   - title: "Purple Team SECURITY.md"
     path: "swcstudiospace/purple-team, SECURITY.md"
-    url: "https://github.com/swcstudiospace/purple-team/blob/main/SECURITY.md"
+    url: "{{repo:purple-team.url}}/blob/main/SECURITY.md"
   - title: "Scope and authorization model"
     path: "swcstudiospace/purple-team, docs/SCOPE_AND_AUTHORIZATION.md"
-    url: "https://github.com/swcstudiospace/purple-team/blob/main/docs/SCOPE_AND_AUTHORIZATION.md"
+    url: "{{repo:purple-team.url}}/blob/main/docs/SCOPE_AND_AUTHORIZATION.md"
   - title: "Getting started guide"
     path: "swcstudiospace/purple-team, docs/GETTING_STARTED.md"
-    url: "https://github.com/swcstudiospace/purple-team/blob/main/docs/GETTING_STARTED.md"
+    url: "{{repo:purple-team.url}}/blob/main/docs/GETTING_STARTED.md"
   - title: "Arsenal gate and egress scope code"
     path: "swcstudiospace/purple-team, src/arsenal/index.ts"
-    url: "https://github.com/swcstudiospace/purple-team/blob/main/src/arsenal/index.ts"
+    url: "{{repo:purple-team.url}}/blob/main/src/arsenal/index.ts"
   - title: "War Room HTTP server"
     path: "swcstudiospace/purple-team, src/server.ts"
-    url: "https://github.com/swcstudiospace/purple-team/blob/main/src/server.ts"
+    url: "{{repo:purple-team.url}}/blob/main/src/server.ts"
   - title: "Command-line entry point"
     path: "swcstudiospace/purple-team, src/cli.ts"
-    url: "https://github.com/swcstudiospace/purple-team/blob/main/src/cli.ts"
+    url: "{{repo:purple-team.url}}/blob/main/src/cli.ts"
   - title: "Package manifest"
     path: "swcstudiospace/purple-team, package.json"
-    url: "https://github.com/swcstudiospace/purple-team/blob/main/package.json"
+    url: "{{repo:purple-team.url}}/blob/main/package.json"
 faq:
   - q: "Does Purple Team need its own API key?"
     a: "No, not for the quick start. The README describes a keyless path: after the operator connects a local agent in Settings, such as Claude Code, Codex, Hermes, OpenCode, or Oh My Pi, the mission engine runs without a key. The operator can instead set a provider key and skip the connect step."
@@ -132,7 +132,7 @@ For a fully offline run, the operator points Purple Team at a local model. The d
 
 This section states what is signed, which operations use keys the operator holds, and what runs off-chain. Purple Team's package manifest lists no web3 or blockchain library. The README places smart-contract work in reproduction only, and it marks that area experimental.
 
-**Responsibility.** The software is licensed under MIT and provided as-is, with no warranty. The README says the operator alone is responsible for lawful use and for staying inside their rules of engagement. The security policy also asks operators to use test or dummy data for demonstrations, not to exfiltrate real sensitive data, and to keep records of all testing.
+**Responsibility.** The software is licensed under {{repo:purple-team.spdx}} and provided as-is, with no warranty. The README says the operator alone is responsible for lawful use and for staying inside their rules of engagement. The security policy also asks operators to use test or dummy data for demonstrations, not to exfiltrate real sensitive data, and to keep records of all testing.
 
 **What is signed.** No approval, scope receipt, evidence entry, or finding is cryptographically signed in the reviewed server paths. The approval handler sets a status, approver, and expiry in server-side records. The server state file is plain JSON. No signing step appears in those paths. [VERIFIED: no signing calls found in `src/server.ts`, `src/arsenal/approval.ts`, or `src/arsenal/index.ts`]
 

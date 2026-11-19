@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { origin } from "@/lib/http";
+import { origin, sameOriginRequest } from "@/lib/http";
 import { serverSupabase } from "@/lib/supabase/server";
 
 // Scope stays auth-js's default (global): it revokes the member's sessions on every device. Which devices to
 // sign out is a product decision, not this route's.
 export async function POST(request: Request) {
+  // A cross-site form post would otherwise sign the member out everywhere with their own cookies.
+  if (!sameOriginRequest(request)) return new NextResponse(null, { status: 403, headers: { "Cache-Control": "private, no-store" } });
   try {
     const supabase = await serverSupabase();
     const { error } = await supabase.auth.signOut();

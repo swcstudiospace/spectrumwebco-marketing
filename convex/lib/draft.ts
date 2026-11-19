@@ -29,25 +29,55 @@ export function isPreferenceChannel(value: string): value is PreferenceChannel {
 
 export const TEXT_MAX = 400;
 
-// Nothing stored for a meeting may carry a price, date, effort or team size. Classes, in order:
+// Nothing stored for a meeting may carry a price, date, effort or team size. Core classes, in order:
 // currency sign or code, or a count before euro/pound/yen/rupee/cent; whole words price/rate/cost/week/dollar(s)/aud/usd/bucks/ballpark; ISO dates; "team of";
 // counted people/engineers/weeks/days/months/hours/sprints/fortnights; 50k / 1.5m style amounts;
-// per hour/day/week/month/year. Counts and amounts accept digits or spelled numbers.
+// per hour/day/week/month/year; costs/costing/pricing. Counts and amounts accept digits or spelled numbers.
 const NUMBER = "(?:\\d+(?:\\.\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)";
-export const BANNED = new RegExp(
-  [
-    "[$\u20ac\u00a3\u00a5\u20b9\uff04\uffe5]",
-    "\\b(?:nzd|gbp|eur|jpy|inr)\\b",
-    `\\b${NUMBER}\\s*(?:cents?|euros?|pounds?|yen|rupees?)\\b`,
-    "\\b(?:price|rate|cost|week|dollars?|aud|usd|bucks|ballpark)\\b",
-    "\\b\\d{4}-\\d{2}-\\d{2}\\b",
-    "\\bteam of\\b",
-    `\\b${NUMBER}\\s*(?:people|engineers|weeks?|days?|months?|hours?|sprints?|fortnights?)\\b`,
-    `\\b${NUMBER}\\s*[km]\\b`,
-    "\\bper\\s+(?:hour|day|week|month|year)\\b",
-  ].join("|"),
-  "i",
-);
+const CORE_CLASSES = [
+  "[$\u20ac\u00a3\u00a5\u20b9\uff04\uffe5]",
+  "\\b(?:nzd|gbp|eur|jpy|inr)\\b",
+  `\\b${NUMBER}\\s*(?:cents?|euros?|pounds?|yen|rupees?)\\b`,
+  "\\b(?:price|rate|cost|week|dollars?|aud|usd|bucks|ballpark)\\b",
+  "\\b\\d{4}-\\d{2}-\\d{2}\\b",
+  "\\bteam of\\b",
+  `\\b${NUMBER}\\s*(?:people|engineers|weeks?|days?|months?|hours?|sprints?|fortnights?)\\b`,
+  `\\b${NUMBER}\\s*[km]\\b`,
+  "\\bper\\s+(?:hour|day|week|month|year)\\b",
+  "\\b(?:costs|costing|pricing)\\b",
+];
+
+// Calendar classes (owner decision 2026-11-18: hold anything Ming says that names a month or weekday):
+// any full month name except May; any full weekday name (singular or plural); quarters Q1-Q4; an
+// abbreviated month next to a day number ("Mar 3", "3rd of Mar"); an abbreviated weekday before a day
+// number ("Tue 4"), never bare "sat"/"sun"/"mon"/"wed"; and May only where it reads as a date. "May" is
+// also a common verb, so it matches after by/in/on/from/since/until/till/before/after/mid/end of/start of,
+// before a day number ("May 3"), after "<day> of" ("3rd of May"), or after this/next/last/early/late or a
+// day number ("3 May", "3rd May") only when the next token cannot continue a verb ("next May.", "this May
+// we ship" hold; "this may take a while", "the 2nd may fail" do not).
+const DAY = "\\d{1,2}(?:st|nd|rd|th)?";
+const MONTH_ABBR = "(?:jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)";
+// After an ambiguous lead word, "May" is a date only when what follows cannot start a verb phrase.
+const MAY_AS_NOUN = "(?=\\s*$|\\s*[.,;:!?)]|\\s+(?:and|or|but|we|i|you|they|he|she|it|the|a|an|our|your|to|for|with|once|if|is|was|will|would|works|then|when)\\b)";
+const CALENDAR_CLASSES = [
+  "\\b(?:january|february|march|april|june|july|august|september|october|november|december)\\b",
+  "\\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\\b",
+  "\\bq[1-4]\\b",
+  `\\b${MONTH_ABBR}\\s+${DAY}\\b`,
+  `\\b${DAY}\\s+(?:of\\s+)?${MONTH_ABBR}\\b`,
+  `\\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun),?\\s+${DAY}\\b`,
+  "\\b(?:by|in|on|from|since|until|till|before|after|mid|end\\s+of|start\\s+of)[\\s-]+may\\b",
+  `\\bmay\\s+${DAY}\\b`,
+  `\\b${DAY}\\s+of\\s+may\\b`,
+  `\\b(?:this|next|last|early|late|${DAY})\\s+may\\b${MAY_AS_NOUN}`,
+];
+
+// No alternative consumes sentence punctuation, so none can span two sentences.
+// BANNED guards everything Ming says and every stored beat except the follow-up window.
+export const BANNED = new RegExp([...CORE_CLASSES, ...CALENDAR_CLASSES].join("|"), "i");
+// The follow-up window is the visitor's own stated preference ("Tuesday afternoon, Sydney time"), so it
+// keeps the core classes and may name a weekday or month. Use it for that one field only.
+export const FOLLOWUP_BANNED = new RegExp(CORE_CLASSES.join("|"), "i");
 
 export type DraftCard = {
   goal?: string;
@@ -140,11 +170,18 @@ export function screenObserved(kind: string) {
 
 const READBACK_TAIL = " Correct one line if I've got that wrong. This is a draft. Ove confirms it in writing.";
 
-export function cleanBeat(text: string, max = TEXT_MAX): { ok: true; text: string } | { ok: false; reason: "empty" | "blocked" } {
+export type CleanedBeat = { ok: true; text: string } | { ok: false; reason: "empty" | "blocked" };
+
+export function cleanBeat(text: string, max = TEXT_MAX, guard: RegExp = BANNED): CleanedBeat {
   const cleaned = text.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
   if (!cleaned) return { ok: false, reason: "empty" };
-  if (BANNED.test(cleaned)) return { ok: false, reason: "blocked" };
+  if (guard.test(cleaned)) return { ok: false, reason: "blocked" };
   return { ok: true, text: cleaned };
+}
+
+// The follow-up window field only: the visitor's own stated preference may name a weekday or month.
+export function cleanFollowupWindow(text: string, max = TEXT_MAX): CleanedBeat {
+  return cleanBeat(text, max, FOLLOWUP_BANNED);
 }
 
 export function cardPath(token: string) {
@@ -245,7 +282,9 @@ export function fillFromDraft(recap: Recap | undefined, draft: DraftCard | undef
 // from the Convex draft card plus the plan catalogue entry. Every dynamic string
 // that lands in the PDF must pass the same BANNED guard as stored beats: no new
 // policy, just buildPlanPdfLines to collect the lines and isBuildPlanPdfBlocked
-// to refuse the render. The draft line below repeats on every PDF page.
+// to refuse the render. The follow-up window is the one exception: it is the
+// visitor's own preference, so callers pass it separately and it meets
+// FOLLOWUP_BANNED instead. The draft line below repeats on every PDF page.
 export const BUILD_PLAN_PDF_DRAFT_LINE =
   "This build plan is a draft, not a commitment. Ove confirms the plan in writing.";
 
@@ -286,7 +325,6 @@ export function buildPlanPdfLines(input: BuildPlanPdfInput): string[] {
       draft.splitB,
       draft.observedOnScreen,
       draft.preferredContact,
-      draft.preferredTimes,
       draft.confirmed,
     ];
     for (const beat of beats) {
@@ -297,6 +335,6 @@ export function buildPlanPdfLines(input: BuildPlanPdfInput): string[] {
   return lines;
 }
 
-export function isBuildPlanPdfBlocked(lines: readonly string[]): boolean {
-  return lines.some((line) => BANNED.test(line));
+export function isBuildPlanPdfBlocked(lines: readonly string[], followupWindow?: string): boolean {
+  return lines.some((line) => BANNED.test(line)) || (followupWindow !== undefined && FOLLOWUP_BANNED.test(followupWindow));
 }

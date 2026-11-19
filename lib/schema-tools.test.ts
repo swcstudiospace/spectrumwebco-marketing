@@ -48,7 +48,7 @@ describe("tool JSON-LD", () => {
       const app = appOf(tool);
       if (repo.license) expect(app.license, tool.slug).toBe(repo.license.url);
       else expect(app, tool.slug).not.toHaveProperty("license");
-      if (repo.version) expect(app.softwareVersion, tool.slug).toBe(repo.version.value);
+      if (repo.version && !repo.releaseLine) expect(app.softwareVersion, tool.slug).toBe(repo.version.value);
       else expect(app, tool.slug).not.toHaveProperty("softwareVersion");
       if (repo.platforms.length) expect(app.operatingSystem, tool.slug).toBe(repo.platforms.join(", "));
       else expect(app, tool.slug).not.toHaveProperty("operatingSystem");

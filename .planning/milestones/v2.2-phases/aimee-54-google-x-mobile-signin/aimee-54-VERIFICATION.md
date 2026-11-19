@@ -1,11 +1,11 @@
 ---
 phase: aimee-54-google-x-mobile-signin
-verified: 2026-11-10T18:56:55Z
+verified: 2026-11-18T10:05:00Z
 status: human_needed
-score: "8/8 truths verified by evidence at a0104f6 (whole-tree Vitest 4469/4469; auth-oauth Playwright carried from the full pre-merge run and byte-identical covered files); 0 code gaps; device, live-provider and owner-dashboard items open"
+score: "8/8 truths verified at ea6cda0 (targeted Vitest 7 files 81/81 at ea6cda0; app/auth 1,102/1,102 at ea6cda0; auth-oauth Playwright passed in the full 458-test run at 54d1d8c, phase code byte-identical since except lib/http.ts sameOriginRequest, which neither route calls); 0 code gaps; 8 owner device/live/dashboard items open"
 covered_files:
-  - ".planning/phases/aimee-54-google-x-mobile-signin/aimee-54-01-PLAN.md"
-  - ".planning/phases/aimee-54-google-x-mobile-signin/aimee-54-01-SUMMARY.md"
+  - ".planning/milestones/v2.2-phases/aimee-54-google-x-mobile-signin/aimee-54-01-PLAN.md"
+  - ".planning/milestones/v2.2-phases/aimee-54-google-x-mobile-signin/aimee-54-01-SUMMARY.md"
   - "app/auth/callback/route.test.ts"
   - "app/auth/callback/route.ts"
   - "app/auth/start/[provider]/route.test.ts"
@@ -25,24 +25,25 @@ covered_files:
   - "lib/auth/oauth/notice.ts"
   - "lib/auth/oauth/start.test.ts"
   - "lib/auth/oauth/start.ts"
+  - "lib/http.ts"
   - "lib/members-identity.test.ts"
   - "lib/members.ts"
   - "lib/supabase/server.test.ts"
   - "lib/supabase/server.ts"
   - "proxy.ts"
-covered_digest: "v3:sha256:e350d409975df838ec084577559ac66020d32ee7ef77825439ffb9327d7f47b0"
+covered_digest: "v3:sha256:cc22fe2bbb883d1c55e5c7807b7e75acdbd2afcf5fb2bb80861383899c9e85ba"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
-  previous_score: "7/7 truths verified at 6eaa6b3 (targeted vitest 164/164; orchestrator Playwright auth-oauth 58/58)"
-  previous_head: 6eaa6b3
-  verified_head: a0104f6
+  previous_score: "8/8 truths verified by evidence at a0104f6; 0 code gaps; device, live-provider and owner-dashboard items open"
+  previous_head: a0104f6
+  verified_head: ea6cda0
   gaps_closed: []
   gaps_remaining:
-    - "Device, live-provider and owner-dashboard checks (Human Verification Required) remain open. They are owner actions, not code gaps."
+    - "Owner device, live-provider and dashboard checks (Human Verification Required items 1-8). Owner actions in docs/OWNER-ACTIONS-v2.2.md section 4b and docs/auth/owner-checklist.md items 1, 8, 9, 11 and 15; not code gaps."
   regressions: []
-  regression_note: "Covered-file changes since 6eaa6b3: only e2e/auth-oauth.spec.ts (+4/-3). The change wraps three indexed reads in must() from lib/must for noUncheckedIndexedAccess; assertions are unchanged. The change landed on the pre-merge branch tip 1d4517d. Between 1d4517d and a0104f6 (the merge with upstream 2de9701) no covered path changed (git diff empty for every covered path). The digest moved from v3:sha256:4aafd2a1... (6eaa6b3) to the value above solely because of that spec change. No behavioural regression found by reading the diff."
+  regression_note: "git diff a0104f6..ea6cda0 over every phase-54 code path is empty; the only moved bytes are the phase archive (.planning/phases -> .planning/milestones/v2.2-phases). lib/http.ts was added to covered_files because both routes import origin() and safeNext() from it; ea6cda0 changed only sameOriginRequest(), which neither GET route calls."
 human_verification:
   - test: "Old Android and old iPhone, logged in to Gmail with the Gmail app installed: tap Google with and without the 2-step Google prompt, and finish approval in the Gmail app."
     expected: "No email is sent by the site. The visitor lands signed in, or on /login with a message and a ref. The Gmail symptom is gone or reproduced."
@@ -71,6 +72,57 @@ human_verification:
 ---
 
 # Phase 54: Google and X Sign-in on Mobile Verification Report
+
+## Re-verification 2026-11-18 (HEAD ea6cda0)
+
+**Status:** human_needed. **Score:** 8/8 truths verified on this HEAD. 0 code gaps. The open items are owner device, live-provider and dashboard checks only.
+
+**Scope of change since the prior record (`a0104f6`).** `git diff a0104f6 ea6cda0` over every phase-54 code, test, spec and doc path is empty. The phase archive moved from `.planning/phases/` to `.planning/milestones/v2.2-phases/` (PLAN and SUMMARY bytes unchanged). Between `54d1d8c` (full e2e run) and `ea6cda0` the only change in the phase's dependency set is `lib/http.ts` (`ea6cda0`): `sameOriginRequest()` now compares Origin with the arrival host. Neither `/auth/start/[provider]` nor `/auth/callback` calls it; both import only `origin()` and `safeNext()`, which are unchanged. `lib/http.ts` is now in `covered_files` for that reason.
+
+**Evidence on this branch.**
+
+| Evidence | Where | Result |
+|---|---|---|
+| Targeted Vitest, run by this verifier: `app/auth/callback/route.test.ts`, `app/auth/start/[provider]/route.test.ts`, `lib/auth/oauth/{errors,notice,start}.test.ts`, `lib/members-identity.test.ts`, `lib/supabase/server.test.ts` | `ea6cda0` | 7 files, 81/81 passed |
+| Vitest `lib/http` + `app/auth` + `app/api` (orchestrator) | `ea6cda0` | 1,102/1,102 |
+| Full Vitest (orchestrator) | `54d1d8c` | 4,705 passed; 6 failures only in `scripts/build.test.ts` (local Node 24.18 below engines ^24.22.1, environment) |
+| `tsc`, `tsc -p convex/tsconfig.json`, eslint (orchestrator) | `54d1d8c`; `tsc` again at `ea6cda0` | exit 0 |
+| Full Playwright, 16 specs / 458 tests, workers 1, keyless e2e build (orchestrator) | `54d1d8c` | `e2e/auth-oauth.spec.ts` passed in full. The 8 failures were outside this phase (auth-sweep sign-out x4, hero-clearance x3, mobile-fit /tools) and were fixed and re-run green (82/82 and 110/110) |
+| No-email invariant, run by this verifier: grep for `mailto`, `signInWithOtp`, `emailRedirectTo` over `components/auth/AuthKeys.tsx`, `components/auth/oauth`, `lib/auth/oauth`, `app/auth/start`, `app/auth/callback` | `ea6cda0` | no match (exit 1) |
+| Only non-test `signInWithOAuth` call site, run by this verifier | `ea6cda0` | `app/auth/start/[provider]/route.ts` |
+| `docs/auth/oauth.md` headings, run by this verifier | `ea6cda0` | What the flow does, Supabase Dashboard, Google Cloud Console, X Developer Portal, Vercel, What a phone does, Reading failures, Device checks that remain |
+
+**Criteria.**
+
+| # | Criterion | Status on `ea6cda0` | Evidence |
+|---|---|---|---|
+| 1 / AOA-01 | Server-started same-tab PKCE start route, 404 for other providers, no-store, `safeNext` | ✓ VERIFIED | start route tests and `start.test.ts` in the 81/81; auth-oauth e2e in the full run |
+| 2 / AOA-04 | Same-tab anchors, works with JS off, no email path | ✓ VERIFIED | grep above; JS-off and first-request-is-authorize e2e cases in the full run |
+| 3 / AOA-02 | Callback error precedence, single exchange, `/login?error&ref&next`, no secret logging | ✓ VERIFIED | callback route tests and `errors.test.ts` in the 81/81 |
+| 4 / AOA-03 | In-app browser notice, Copy link, override, unknown UA never blocked | ✓ VERIFIED (automated) | `notice.test.ts` in the 81/81; in-app e2e cases in the full run. Real WebViews: human item 4 |
+| 5 / AOA-04 | bfcache busy reset, overlap block, return hint | ✓ VERIFIED (automated) | synthetic `pageshow` e2e case in the full run. Real bfcache: human item 7 |
+| 6 / AOA-04 | Email-less X account labelled `@handle` | ✓ VERIFIED | `members-identity.test.ts` in the 81/81. Live X account: human item 5 |
+| 7 / AOA-05 | Owner settings documented | ✓ VERIFIED (document) | `docs/auth/oauth.md` headings above. Hosted settings: human item 8 |
+| 8 / AOA-06 | Vitest and 390x844 Playwright coverage | ✓ VERIFIED | 81/81 here; auth-oauth spec green in the 458-test run |
+
+**Remaining owner items** (none is a code gap; none is marked passed here). Mapping to the owner documents:
+
+| Human item | Owner action |
+|---|---|
+| 1. Google on a phone with the Gmail app, with and without the 2-step prompt | `docs/OWNER-ACTIONS-v2.2.md` §4b row "Google" (AOA-04) |
+| 2. Login link opened inside Gmail, then Google | §4b row "Gmail in-app" (AOA-03) |
+| 3. X logged out, then logged in; Android X app capture | §4b row "X" (AOA-04) |
+| 4. Instagram / Facebook in-app browsers | §4b row "Instagram / Facebook in-app browser" (AOA-03) |
+| 5. Email-less X account against the live project | Not a §4b row. `docs/auth/owner-checklist.md` item 15 (one-time X login with an unconfirmed email) and item 8 (X Developer Portal) |
+| 6. JavaScript off or a very old browser | Not a §4b row. `docs/auth/owner-checklist.md` item 1 (the old phone) |
+| 7. Real bfcache Back from a provider page | Not a §4b row. Observe during the §4b "Google" and "X" rows (press Back on the provider page) |
+| 8. Owner dashboards, read only (Supabase URL config and providers, Google Cloud, X Developer Portal, Vercel `NEXT_PUBLIC_SITE_URL`) | Not in `OWNER-ACTIONS-v2.2.md`. `docs/auth/owner-checklist.md` items 8 (X Developer Portal), 9 (Google Cloud) and 11 (URL configuration); detail in `docs/auth/oauth.md` |
+
+Items 5 to 8 are not in the six-job `OWNER-ACTIONS-v2.2.md` list; they live only in `docs/auth/owner-checklist.md`. The orchestrator owns any decision to add them to §4.
+
+No provider, dashboard, phone or hosted system was contacted in this pass. No email or SMS was sent.
+
+---
 
 **Phase Goal:** Google and X sign in through a same-tab, server-started PKCE redirect that works without client JavaScript, never involves email, survives app switching with clear recovery, and explains every failure (AOA-01..AOA-06).
 

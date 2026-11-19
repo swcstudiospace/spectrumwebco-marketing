@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { Box3, Group, Mesh, PerspectiveCamera, Vector3 } from "three";
 import { UNIT_COUNT } from "@/lib/engine/parts";
@@ -506,6 +508,71 @@ describe("news stage text overlap", () => {
       const ours = worstOf(page, W, H, true);
       const theirs = worstOf(reference, W, H, true);
       expect(ours.px, `${page} ${ours.scene} ${ours.px}px vs ${reference} ${theirs.scene} ${theirs.px}px at ${W}x${H}`).toBeLessThanOrEqual(theirs.px);
+    });
+  });
+});
+
+// Hero copy lines as e2e/hero-clearance.spec.ts measures them: every text line and link of the hero chapter on the e2e build
+// (fixtures e2e/fixtures/news) after the fonts and the headline reveal settle, on /news, on /news/e2e-lead-story and on that
+// article with the worst-wrap title. Each line is [top, bottom, right] in canvas px; the copy starts at the page gutter,
+// left of the canvas, so a line reaches from there. As in the e2e, the stage takes the state's own camera with no narrow
+// zoom, the cubes bob a tenth of a unit, and a cube keeps 6px off every line.
+type CopyLine = [top: number, bottom: number, right: number];
+const HERO_COPY: Record<"news" | "article" | "article-worst-title", Record<string, CopyLine[]>> = JSON.parse(
+  readFileSync(fileURLToPath(new URL("./news-hero-copy.json", import.meta.url)), "utf8"),
+);
+const COPY_MARGIN = 6;
+
+/** Every cube of `scene` that crosses a hero copy line at any drift and keyframe, with its worst overlap (px). */
+function heroCopyCrossings(page: "wire" | "paper", scene: string, lines: readonly CopyLine[], W: number, H: number): string[] {
+  const rig = rigs[page];
+  const parent = rig.swarm?.parent;
+  if (!parent) throw new Error(`${page}: rig has no unit swarm`);
+  const s = stateFor(page, scene);
+  const f = must(rig.formations[s.formation ?? ""], `${page} ${scene} formation`);
+  const worst = new Map<string, number>();
+  const world = new Vector3();
+  const view = new Vector3();
+  const ndc = new Vector3();
+  for (const drift of DRIFTS) {
+    const { camera, cw, ch } = cameraFor(s.cam, W, H, 0, drift);
+    const pxPerUnit = (camera.projectionMatrix.elements[0] * cw) / 2;
+    for (const step of stepsFor(rig.moving[s.formation ?? ""] ?? { frames: 8, reach: 1 })) {
+      unitsAt(f, step, s).forEach((u, n) => {
+        if (u.scale < 0.05) return;
+        for (const bob of [-0.1, 0, 0.1]) {
+          world.set(u.x, u.y + bob, u.z).applyMatrix4(parent.matrixWorld);
+          const depth = -view.copy(world).applyMatrix4(camera.matrixWorldInverse).z;
+          if (depth <= 0.1) continue;
+          ndc.copy(world).project(camera);
+          const x = (ndc.x * 0.5 + 0.5) * cw;
+          const y = (-ndc.y * 0.5 + 0.5) * ch;
+          const half = (0.12 * Math.sqrt(3) * u.scale * pxPerUnit) / depth;
+          for (const [top, bottom, right] of lines) {
+            const vy = Math.min(y + half, bottom + COPY_MARGIN) - Math.max(y - half, top - COPY_MARGIN);
+            const vx = right + COPY_MARGIN - (x - half);
+            if (vy <= 0 || vx <= 0) continue;
+            const key = `unit ${n} / line ${top}-${bottom}`;
+            worst.set(key, Math.max(worst.get(key) ?? 0, Math.min(vx, vy)));
+          }
+        }
+      });
+    }
+  }
+  return [...worst].map(([key, px]) => `${scene} ${key} by ${px.toFixed(1)}px`);
+}
+
+describe("hero copy", () => {
+  const CASES = [
+    ["wire", "news", ["hero"]],
+    ["paper", "article", ["hero", ...DESKS.map((desk) => `hero.${desk}`)]],
+    ["paper", "article-worst-title", ["hero", ...DESKS.map((desk) => `hero.${desk}`)]],
+  ] as const;
+
+  describe.each(VIEWPORTS)("at %ix%i", (W, H) => {
+    it.each(CASES)("%s hero cubes keep clear of the %s copy", (page, copy, scenes) => {
+      const lines = must(HERO_COPY[copy][`${W}x${H}`], `${copy} copy at ${W}x${H}`);
+      expect(scenes.flatMap((scene) => heroCopyCrossings(page, scene, lines, W, H))).toEqual([]);
     });
   });
 });

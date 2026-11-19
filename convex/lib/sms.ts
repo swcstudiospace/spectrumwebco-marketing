@@ -33,6 +33,12 @@ export function newOptinCode(): string {
   throw new Error("no random bytes");
 }
 
+// Wrong codes a number may echo before its outstanding code stops being
+// accepted: four digits are guessable, so confirmOptin withdraws the code at
+// this count and only a new request (capped by OPTIN_MAX_UNANSWERED) issues
+// another.
+export const OPTIN_MAX_FAILURES = 5;
+
 // Convex-safe port of lib/phone.ts auMobile: normalises an AU mobile to
 // the 614xxxxxxxx form, or null when it is not one.
 export function normalizeAuMobile(input: string): string | null {

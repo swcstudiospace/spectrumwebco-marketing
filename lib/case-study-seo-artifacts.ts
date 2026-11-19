@@ -65,15 +65,22 @@ export function buildCaseStudySeoArtifacts(studies: readonly ProductCaseStudy[])
   return files;
 }
 
-export function artifactFilesOnDisk(dir: string = SEO_ARTIFACT_DIR): string[] {
-  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((file) => ARTIFACT_FILE.test(file)).sort() : [];
+// fs calls join the module-level SEO_ARTIFACT_DIR, never a parameter, so Turbopack traces that directory alone.
+// No directory yet (before the first sync) means every expected artifact is missing.
+export function artifactFilesOnDisk(): string[] {
+  try {
+    return fs.readdirSync(SEO_ARTIFACT_DIR).filter((file) => ARTIFACT_FILE.test(file)).sort();
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
+    throw error;
+  }
 }
 
 export type ArtifactDrift = { missing: string[]; changed: string[]; stale: string[] };
 
-export function diffArtifacts(expected: ReadonlyMap<string, string>, dir: string = SEO_ARTIFACT_DIR): ArtifactDrift {
-  const onDisk = artifactFilesOnDisk(dir);
-  const read = (file: string) => fs.readFileSync(path.join(dir, file), "utf8");
+export function diffArtifacts(expected: ReadonlyMap<string, string>): ArtifactDrift {
+  const onDisk = artifactFilesOnDisk();
+  const read = (file: string) => fs.readFileSync(path.join(SEO_ARTIFACT_DIR, file), "utf8");
   return {
     missing: [...expected.keys()].filter((file) => !onDisk.includes(file)),
     changed: [...expected].filter(([file, content]) => onDisk.includes(file) && read(file) !== content).map(([file]) => file),

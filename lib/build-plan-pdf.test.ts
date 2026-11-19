@@ -72,6 +72,12 @@ describe("real build-plan PDF reproducibility", () => {
   ])("refuses blocked dynamic PDF content without returning bytes", async (blocked) => {
     expect(await renderBuildPlanPdf(blocked)).toEqual({ ok: false, reason: "blocked" });
   });
+
+  it("renders with the visitor's weekday follow-up window and refuses a priced one", async () => {
+    const draft = { ...input.draft, preferredContact: "email", preferredTimes: "Tuesday afternoon, Sydney time" };
+    expect((await renderBuildPlanPdf({ ...input, draft })).ok).toBe(true);
+    expect(await renderBuildPlanPdf({ ...input, draft: { ...draft, preferredTimes: "$40k Tuesday" } })).toEqual({ ok: false, reason: "blocked" });
+  });
 });
 
 describe("scene-driven build-plan PDF", () => {

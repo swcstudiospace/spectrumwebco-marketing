@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { NewsletterIssueItem } from "@/emails/NewsletterIssue";
 import { emailReady, ownerEmail } from "@/lib/email";
 import { BodyError, canonicalOrigin, readBody, reply, sameOriginRequest, text } from "@/lib/http";
@@ -31,6 +32,10 @@ type Recipient = { email: string; token: string };
 const MAX_ITEMS = 12;
 const MAX_BODY_BYTES = 128 * 1024;
 const BATCH = 5;
+
+// A large list sends in sequential batches of five; give the broadcast room to finish. A send cut short by the
+// limit can be re-posted unchanged: each recipient's idempotency key makes Resend drop the copies already sent.
+export const maxDuration = 300;
 
 const isUrl = (value: string) => /^https?:\/\//.test(value);
 
@@ -81,7 +86,9 @@ export async function POST(request: Request) {
 
   let recipients: Recipient[];
   try {
-    recipients = await rpc<Recipient[]>("site_newsletter_recipients");
+    const rows = await rpc<Recipient[] | null>("site_newsletter_recipients");
+    if (!Array.isArray(rows)) return reply({ ok: false, message: "Recipient list unavailable." }, 503);
+    recipients = rows;
   } catch (error) {
     const code = error instanceof RpcError ? error.code : "";
     return reply({ ok: false, message: "Recipient list unavailable.", code: code || undefined }, 503);
@@ -90,15 +97,16 @@ export async function POST(request: Request) {
   if (dryRun) return reply({ ok: true, dryRun: true, total: recipients.length });
 
   const base = canonicalOrigin();
+  // Same issue content, same recipient, same key: a retried broadcast never mails anyone the issue twice.
+  const issue = createHash("sha256").update(JSON.stringify({ title, intro, items })).digest("hex");
   const failed: string[] = [];
   for (let i = 0; i < recipients.length; i += BATCH) {
     const jobs = recipients.slice(i, i + BATCH).map(async ({ email, token }) => {
-      const sent = await mailNewsletterIssue(email, {
-        title,
-        intro,
-        items,
-        unsubscribeUrl: `${base}/newsletter/unsubscribe?token=${token}`,
-      });
+      const sent = await mailNewsletterIssue(
+        email,
+        { title, intro, items, unsubscribeUrl: `${base}/newsletter/unsubscribe?token=${token}` },
+        `newsletter-issue/${createHash("sha256").update(`${issue}\n${email.toLowerCase()}`).digest("hex")}`,
+      );
       if (!sent) failed.push(email);
     });
     await Promise.all(jobs);

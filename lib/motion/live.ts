@@ -351,7 +351,8 @@ export function setupLive(
 
   const sense = () => {
     const ray = aimRay(px, py);
-    for (const [n, u] of instances.entries()) {
+    for (let n = 0; n < instances.length; n++) {
+      const u = must(instances[n], "unit");
       point.set(u.x, u.y, u.z);
       if (swarm) point.applyMatrix4(swarm.matrixWorld);
       const d = ray.distanceToPoint(point);

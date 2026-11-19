@@ -44,12 +44,14 @@ export function toolText(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
+// Every route authenticates with the "tavus" key in x-site-key. Only the webhook (allowQueryKey) also accepts ?key=,
+// and only the webhook-purpose key there, so a leaked callback URL never authorises a tool route.
 export function authorised(request: Request, options: { allowQueryKey?: boolean } = {}) {
   const header = request.headers.get("x-site-key") ?? "";
   if (sameKey(header, siteKey("tavus"))) return true;
   if (!options.allowQueryKey) return false;
   const query = new URL(request.url).searchParams.get("key") ?? "";
-  return sameKey(query, siteKey("tavus"));
+  return sameKey(query, siteKey("tavus-webhook"));
 }
 
 export function unauthorised() {

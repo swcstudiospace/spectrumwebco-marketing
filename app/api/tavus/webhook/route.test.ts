@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Meeting } from "@/lib/meetings";
 import { siteKey } from "@/lib/tavus";
+import { siteKey as convexSiteKey } from "@/convex/lib/keys";
 import { must } from "@/lib/must";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
@@ -113,6 +114,23 @@ describe("POST /api/tavus/webhook", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
+  it("accepts only the webhook-purpose key in the query, never the tool-route key", async () => {
+    const toolKey = await POST(request(ready("conv1"), siteKey("tavus")));
+    expect(toolKey.status).toBe(401);
+    expect(await toolKey.text()).toBe("");
+    expect(call).not.toHaveBeenCalled();
+    // The header stays on the "tavus" purpose: the webhook key there is refused too.
+    const webhookHeader = await POST(requestHeader(ready("conv1"), siteKey("tavus-webhook")));
+    expect(webhookHeader.status).toBe(401);
+    expect(call).not.toHaveBeenCalled();
+    call.mockResolvedValueOnce({ duplicate: false, recap: false, channel: "meet", meeting });
+    const res = await POST(request(ready("conv1"), siteKey("tavus-webhook")));
+    expect(res.status).toBe(200);
+    expect(call.mock.calls[0]?.slice(0, 2)).toEqual(["mutation", "meetings:tavusEvent"]);
+    // Convex builds the callback URL with its own WebCrypto siteKey; it must derive the key this route checks.
+    expect(await convexSiteKey("tavus-webhook")).toBe(siteKey("tavus-webhook"));
+  });
+
   it("accepts a header-authenticated request and still returns 401 for a missing key", async () => {
     for (const req of [requestHeader(ready("conv1")), requestHeader(ready("conv1"), "nope")]) {
       const res = await POST(req);
@@ -128,7 +146,7 @@ describe("POST /api/tavus/webhook", () => {
 
   it("sends the voice recap and marks the voice channel", async () => {
     call.mockResolvedValueOnce({ duplicate: false, recap: true, channel: "voice", meeting }).mockResolvedValueOnce(null);
-    const res = await POST(request(voiceRecapReady("voice1"), siteKey("tavus")));
+    const res = await POST(request(voiceRecapReady("voice1"), siteKey("tavus-webhook")));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(call.mock.calls[0]?.slice(0, 2)).toEqual(["mutation", "meetings:tavusEvent"]);
@@ -141,9 +159,9 @@ describe("POST /api/tavus/webhook", () => {
 
   it("does not mail when the recap was already sent or is not due", async () => {
     call.mockResolvedValueOnce({ duplicate: true, recap: false, channel: "voice", meeting });
-    expect(await (await POST(request(ready("voice1"), siteKey("tavus")))).json()).toEqual({ ok: true });
+    expect(await (await POST(request(ready("voice1"), siteKey("tavus-webhook")))).json()).toEqual({ ok: true });
     call.mockResolvedValueOnce({ duplicate: false, recap: false, channel: "meet", meeting });
-    expect(await (await POST(request({ conversation_id: "conv1", event_type: "system.shutdown" }, siteKey("tavus")))).json()).toEqual({ ok: true });
+    expect(await (await POST(request({ conversation_id: "conv1", event_type: "system.shutdown" }, siteKey("tavus-webhook")))).json()).toEqual({ ok: true });
     expect(mail).not.toHaveBeenCalled();
     expect(markCalls()).toEqual(["meetings:tavusEvent", "meetings:tavusEvent"]);
   });
@@ -152,7 +170,7 @@ describe("POST /api/tavus/webhook", () => {
     const claimed = { ...meeting, voiceRecapClaimedAt: 1_760_000_000_000 };
     call.mockResolvedValueOnce({ duplicate: false, recap: true, channel: "voice", meeting: claimed }).mockResolvedValueOnce(null);
     mail.mockResolvedValueOnce(false);
-    const res = await POST(request(ready("voice1"), siteKey("tavus")));
+    const res = await POST(request(ready("voice1"), siteKey("tavus-webhook")));
     expect(res.status).toBe(500);
     expect(markCalls()).toEqual(["meetings:tavusEvent", "meetings:releaseVoiceRecap"]);
     expect(call.mock.calls[1]?.[2]).toMatchObject({ id: "m1", claimedAt: 1_760_000_000_000 });
@@ -161,7 +179,7 @@ describe("POST /api/tavus/webhook", () => {
   it("keeps the Meet claim when the Meet mail fails, leaving the retry to the sweep", async () => {
     call.mockResolvedValueOnce({ duplicate: false, recap: true, channel: "meet", meeting });
     mail.mockResolvedValueOnce(false);
-    const res = await POST(request(ready("conv1"), siteKey("tavus")));
+    const res = await POST(request(ready("conv1"), siteKey("tavus-webhook")));
     expect(res.status).toBe(500);
     expect(markCalls()).toEqual(["meetings:tavusEvent"]);
   });
@@ -177,7 +195,7 @@ describe("POST /api/tavus/webhook", () => {
     // so no owner claim and no attendee email for the unfinished draft.
     call.mockImplementationOnce(async () => ({ duplicate: false, recap: false, channel: "meet", meeting: withPlan }));
     const mid = await POST(
-      request({ conversation_id: "conv1", event_type: "canvas.interaction", properties: {} }, siteKey("tavus")),
+      request({ conversation_id: "conv1", event_type: "canvas.interaction", properties: {} }, siteKey("tavus-webhook")),
     );
     expect(await mid.json()).toEqual({ ok: true });
     expect(mailPdf).not.toHaveBeenCalled();
@@ -190,7 +208,7 @@ describe("POST /api/tavus/webhook", () => {
       if (name === "sms:consentFor") return null;
       return null;
     });
-    const end = await POST(request(ready("conv1"), siteKey("tavus")));
+    const end = await POST(request(ready("conv1"), siteKey("tavus-webhook")));
     expect(await end.json()).toEqual({ ok: true });
     expect(mailPdf).toHaveBeenCalledTimes(1);
   });
@@ -209,7 +227,7 @@ describe("POST /api/tavus/webhook", () => {
       return null;
     });
     mail.mockResolvedValueOnce(false);
-    const res = await POST(request(ready("conv1"), siteKey("tavus")));
+    const res = await POST(request(ready("conv1"), siteKey("tavus-webhook")));
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ ok: false });
     expect(mailPdf).toHaveBeenCalledTimes(1);

@@ -36,7 +36,10 @@ export type Viewport = {
 // motion-playbook "adapt pixel ratio" rule is superseded for this site; do
 // not reintroduce frame-time ratio scaling here.
 
-export function createViewport(host: HTMLElement, options: { fov?: number; distance?: number; target?: number; onDensity?: () => void } = {}): Viewport | null {
+export function createViewport(
+  host: HTMLElement,
+  options: { fov?: number; distance?: number; target?: number; onDensity?: () => void; onContextLost?: () => void; onContextRestored?: () => void } = {},
+): Viewport | null {
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -52,6 +55,15 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
   canvas.className = "engine-canvas";
   canvas.setAttribute("aria-hidden", "true");
   host.prepend(canvas);
+  // A lost context (GPU reset, driver update, too many contexts) draws nothing until the browser restores it; the
+  // default action would forbid the restore, so cancel it and let the owner switch to its CSS fallback meanwhile.
+  const onLost = (e: Event) => {
+    e.preventDefault();
+    options.onContextLost?.();
+  };
+  const onRestored = () => options.onContextRestored?.();
+  canvas.addEventListener("webglcontextlost", onLost);
+  canvas.addEventListener("webglcontextrestored", onRestored);
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(options.fov ?? 26, 1, 0.1, 200);
@@ -173,6 +185,9 @@ export function createViewport(host: HTMLElement, options: { fov?: number; dista
       return { x: (tmp.x * 0.5 + 0.5) * w, y: (-tmp.y * 0.5 + 0.5) * h, front: tmp.z < 1 };
     },
     dispose: () => {
+      // Removed first: forceContextLoss below fires webglcontextlost, which must not flip the stage to its fallback.
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
       if (densityQuery) densityQuery.removeEventListener("change", onDensityChange);
       document.removeEventListener("visibilitychange", flushPending);
       seen.disconnect();

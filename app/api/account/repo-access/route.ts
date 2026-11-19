@@ -1,7 +1,7 @@
 import { createLimiter } from "@/lib/auth/core/rate-limit";
 import { account } from "@/lib/content";
 import { recordIntake } from "@/lib/convex/server";
-import { BodyError, readBody, reply, text } from "@/lib/http";
+import { BodyError, readBody, reply, sameOriginRequest, text } from "@/lib/http";
 import { mailRepoAccess } from "@/lib/mailers";
 import { serverSupabase } from "@/lib/supabase/server";
 
@@ -14,6 +14,7 @@ const MAX_TRACKED = 5000;
 const limited = createLimiter({ windowMs: WINDOW_MS, max: MAX_PER_WINDOW, maxTracked: MAX_TRACKED });
 
 export async function POST(request: Request) {
+  if (!sameOriginRequest(request)) return reply({ ok: false, message: "Cross-site request refused." }, 403);
   const supabase = await serverSupabase();
   const { data } = await supabase.auth.getUser();
   const user = data.user;
@@ -31,7 +32,13 @@ export async function POST(request: Request) {
   const { error } = await supabase.from("site_repo_requests").insert({ user_id: user.id, github_username: github, note: note || null });
   if (error) return reply({ ok: false, message: account.repos.failed }, 500);
   await supabase.from("site_profiles").update({ github_username: github, updated_at: new Date().toISOString() }).eq("id", user.id);
-  await mailRepoAccess(user.email ?? undefined, github, note || undefined);
+  const [owner] = await mailRepoAccess(user.email ?? undefined, github, note || undefined);
   recordIntake("repo-access", { userId: user.id, github });
+  // The row is stored either way, but approval starts from the owner's mail; without it "sent" would be a promise
+  // nobody is acting on, so the member is told it did not go through.
+  if (!owner) {
+    console.error("repo access owner notification failed", { hop: "repo-access-owner-mail" });
+    return reply({ ok: false, message: account.repos.failed }, 503);
+  }
   return reply({ ok: true, message: account.repos.sent, redirect: "/account#repos" });
 }

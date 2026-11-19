@@ -414,7 +414,6 @@ type OptinConsent = {
   confirmedAt?: number;
   optinDueAt?: number;
   optinSentAt?: number;
-  optinCode?: string;
   pendingMeetings?: string[];
 } | null;
 
@@ -478,8 +477,16 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
       }
     }
     // The text carries the code the YES must echo. A request without one (made
-    // before the code existed) cannot be confirmed, so it does not send.
-    const code = consent.optinCode;
+    // before the code existed, or withdrawn after too many wrong codes) cannot
+    // be confirmed, so it does not send. consentFor never carries the code.
+    const outstanding = await convexCall<{ code: string } | null>("query", "sms:optinCodeFor", { secret, phone: to }).catch(
+      (err) => {
+        console.error("meeting optin sms code query failed", { hop: "optin-sms-code", id: meeting._id, error: errorName(err) });
+        return undefined;
+      },
+    );
+    if (outstanding === undefined) return;
+    const code = outstanding?.code;
     if (code === undefined) {
       await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
         console.error("meeting optin sms release write failed", { hop: "optin-sms-release-no-code", id: meeting._id, error: errorName(err) }),

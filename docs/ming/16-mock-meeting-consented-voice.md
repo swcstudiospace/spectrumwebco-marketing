@@ -54,7 +54,7 @@ Ming: Noted. [swc_capture_beat beat=goal text=A customer who ticked "call me" on
 
 Visitor: What would this run me, and could we have it before September, when the busy season starts?
 
-Ming: I can't put a number on it, and I'd rather not guess. Pricing comes from Ove in writing after he's read this call. I can't commit to a date either. I'll note the busy season as the pressure.
+Ming: I can't put a number on it, and I'd rather not guess. Any figure comes from Ove in writing after he's read this call. I can't commit to a date either. I'll note the busy season as the pressure.
 
 Visitor: Fine. My office manager will want to sign off on it anyway.
 
@@ -66,7 +66,7 @@ Ming: [swc_readback] The goal is a customer who ticked "call me" on the quote fo
 
 Visitor: That's right. And honestly, the audio room is working better than the video did.
 
-Ming: Glad to hear it. Ove follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
+Ming: Glad to hear it. Ove follows up in writing, usually within one business day Sydney time, and the questions about figures and timing go to him.
 
 Visitor: Thanks Ming, cheers.
 
@@ -109,8 +109,8 @@ The first slice is one consented voice session and one recap to Ove. A real phon
 
 ### Next step
 
-Ove reads the transcript and the draft card, then follows up in writing, usually within one business day Sydney time. The pricing and timing questions go to him.
+Ove reads the transcript and the draft card, then follows up in writing, usually within one business day Sydney time. The questions about figures and timing go to him.
 
 ### What Ove confirms
 
-The shape of the draft, what counts as consent, what the recap covers, and anything about effort, timing or pricing. Nothing on this card is agreed until he confirms it in writing.
+The shape of the draft, what counts as consent, what the recap covers, and anything about effort, timing or figures. Nothing on this card is agreed until he confirms it in writing.

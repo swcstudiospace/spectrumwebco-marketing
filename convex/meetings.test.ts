@@ -6,6 +6,7 @@ import { siteKey } from "./lib/keys";
 import { signOutboundOp, type OutboundOpFields } from "./lib/outboundOpMac";
 import schema from "./schema";
 import type { DraftCard } from "./lib/draft";
+import { RECAP_QUESTIONS_MAX, TRANSCRIPT_BYTES_MAX, TRANSCRIPT_TURNS_MAX, capTranscript } from "./lib/recap";
 
 const modules = {
   "./_generated/api.js": async () => ({}),
@@ -20,6 +21,7 @@ type Doc = {
   // D-03: mirrors meetings.smsOptIn; absent on pre-change rows.
   smsOptIn?: boolean;
   transcript?: { role: string; content: string }[];
+  transcriptTruncated?: boolean;
   recap?: Record<string, unknown>;
   recapError?: string;
   recapDueAt?: number;
@@ -219,7 +221,9 @@ describe("meetings", () => {
     expect(JSON.stringify(body)).not.toContain("audio_only");
     expect(body.custom_greeting).toContain("this call is transcribed");
     expect(body.custom_greeting).not.toContain("phish");
-    expect(body.callback_url).toBe(`https://example.test/api/tavus/webhook?key=${await siteKey("tavus")}`);
+    expect(body.callback_url).toBe(`https://example.test/api/tavus/webhook?key=${await siteKey("tavus-webhook")}`);
+    // The callback URL never carries the tool-route key.
+    expect(String(body.callback_url)).not.toContain(await siteKey("tavus"));
     const doc = await t.query(get, { secret: SECRET, id: res.id });
     expect(doc).toMatchObject({ status: "live", tavusConversationId: "conv1", roomUrl: "https://tavus.daily.co/conv1" });
   });
@@ -441,6 +445,87 @@ describe("meetings", () => {
     expect(await t.mutation(tavusEvent, { ...ready, transcript })).toMatchObject({ duplicate: true, recap: false });
     expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ transcript, recap: stored });
     expect(await t.mutation(tavusEvent, { secret: SECRET, conversationId: "missing", event: "system.shutdown" })).toBeNull();
+  });
+
+  it("lets real turns replace an empty transcript arrival and schedules the memory write for them", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    const ready = { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready" };
+    const remembers = async () =>
+      (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter((s) => s.name.includes("remember"));
+    await t.mutation(tavusEvent, { ...ready, transcript: [] });
+    // The empty event still records arrival, so the sweep fallback and status behave as before.
+    expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ transcript: [], status: "completed" });
+    const before = (await remembers()).length;
+
+    const turns = [{ role: "assistant", content: "Hi Ada" }, { role: "user", content: "We need an MVP" }];
+    const filled = await t.mutation(tavusEvent, { ...ready, transcript: turns });
+    expect(filled?.meeting.transcript).toEqual(turns);
+    expect((await t.query(get, { secret: SECRET, id: res.id })).transcript).toEqual(turns);
+    expect((await remembers()).length).toBe(before + 1);
+
+    // Stored turns are final: neither another transcript nor an empty one replaces them or writes memory again.
+    await t.mutation(tavusEvent, { ...ready, transcript: [{ role: "user", content: "Different" }] });
+    await t.mutation(tavusEvent, { ...ready, transcript: [] });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).transcript).toEqual(turns);
+    expect((await remembers()).length).toBe(before + 1);
+  });
+
+  it("lets real voice turns replace an empty voice transcript arrival", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    await t.run(async (ctx) => {
+      const id = ctx.db.normalizeId("meetings", res.id);
+      if (!id) throw new Error("missing");
+      await ctx.db.patch(id, { voiceConversationId: "voice1", voiceUrl: "https://tavus.daily.co/voice1" });
+    });
+    const ready = { secret: SECRET, conversationId: "voice1", event: "application.transcription_ready" };
+    await t.mutation(tavusEvent, { ...ready, transcript: [] });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).voiceTranscript).toEqual([]);
+    const turns = [{ role: "assistant", content: "Voice follow-up" }, { role: "user", content: "Go deeper" }];
+    expect((await t.mutation(tavusEvent, { ...ready, transcript: turns }))?.meeting.voiceTranscript).toEqual(turns);
+    await t.mutation(tavusEvent, { ...ready, transcript: [{ role: "user", content: "Different" }] });
+    expect((await t.query(get, { secret: SECRET, id: res.id })).voiceTranscript).toEqual(turns);
+  });
+
+  it("caps a ~1 MiB transcript to its first turns and marks it truncated", async () => {
+    const t = convexTest(schema, modules);
+    const res = await t.action(book, now());
+    // 2,048 turns of 512 bytes each: 1 MiB of content, over both the turn and the byte cap.
+    const huge = Array.from({ length: 2048 }, (_, i) => ({
+      role: (i % 2 ? "user" : "assistant") as "user" | "assistant",
+      content: `${String(i).padStart(4, "0")}${"x".repeat(508)}`,
+    }));
+    await t.mutation(tavusEvent, { secret: SECRET, conversationId: "conv1", event: "application.transcription_ready", transcript: huge });
+    const stored = await t.query(get, { secret: SECRET, id: res.id });
+    const kept = stored.transcript ?? [];
+    expect(stored.transcriptTruncated).toBe(true);
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.length).toBeLessThanOrEqual(TRANSCRIPT_TURNS_MAX);
+    // The first turns are kept, in order.
+    expect(kept.slice(0, -1)).toEqual(huge.slice(0, kept.length - 1));
+    expect(kept[kept.length - 1].content.startsWith(String(kept.length - 1).padStart(4, "0"))).toBe(true);
+    const bytes = kept.reduce((sum, turn) => sum + new TextEncoder().encode(turn.content).length, 0);
+    expect(bytes).toBeLessThanOrEqual(TRANSCRIPT_BYTES_MAX);
+
+    // A transcript under both caps is kept whole and unmarked; the cut turn ends on a code-point boundary.
+    expect(capTranscript(huge.slice(0, 3))).toEqual({ turns: huge.slice(0, 3), truncated: false });
+    const wide = capTranscript([{ role: "user", content: "😀".repeat(TRANSCRIPT_BYTES_MAX) }]);
+    expect(wide.truncated).toBe(true);
+    expect(wide.turns[0].content).toBe("😀".repeat(TRANSCRIPT_BYTES_MAX / 4));
+  });
+
+  it("keeps at most RECAP_QUESTIONS_MAX recap questions", async () => {
+    const t = convexTest(schema, modules);
+    await t.action(book, now());
+    const questions = Array.from({ length: 500 }, (_, i) => `Question number ${i}?`);
+    const out = await t.mutation(tavusEvent, {
+      secret: SECRET,
+      conversationId: "conv1",
+      event: "spectrum.intro_call_recap",
+      recap: { summary: "Ada wants an MVP.", questions },
+    });
+    expect(out?.meeting.recap?.questions).toEqual(questions.slice(0, RECAP_QUESTIONS_MAX));
   });
 
   it("stores perception analysis on the intro channel and ignores it on the voice channel", async () => {
@@ -1907,7 +1992,7 @@ describe("browser room", () => {
     expect(body).toMatchObject({ pal_id: "pal_1", properties: { enable_closed_captions: true, enable_recording: false } });
     expect(body.meeting_url).toBeUndefined();
     expect(JSON.stringify(body)).not.toContain("audio_only");
-    expect(body.callback_url).toBe(`https://example.test/api/tavus/webhook?key=${await siteKey("tavus")}`);
+    expect(body.callback_url).toBe(`https://example.test/api/tavus/webhook?key=${await siteKey("tavus-webhook")}`);
     expect(body.participant_tags).toHaveLength(1);
 
     const stored = await t.query(get, { secret: SECRET, id: res.id });

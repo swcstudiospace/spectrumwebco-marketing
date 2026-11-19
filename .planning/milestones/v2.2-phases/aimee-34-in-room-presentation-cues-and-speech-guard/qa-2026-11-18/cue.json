@@ -1,0 +1,189 @@
+{
+  "errors": 0,
+  "scenarios": [
+    {
+      "name": "share-frame-open @ 1440x900",
+      "expect": "one-frame-no-iframe-bare-label-pip-live-presenting",
+      "pass": true,
+      "pageErrors": [],
+      "frameCount": 1,
+      "chapterIframe": false,
+      "label": "The slide Ming is sharing",
+      "pipLive": true,
+      "presenting": true
+    },
+    {
+      "name": "share-frame-open @ 390x844",
+      "expect": "one-frame-no-iframe-bare-label-pip-live-presenting",
+      "pass": true,
+      "pageErrors": [],
+      "frameCount": 1,
+      "chapterIframe": false,
+      "label": "The slide Ming is sharing",
+      "pipLive": true,
+      "presenting": true
+    },
+    {
+      "name": "share-frame-stop @ 1440x900",
+      "expect": "frame-pip-gone-main-live",
+      "pass": true,
+      "pageErrors": [],
+      "presenting": false,
+      "frameGone": true,
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      }
+    },
+    {
+      "name": "cue-page-clamp @ 1440x900",
+      "expect": "plain-title-page-1-email-key-survives-remount",
+      "pass": true,
+      "pageErrors": [],
+      "queued": {
+        "frame": false,
+        "iframe": false,
+        "presenting": false
+      },
+      "queuedHeld": true,
+      "label": "The slide Ming is sharing: Video intake",
+      "emailKey": "0123456789abcdef0123456789abcdef",
+      "hash": "",
+      "keyOk": true
+    },
+    {
+      "name": "cue-doc-open @ 1440x900",
+      "expect": "member-dashboard-page-1-focus-kept-no-tab-expanded",
+      "pass": true,
+      "pageErrors": [],
+      "before": {
+        "active": "BUTTON:Leave",
+        "mode": "columns",
+        "expanded": []
+      },
+      "queued": {
+        "frame": false,
+        "iframe": false,
+        "presenting": false
+      },
+      "label": "The slide Ming is sharing: Member dashboard",
+      "active": "BUTTON:Leave",
+      "mode": "tabs",
+      "expanded": [
+        "false",
+        "false",
+        "false",
+        "false",
+        "false",
+        "false",
+        "false"
+      ]
+    },
+    {
+      "name": "cue-unmapped @ 1440x900",
+      "expect": "fallback-video-intake-page-1",
+      "pass": true,
+      "pageErrors": [],
+      "queued": {
+        "frame": false,
+        "iframe": false,
+        "presenting": false
+      },
+      "queuedHeld": true,
+      "label": "The slide Ming is sharing"
+    },
+    {
+      "name": "cue-share-stop @ 1440x900",
+      "expect": "mapped-label-pressed-chip-rescued-then-face-live-chapters-toggle",
+      "pass": true,
+      "pageErrors": [],
+      "queued": {
+        "pickSrc": "/ming/presentations/how-we-build.pdf#page=1",
+        "shared": false
+      },
+      "queuedHeld": true,
+      "restored": "/ming/presentations/how-we-build.pdf#page=1",
+      "during": {
+        "label": "The slide Ming is sharing: Member dashboard",
+        "chipPressed": true,
+        "rescued": true
+      },
+      "media": {
+        "videos": [
+          {
+            "label": "Video of Ming",
+            "stream": true,
+            "tracks": [
+              {
+                "kind": "video",
+                "live": true
+              }
+            ],
+            "ready": 4,
+            "paused": false
+          }
+        ],
+        "audio": {
+          "stream": true,
+          "tracks": [
+            {
+              "kind": "audio",
+              "live": true
+            }
+          ]
+        },
+        "joinCount": 1,
+        "destroyCount": 0
+      },
+      "presenting": false,
+      "frameGone": true,
+      "active": "BUTTON:How we build",
+      "activeControls": null,
+      "focusTarget": true
+    },
+    {
+      "name": "cue-legacy-ignored @ 1440x900",
+      "expect": "legacy-opens-nothing-keeps-chapter",
+      "pass": true,
+      "pageErrors": [],
+      "noneOpened": true,
+      "kept": true
+    },
+    {
+      "name": "camera-error-alert @ 1440x900",
+      "expect": "alert-plate-fits-slot-clean",
+      "pass": true,
+      "pageErrors": [],
+      "alertFit": {
+        "present": true,
+        "withinStage": true,
+        "noHOverflow": true,
+        "heightOk": true,
+        "inSlot": true
+      }
+    }
+  ]
+}

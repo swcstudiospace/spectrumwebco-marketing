@@ -1,9 +1,9 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { readCollection, toHtml } from "@/lib/blog";
+import { describe, expect, it } from "vitest";
+import { contentFiles, parseCollection, toHtml } from "@/lib/blog";
 import { must } from "@/lib/must";
+import { repoById, repoUrl, repoVersion } from "@/lib/repos";
 
 describe("toHtml links", () => {
   it("names the source a numbered footnote points to", () => {
@@ -18,6 +18,17 @@ describe("toHtml links", () => {
 
   it("still opens external links safely", () => {
     expect(toHtml("[[1]](https://example.com/a)")).toContain('target="_blank" rel="noopener noreferrer"');
+  });
+
+  it("renders a link to anything but http(s), mailto, a site path or a fragment as its label", () => {
+    expect(toHtml("[click](javascript:alert(1))")).toBe("<p>click</p>");
+    expect(toHtml("[img](data:text/html,hi)")).toBe("<p>img</p>");
+    expect(toHtml("[away](//evil.example/x)")).toBe("<p>away</p>");
+    expect(toHtml("[near](other-page)")).toBe("<p>near</p>");
+    expect(toHtml("[mail](mailto:hi@example.com)")).toContain('<a href="mailto:hi@example.com">mail</a>');
+    expect(toHtml("[tools](/tools)")).toContain('<a href="/tools">tools</a>');
+    expect(toHtml("[faq](#faq)")).toContain('<a href="#faq">faq</a>');
+    expect(toHtml("[web](http://example.com)")).toContain('<a href="http://example.com" target="_blank"');
   });
 });
 
@@ -43,41 +54,71 @@ describe("toHtml table regions", () => {
   });
 });
 
-describe("readCollection search copy", () => {
-  const dirs: string[] = [];
-  const collection = (frontmatter: string) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blog-loader-"));
-    dirs.push(dir);
-    fs.writeFileSync(path.join(dir, "post.md"), `---\n${frontmatter}date: 2026-10-20\n---\nBody text.\n`);
-    return dir;
-  };
-  afterEach(() => {
-    for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
-  });
+describe("parseCollection search copy", () => {
+  const collection = (frontmatter: string) => [{ file: "post.md", text: `---\n${frontmatter}date: 2026-10-20\n---\nBody text.\n` }];
 
   it("derives a title and description within bounds from a headline and description with no breaks", () => {
-    const post = must(readCollection(collection(`title: "${"T".repeat(90)}"\ndescription: "${"d".repeat(300)}"\n`))[0], "blog post");
+    const post = must(parseCollection(collection(`title: "${"T".repeat(90)}"\ndescription: "${"d".repeat(300)}"\n`))[0], "blog post");
     expect(post.seoTitle.length).toBeLessThanOrEqual(60);
     expect(post.seoDescription.length).toBeGreaterThanOrEqual(120);
     expect(post.seoDescription.length).toBeLessThanOrEqual(160);
   });
 
   it("fails the build, naming the file, when no title can be derived", () => {
-    expect(() => readCollection(collection('title: ""\ndescription: "A description."\n'))).toThrow(
+    expect(() => parseCollection(collection('title: ""\ndescription: "A description."\n'))).toThrow(
       'Content file "post.md": derived seo_title must be a non-empty string',
+    );
+  });
+
+  it("names the file and field when an explicit seo_title is too long", () => {
+    expect(() => parseCollection(collection(`title: Post\ndescription: A description.\nseo_title: "${"x".repeat(61)}"\n`))).toThrow(
+      'Content file "post.md": seo_title must be at most 60 characters',
+    );
+  });
+
+  it("names the file and field when an explicit seo_description is out of range", () => {
+    expect(() => parseCollection(collection('title: Post\ndescription: A description.\nseo_description: "Too short."\n'))).toThrow(
+      'Content file "post.md": seo_description must be 120-160 characters',
     );
   });
 
   it.each(["true", '"true"', "yes", "1"])("skips a draft (draft: %s) whose seo fields, derived copy and date are unfinished", (draft) => {
-    const dir = collection("");
-    fs.writeFileSync(path.join(dir, "post.md"), `---\ntitle: ""\ndescription: "Too short."\ndate: TBD\ndraft: ${draft}\n---\nBody text.\n`);
-    fs.writeFileSync(path.join(dir, "live.md"), "---\ntitle: Live\ndescription: A description.\ndate: 2026-10-20\n---\nBody text.\n");
-    expect(readCollection(dir).map((p) => p.slug)).toEqual(["live"]);
+    const files = [
+      { file: "post.md", text: `---\ntitle: ""\ndescription: "Too short."\ndate: TBD\ndraft: ${draft}\n---\nBody text.\n` },
+      { file: "live.md", text: "---\ntitle: Live\ndescription: A description.\ndate: 2026-10-20\n---\nBody text.\n" },
+    ];
+    expect(parseCollection(files).map((p) => p.slug)).toEqual(["live"]);
   });
 
   it("still fails the build, naming the file, for the same fields on a published post", () => {
-    expect(() => readCollection(collection(`draft: false\ntitle: ""\ndescription: "A description."\n`))).toThrow(
+    expect(() => parseCollection(collection(`draft: false\ntitle: ""\ndescription: "A description."\n`))).toThrow(
       'Content file "post.md": derived seo_title must be a non-empty string',
     );
+  });
+});
+
+describe("parseCollection registry tokens", () => {
+  const post = (body: string, frontmatter = "") => [{ file: "post.md", text: `---\ntitle: Post\ndescription: A description.\n${frontmatter}date: 2026-10-20\n---\n${body}\n` }];
+
+  it("resolves a repository token in the body and the front matter from the registry", () => {
+    const realm = repoById("realm");
+    const parsed = must(parseCollection(post("Realm {{repo:realm.version}} lives at {{repo:realm.url}}.", 'faq:\n  - q: "Where?"\n    a: "{{repo:realm.url}}"\n'))[0], "blog post");
+    const url = must(repoUrl(realm) ?? undefined, "Realm URL");
+    expect(parsed.intro).toContain(`Realm ${repoVersion(realm)} lives at`);
+    expect(parsed.intro).toContain(`href="${url}"`);
+    expect(parsed.intro).not.toContain("{{repo:");
+    expect(parsed.faq).toEqual([{ q: "Where?", a: url }]);
+  });
+
+  it("fails, naming the file and the token, on an unknown token rather than dropping the post", () => {
+    expect(() => parseCollection(post("See {{repo:no-such-repo.url}}."))).toThrow(/Content file "post\.md": Repository token \{\{repo:no-such-repo\.url\}\}.*unknown repository id/);
+  });
+});
+
+describe("contentFiles", () => {
+  it("fails, naming the directory, when the content directory is missing", () => {
+    const dir = path.join(process.cwd(), "content", "no-such-collection");
+    const source = { dir, list: () => fs.readdirSync(dir), read: () => "" };
+    expect(() => contentFiles(source)).toThrow(`Content directory "${dir}" does not exist`);
   });
 });

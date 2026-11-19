@@ -1,6 +1,8 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
-export type KeyPurpose = "tavus" | "notify";
+// "tavus-webhook" signs only the ?key= on Tavus callback URLs. Tavus stores a callback URL and can surface it in its
+// dashboards and logs, so it must never carry the "tavus" key that authorises the tool routes.
+export type KeyPurpose = "tavus" | "tavus-webhook" | "notify" | "participant-tag";
 
 const secret = () => process.env.SITE_SERVER_SECRET ?? "";
 

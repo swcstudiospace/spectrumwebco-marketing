@@ -40,8 +40,9 @@ Same machine (a shared Linux host under heavy load; byte counts do not depend on
 | branch before the size work (`2f6cd82`) | 13 | 333,087 B (325.3 KiB) | 1,180,450 B (1,152.8 KiB) | 67,555 B |
 | after the size work | 12 | 211,594 B (206.6 KiB) | 684,877 B (668.8 KiB) | 67,566 B |
 | change against `914669a` | +1 | -55,648 B (-54.3 KiB, -20.8%) | -224,158 B (-218.9 KiB) | +4,146 B |
+| re-measured at `ea6cda0` (2026-11-18, keyless build, same script and `--forbid` list) | 13 | 232,534 B (227.1 KiB) | 753,896 B (736.2 KiB) | 70,803 B |
 
-The goal was the `914669a` figure plus 5 % (at most 280,600 B); the first load is now 20.8 % smaller than `914669a`, because the Supabase client, which `914669a`'s old sign-in also carried in its first load, now loads on demand. Chunk names are content hashes and differ between builds, so only totals and chunk identity by size are comparable.
+The goal was the `914669a` figure plus 5 % (at most 280,600 B). The 2026-11-18 re-measure at `ea6cda0` (after the text and wallet member write, `POST /auth/member`) is within it by 48,066 B, and none of the `--forbid` markers is in its first-load scripts (`/tmp/swc-57-ea6cda0.json`, label `after-ea6cda0`). At the size work the first load was 20.8 % smaller than `914669a`, because the Supabase client, which `914669a`'s old sign-in also carried in its first load, now loads on demand. Chunk names are content hashes and differ between builds, so only totals and chunk identity by size are comparable.
 
 ### What was done
 
@@ -71,7 +72,7 @@ Both levers went into one build (a build takes a quarter of an hour on this host
 
 `--forbid` over the 12 first-load scripts, by their URLs and their contents: `w3m_`, `wc@2`, `@walletconnect`, `walletconnect.org`, `walletconnect.com` and `@reown` are absent. The wallet relay (Reown AppKit) is not in the first load.
 
-At the 8e74a2a CI-parity build (13 first-load scripts, 214,381 B gzip, checked 2026-11-04), none of them contains `reown`, `appkit`, `walletconnect`, `Reown AppKit`, `Connects through WalletConnect` or `licenses/`, so those bare words are no longer a usable check. Before AWL-07, the wallet messages module (`lib/auth/wallet/messages.ts`, whose error messages `lib/auth/core/errors.ts` imported, so the bundler kept it in the first load) carried the relay disclosure: "Connects through WalletConnect, a third-party service." (`relayCopy`) and the licence links (`licences`: the labels "Reown AppKit" and "WalletConnect" and their `/licenses/*.md` paths). AWL-07 moved that module into the lazy catalog. Use the library's own constants listed above as the check.
+At the `6f96b72` build (13 first-load scripts, 214,573 B gzip, measured 2026-11-04), none of the first-load scripts contained `reown`, `appkit`, `walletconnect`, `Reown AppKit`, `Connects through WalletConnect` or `licenses/`, so those bare words were not a usable check at that build; a later build has to be searched again before the same is said of it. Before AWL-07, the wallet messages module (`lib/auth/wallet/messages.ts`, whose error messages `lib/auth/core/errors.ts` imported, so the bundler kept it in the first load) carried the relay disclosure: "Connects through WalletConnect, a third-party service." (`relayCopy`) and the licence links (`licences`: the labels "Reown AppKit" and "WalletConnect" and their `/licenses/*.md` paths). AWL-07 moved that module into the lazy catalog. Use the library's own constants listed above as the check.
 
 ### Loaded on demand (not in the first load)
 

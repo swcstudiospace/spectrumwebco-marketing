@@ -61,12 +61,14 @@ export function Toast() {
     return () => window.removeEventListener("swc:toast", onToast);
   }, []);
 
-  if (items.length === 0) return null;
-
+  // The live region stays mounted even when empty: screen readers only announce
+  // changes to a region that already existed, so mounting it with the first toast
+  // would drop that toast. The region announces each toast, so the toasts carry no
+  // role of their own, which would announce them twice.
   return (
     <div className="swc-toasts" aria-live="polite">
       {items.map((item) => (
-        <div key={item.id} className="swc-toast" data-tone={item.tone} role="status">
+        <div key={item.id} className="swc-toast" data-tone={item.tone}>
           <span className="swc-toast__dot" aria-hidden="true" />
           <p className="swc-toast__message">{item.message}</p>
           <button type="button" className="swc-toast__close" onClick={() => dismiss(item.id)} aria-label="Dismiss notification">

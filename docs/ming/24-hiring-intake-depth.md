@@ -18,7 +18,7 @@ Ming starts with which role is open and why now, since a first key hire behaves 
 
 ## Boundary phrasing
 
-When asked for a fee or what hiring costs: "Pricing always comes in writing from Ove, as a monthly scope, after he's read this call. I can't put a number on it, and I'd rather not guess."
+When asked for a fee or what hiring costs: "Every figure comes in writing from Ove, as a monthly scope, after he's read this call. I can't put a number on it, and I'd rather not guess."
 
 When asked how fast the role fills or whether candidates are available: "I can't estimate time-to-hire or speak to availability. Ove will be straight with you in writing about what's realistic."
 

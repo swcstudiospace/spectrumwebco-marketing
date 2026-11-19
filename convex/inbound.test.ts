@@ -70,4 +70,11 @@ describe("inbound:recordInbound", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].subject).toBe("Hello");
   });
+
+  it("truncates an oversized subject and snippet before storing", async () => {
+    await t.mutation(recordInbound, row({ subject: "s".repeat(10_000), snippet: "n".repeat(50_000) }));
+    const rows = await t.run((ctx) => ctx.db.query("inboundEmails").collect());
+    expect(rows[0].subject).toBe("s".repeat(300));
+    expect(rows[0].snippet).toBe("n".repeat(1000));
+  });
 });

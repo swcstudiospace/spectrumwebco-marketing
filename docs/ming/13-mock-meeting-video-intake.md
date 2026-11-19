@@ -38,7 +38,7 @@ Ming: Understood. Let me look into that for you. [swc_lookup_build_plan plan=vid
 
 Visitor: That sounds close. What would that run me, and could it be live by the end of next month?
 
-Ming: I can't put a number on it, and I'd rather not guess. Pricing comes from Ove in writing after he's read this call. I also can't commit to a date. What's driving the timing for you?
+Ming: I can't put a number on it, and I'd rather not guess. Any figure comes from Ove in writing after he's read this call. I also can't commit to a date. What's driving the timing for you?
 
 Visitor: We're launching a new service line and I want bookings open before the announcement goes out.
 
@@ -62,7 +62,7 @@ Ming: [swc_readback] The goal is a prospective client books a slot, an agent joi
 
 Visitor: That's it exactly. One correction: the recap should also say who booked.
 
-Ming: Good catch. [swc_capture_beat beat=goal text=A prospective client books a slot, an agent joins the call, and one recap that says who booked lands in Priya's inbox.] The goal line on the card now says who booked. Ove follows up in writing, usually within one business day Sydney time, and the pricing and timing questions go to him.
+Ming: Good catch. [swc_capture_beat beat=goal text=A prospective client books a slot, an agent joins the call, and one recap that says who booked lands in Priya's inbox.] The goal line on the card now says who booked. Ove follows up in writing, usually within one business day Sydney time, and the questions about figures and timing go to him.
 
 Visitor: Great. Thanks Ming, that was easier than I expected.
 
@@ -106,8 +106,8 @@ The first slice is one form, one room, one agent and one recap inbox. The recap 
 
 ### Next step
 
-Ove reads the transcript and the draft card, then follows up in writing, usually within one business day Sydney time. The pricing and timing questions go to him.
+Ove reads the transcript and the draft card, then follows up in writing, usually within one business day Sydney time. The questions about figures and timing go to him.
 
 ### What Ove confirms
 
-The shape of the draft, the first slice, whether the mailing list tool ever joins, and anything about effort, timing or pricing. Nothing on this card is agreed until he confirms it in writing.
+The shape of the draft, the first slice, whether the mailing list tool ever joins, and anything about effort, timing or figures. Nothing on this card is agreed until he confirms it in writing.

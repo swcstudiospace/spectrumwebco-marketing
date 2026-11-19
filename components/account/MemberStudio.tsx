@@ -432,7 +432,10 @@ ${basePlan.boundaries}
               className="btn btn--secondary"
               style={{ fontSize: "12px", padding: "6px 12px" }}
             >
-              <span className="btn__label">View Deck (PDF) ↗</span>
+              <span className="btn__label">
+                View Deck (PDF) <span aria-hidden="true">↗</span>
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </span>
             </a>
             <a
               href="/book"

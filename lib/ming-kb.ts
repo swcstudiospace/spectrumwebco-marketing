@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { must } from "@/lib/must";
+import { resolveRepoTokens } from "@/lib/repo-tokens";
 
 export type KbDocument = { slug: string; title: string; file: string };
 
@@ -42,21 +43,25 @@ export async function listDocuments(): Promise<KbDocument[]> {
       .filter((slug) => slug !== null)
       .map(async (slug) => {
         const file = path.join(KB_DIR, `${slug}.md`);
-        const markdown = await readFile(file, "utf8");
+        const markdown = resolveRepoTokens(await readFile(file, "utf8"));
         return { slug, title: titleOf(markdown, slug), file };
       }),
   );
   return docs.sort((a, b) => a.slug.localeCompare(b.slug));
 }
 
+// Repository facts are written as registry tokens (lib/repo-tokens.ts) and resolved here, so Ming and Tavus read the
+// registry's URLs and versions. Resolution sits outside the read guard: a bad token must fail loudly, not 404.
 export async function readDocument(slug: string): Promise<string | null> {
   if (!validSlug(slug)) return null;
   const doc = (await listDocuments()).find((d) => d.slug === slug);
   if (!doc) return null;
+  let markdown: string;
   try {
     // A validated top-level slug cannot escape the fixed corpus root.
-    return await readFile(path.join(KB_DIR, `${slug}.md`), "utf8");
+    markdown = await readFile(path.join(KB_DIR, `${slug}.md`), "utf8");
   } catch {
     return null;
   }
+  return resolveRepoTokens(markdown);
 }

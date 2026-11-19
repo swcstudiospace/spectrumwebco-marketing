@@ -2,6 +2,10 @@ import { guard } from "./lib/guard";
 import { mutation } from "./lib/fn";
 import { v } from "convex/values";
 
+// Subject and snippet come from whoever sent the email, so each is cut to a display-sized length before storage.
+export const INBOUND_SUBJECT_MAX = 300;
+export const INBOUND_SNIPPET_MAX = 1000;
+
 export const recordInbound = mutation({
   args: {
     secret: v.string(),
@@ -23,8 +27,8 @@ export const recordInbound = mutation({
       messageId: args.messageId,
       threadId: args.threadId,
       from: args.from,
-      subject: args.subject,
-      snippet: args.snippet,
+      subject: args.subject?.slice(0, INBOUND_SUBJECT_MAX),
+      snippet: args.snippet?.slice(0, INBOUND_SNIPPET_MAX),
       receivedAt: args.receivedAt,
     });
   },

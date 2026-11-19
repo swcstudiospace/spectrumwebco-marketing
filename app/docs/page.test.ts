@@ -1,30 +1,43 @@
-import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { GITHUB_OWNER, repos } from "@/lib/repos";
+import { GITHUB_OWNER, repos, repoUrl } from "@/lib/repos";
+import DocsPage from "./page";
 
-// Static guard on the page source: the docs page must take its repository links and labels from the registry, and must not name a private repository or hard-code a GitHub link.
-const source = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+// Guards the rendered page, not its source: what reaches a visitor must name no private repository and mention GitHub
+// only through the registry's public repository URLs.
+const html = renderToStaticMarkup(createElement(await DocsPage));
 
 // Private repositories the page previously named (live GitHub: private). The registry holds no name for them.
 const formerPrivateNames = ["agent-skills", "grok-cloud-sessions", "ship-desk", "spectrumwebco-marketing", "ultrathink-ship-smoke"];
 
+const privateRepos = repos.filter((repo) => repo.visibility === "private");
+const publicRepos = repos.filter((repo) => repo.visibility === "public");
+// Host-and-path form, so a bare "github.com/…" in text is checked as strictly as a link.
+const publicPaths = new Set(publicRepos.map((repo) => repoUrl(repo)?.replace(/^https:\/\//, "")));
+
 describe("/docs page", () => {
   it("names none of the private repositories it used to list", () => {
-    for (const name of formerPrivateNames) expect(source, name).not.toContain(name);
+    for (const name of formerPrivateNames) expect(html, name).not.toContain(name);
   });
 
-  it("imports the repository helpers from the registry and uses them for links and tool-base labels", () => {
-    expect(source).toContain('from "@/lib/repos"');
-    expect(source).toMatch(/repoUrl\(/);
-    expect(source).toMatch(/repoById\(/);
-    expect(source).toMatch(/isPublicRepo\(repo\)/);
-    expect(source).toContain("`${GITHUB_OWNER}/${repo.greptileName}`");
+  it("mentions GitHub only at public registry repositories", () => {
+    const githubPaths = html.match(/github\.com\/[^\s"'<>&]*/g) ?? [];
+    expect(githubPaths.length).toBeGreaterThan(0);
+    for (const found of githubPaths) expect(publicPaths, found).toContain(found);
   });
 
-  it("contains no literal GitHub URL and no private repository path", () => {
-    expect(source).not.toMatch(/github\.com/);
-    for (const repo of repos.filter((candidate) => candidate.visibility === "private")) {
-      expect(source, repo.id).not.toContain(`${GITHUB_OWNER}/${repo.id}`);
+  it("shows no private repository path, and names a private repository only as private", () => {
+    for (const repo of privateRepos) {
+      expect(html, repo.id).not.toContain(`${GITHUB_OWNER}/${repo.id}`);
+      expect(html, repo.id).toContain(`${repo.name} (private)`);
+    }
+  });
+
+  it("takes links and tool-base labels from the registry for every public repository", () => {
+    for (const repo of publicRepos) {
+      expect(html, repo.id).toContain(`href="${repoUrl(repo)}"`);
+      expect(html, repo.id).toContain(`${GITHUB_OWNER}/${repo.greptileName}`);
     }
   });
 });
