@@ -4,9 +4,9 @@ milestone: v2.2
 milestone_name: Live Launch
 status: Awaiting next milestone
 stopped_at: "2026-11-04 autonomous run: records refreshed at 931fbcc; gates green at 6f96b72; owner-action rows in Deferred Verification"
-last_updated: "2026-11-16T09:30:00.000Z"
-last_activity: 2026-11-16
-last_activity_desc: Phase 58 (Content Engine Reading Rhythm and Listing Windows) executed and verified
+last_updated: "2026-11-19T06:35:00.000Z"
+last_activity: 2026-11-19
+last_activity_desc: v2.2 closeout; PR #265 merged (1c5da69); Ming republished and Realm documents recrawled; phase 51 at 5/5 human_needed
 state_head: a834633e5e8b94bd591afe488d6de8e1f2919383
 progress:
   total_phases: 25
@@ -32,10 +32,10 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 ## Current Position
 
-Phase: v2.2 closeout on branch chore/v22-milestone-closeout (PR #263, not merged). Phases 62 and 63 merged in PR #261 (3f3e5ff); 47 and 53 verified passed 2026-11-18.
+Phase: v2.2 closeout. Merged and deployed: PR #263 (a5ea4cf, code and quality fixes), #262 (a7f9337, Next 16.4.6), #264 (35dd8bc, dependency advisories), #265 (1c5da69, closeout records, Realm v0.6.x, owner D-14 share previews). Phases 62 and 63 merged in PR #261 (3f3e5ff); 47 and 53 verified passed 2026-11-18.
 Plan: re-verification of every open phase (34, 38-42, 44, 45, 47, 51-57); Linear SPE-34645 with sub-issues SPE-34646..SPE-34661; Notion task 41cbc1a0c7ae81b89fa2d7b6369d7be1.
-Status: Code side closed except the e2e confirmation below. Phases 34 (4/4), 54, 55, 56, 57 (11/12) are human_needed: what remains is in docs/OWNER-ACTIONS-v2.2.md (Twilio, Hindsight on Vercel, live call, devices, Reown, newsletter/STOP) plus owner QA approval of the phase-34 harness output. Phase 51 needs the Ming PAL republish after this branch deploys. Phase 52 (3/4) needs the remaining phone-width contrast pages. Phases 38-42, 44, 45 are owner live steps.
-Last activity: 2026-11-18. Owner decisions: relay/CAPTCHA flags stay removed; one 'text sign-in unavailable' message; repo facts from the registry via {{repo:}} tokens; npm advisories upgraded where fixed with a dated exception (PR #264); Next 16.4.6 (PR #262); republish Ming; BANNED widened 'broad' (months, weekdays, quarters, pricing words) with follow-up windows on the core check. Quality review fixes landed (webhook key split, HMAC visitor tags, opt-in lockout, recovery link, same-origin guard, newsletter privacy, motion scope cleanup, content loaders). Gates on Node 24.22.3: tsc, convex tsc, eslint clean; vitest 4,868/4,869 (the one is markdown-twin's own 30 s timeout under load; passes alone). The reveal settler tried today was removed (2f175f5) after it starved the main thread on a slow renderer; below ~2 fps a reveal can rest part-way until the next scroll (pre-existing). e2e on this host is inconclusive under load 30-60 from other sessions; a paired control against bb70a9a is the merge gate.
+Status: Code side closed. Ming republished 2026-11-18/19: 48 swc-ming documents ready, both PALs `--check` 0 drift (meet p3d4964b89c3 102 ok, voice p59f24f7ac73 101 ok), TAVUS_CHAPTER_DOCUMENTS (11 chapters) on Sydney; the three Realm documents were recrawled after #265. human_needed, owner items only: 34 (4/4, harness QA approval), 38 (4/5, speech on the live call), 44 (8/9, greeting grade), 51 (5/5, Ming's speech plus the hypergrok attribution call), 54, 55 (8/8), 56, 57 (11/12). Phase 52 (3/4) waits on the remaining phone-width contrast pages. Phases 39-42 and 45 are owner live steps in docs/OWNER-ACTIONS-v2.2.md.
+Last activity: 2026-11-19. Owner decisions 2026-11-19: D-14 soften (share previews and titles name Ming; disclosures unchanged); guide line 21 kept. Realm moved upstream to v0.6.8 (line 0.6.x, host ids muse-code, prime-agent, grok-build); the registry and /tools/realm follow. Earlier, 2026-11-18: relay/CAPTCHA flags stay removed; one 'text sign-in unavailable' message; repo facts from the registry via {{repo:}} tokens; npm advisories upgraded where fixed, with a dated exception; Next 16.4.6; BANNED widened 'broad'. Gates for #265 on Node 24.22.3: tsc, eslint, 11 targeted Vitest files 360/360. GitHub Actions does not start (account billing); merges go on Vercel, Vercel Agent Review and local gates (owner rule). The reveal settler was removed (2f175f5); below about 2 fps a reveal can rest part-way until the next scroll (pre-existing).
 
 ### Phase 34 evidence refresh — no transition
 

@@ -34,7 +34,7 @@ faq:
   - q: "Is HyperGrok Trading Desk running with real money?"
     a: "The repository does not show it. The policy template is set to testnet, the shipped strategy is at paper status, and the checkout holds no paper record and no sends log. Moving the policy to mainnet is an operator edit to autonomy.json."
   - q: "Who wrote the upstream desk, and who maintains this fork?"
-    a: "HyperGrok Trading Desk is by Andrew Wilkinson and Galleon Labs, released under the MIT license. SWC Studio maintains the fork, which adds the policy gate, the sender, the kill switch and the strategy engine."
+    a: "{{repo:hypergrok-autonomous-desk.upstream.name}} is by {{repo:hypergrok-autonomous-desk.upstream.authors}}, released under the {{repo:hypergrok-autonomous-desk.upstream.spdx}} license. SWC Studio maintains the fork, which adds the policy gate, the sender, the kill switch and the strategy engine."
   - q: "What stops an order that breaks the written limits?"
     a: "The policy gate in scripts/policy_gate.py checks each ticket against autonomy.json, fixed ceilings, the halt file, the send ledger, the rate caps and the daily loss stop. It reads the account again before it passes a ticket, and a failed read counts as a refusal."
   - q: "Is this financial advice?"
@@ -87,7 +87,7 @@ Omega Labs commissioned the desk. The status above describes the repository as c
 
 ## Attribution
 
-HyperGrok Autonomous Desk is an SWC Studio fork of HyperGrok Trading Desk by Andrew Wilkinson and Galleon Labs, released under the MIT license. The seven roles, skills and desk vocabulary are the work of the upstream authors. The policy gate, sender, kill switch, Claude Code guard, cycle runner, strategy engine, strategy gate, paper-record gate, re-review and the autonomy skills are the fork's additions, copyright SWC Studio, 2026. SWC Studio maintains the fork. The upstream copyright notice is retained under the same MIT terms. Attribution does not imply endorsement by either party.
+HyperGrok Autonomous Desk is an SWC Studio fork of {{repo:hypergrok-autonomous-desk.upstream.name}} by {{repo:hypergrok-autonomous-desk.upstream.authors}}, released under the {{repo:hypergrok-autonomous-desk.upstream.spdx}} license. The seven roles, skills and desk vocabulary are the work of the upstream authors. The policy gate, sender, kill switch, Claude Code guard, cycle runner, strategy engine, strategy gate, paper-record gate, re-review and the autonomy skills are the fork's additions, copyright SWC Studio, 2026. SWC Studio maintains the fork. The upstream copyright notice is retained under the same {{repo:hypergrok-autonomous-desk.spdx}} terms. Attribution does not imply endorsement by either party.
 
 ## Risk and disclaimer
 
