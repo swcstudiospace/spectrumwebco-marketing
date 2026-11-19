@@ -430,10 +430,10 @@ Which phases cover which requirements. Filled by the roadmapper.
 | PRD-03 | Phase 51 | Complete |
 | PRD-04 | Phase 51 | Complete |
 | PRD-05 | Phase 51 | Complete |
-| MOB-01 | Phase 52 | Open: owner decision P5 (at-rest measurement passes) |
+| MOB-01 | Phase 52 | Complete 2026-11-19: final run at 35dd8bc, 17 routes at 768x1024 and the remaining 15 at 320x700 and 390x844, 6,008 cards, 6 p05 flags, all verified false positives (measured 5.5-9.1:1) |
 | MOB-02 | Phase 52 | Complete |
 | MOB-03 | Phase 52 | Complete |
-| MOB-04 | Phase 52 | Open: owner decisions 2 and 3 |
+| MOB-04 | Phase 52 | Complete 2026-11-18 (owner decisions P5, 2 and 3 recorded): harness 0 defects, e2e/mobile-fit 107/107, tsc, eslint, vitest and the keyless build pass |
 | AUF-01 | Phase 53 | Complete |
 | AUF-02 | Phase 53 | Complete |
 | AUF-03 | Phase 53 | Complete |
