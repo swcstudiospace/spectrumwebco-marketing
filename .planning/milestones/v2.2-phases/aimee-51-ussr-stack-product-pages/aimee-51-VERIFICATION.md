@@ -1,8 +1,8 @@
 ---
 phase: aimee-51-ussr-stack-product-pages
-verified: 2026-11-18T12:58:00Z
+verified: 2026-11-19T03:10:00Z
 status: gaps_found
-score: 2/5 must-haves verified
+score: 3/5 must-haves verified
 covered_files:
   - ".planning/milestones/v2.2-REQUIREMENTS.md"
   - ".planning/milestones/v2.2-phases/aimee-51-ussr-stack-product-pages/aimee-51-01-PLAN.md"
@@ -26,6 +26,7 @@ covered_files:
   - "docs/ming/01-what-we-build.md"
   - "docs/ming/02-solution-architecture-playbook.md"
   - "docs/ming/03-reference-architectures.md"
+  - "docs/ming/04-discovery-questions.md"
   - "docs/ming/29-products-services-tools.md"
   - "lib/blog.test.ts"
   - "lib/blog.ts"
@@ -58,71 +59,90 @@ covered_files:
   - "lib/tools.test.ts"
   - "next.config.ts"
   - "scripts/tavus-pal.mjs"
-covered_digest: "v3:sha256:a9163eec8c851c18fa59f72f013452cb3fafefbde0d72756fc15f32b7d70335c"
+covered_digest: "v3:sha256:0344a255679716536bedb362649f3bf7135ffd88acefd0a3bbe60120a857d41b"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: gaps_found
-  previous_score: "1/5 must-haves verified"
-  previous_head: ea6cda0
-  head: bb70a9a
+  previous_score: "2/5 must-haves verified"
+  previous_head: bb70a9a
+  head: 35dd8bc
   gaps_closed:
-    - "PRD-02 (SC2): lib/repos.ts:70 ultrathink.version is 1.21.2, verifiedAt 2026-11-18 (e5c5e9c). Live main c3348a2a package.json:3 is 1.21.2; only release v0.3.0; hosts, AGPL-3.0-or-later and bun >=1.2 match README.md:49-60, :5 and package.json:18-19. Upstream commits since 29026ed (7) touch no README, package.json or getting-started file. Swarm (agents.json 1.0.0, 30 agents, no release, no licence) and Omega-Prime (pyproject 0.1.0, AGPL-3.0-only, no release) match live."
-    - "PRD-01 licence prose named in the ea6cda0 gap: purple-team.md:135 and hypergrok-trading-desk.md:4, :7, :15, :46 now use {{repo:<id>.spdx}} (live: both MIT); lib/example-build-plans.ts:63 derives the Swarm licence clause from the registry (:302, :329, :353). Blog posts now resolve tokens (lib/blog.ts:134-147, resolved before front matter at :147) and lib/repo-tokens.test.ts guards content/blog too."
-    - "PRD-04/PRD-05 version drift recorded at ea6cda0: realm.version/release 0.5.8/v0.5.8 and statusNote 'v0.5.x' (lib/repos.ts:126-137) replaced v0.3.26; repo-tokens.test.ts no longer pins a literal. Realm hosts now include Prime Agent (live README.md:261)."
+    - "PRD-01: Swarm's missing licence is now a registry fact read through {{repo:swarm.licence}} (lib/repo-tokens.ts:8, :21, lib/repos.ts:213-215) and repoLicence/repoLicenceClause (lib/content.ts:1756, :1777, :1787); docs/ming/01:46, 02:76, 04:57, 29:47 and both blog posts (bots-vs-agents.md:100, introducing-spectrum-web-co.md:26, :157) use the token. lib/repo-tokens.test.ts:119 fails any hand-written 'no licence' prose in case studies, blog posts and Ming docs. Live swarm: license null, public."
+    - "PRD-05 republish: both Ming PALs republished from main and --check exits 0 with 0 drift (orchestrator evidence 2026-11-19: meet p3d4964b89c3 102 ok, voice p59f24f7ac73 101 ok, one 'unknown' each for layers.knowledge_base, which the API does not report). Knowledge base: 48 swc-ming documents, all ready, recrawled 2026-11-18/19; 01-what-we-build (d2-31ae39980303) last crawled 2026-11-19T02:59:18Z from https://www.spectrumweb.co/ming/kb/01-what-we-build.md (tavus_document_list, read-only)."
+    - "Owner items carried since a147187: recruitment-desk.md no longer cites the 404 recruitment-swarm repository (rg finds no 'recruitment-swarm' in content, lib or app), and app/docs/page.tsx prints no github.com URL and no private repository name."
   gaps_remaining:
-    - "PRD-01: Swarm's licence (none) and visibility are still hand-written prose in eight places."
-    - "PRD-05: Ming PAL republish not done."
+    - "PRD-04: the Realm release line and the host-id caveat are stale again (below)."
+    - "PRD-05: the published Ming docs carry the same stale Realm release line."
   regressions:
-    - "Realm released v0.5.9 at 2026-11-18T12:29:34Z (main abf7993a, package.json 0.5.9), 14 minutes after e5c5e9c. The site now says the latest release is v0.5.8. Each green push to Realm main publishes a release (live README.md:285), so a pinned patch number goes stale on every push."
-    - "Realm capability tokens now default to enforce (live README.md:273): a launcher with no --host flag is refused POLICY_DENIED. The site's Claude Code route 'claude mcp add realm -- realm mcp' (lib/content.ts:1919) omits --host claude (live docs/hosts/snippets/claude-code.md:128), and the site does not say Muse Code, Prime Agent and Grok Build need the opt-out or a --host label."
+    - "Realm started milestone v6.0 at 2026-11-18T18:30:25Z (2e59babd, 'release line 0.6.x'); v0.6.0 published 18:44:33Z and v0.6.6 is latest at 2026-11-19T02:53:31Z (live main 1e7ca3ed, package.json 0.6.6, release/milestone.json {milestone v6.0, minor 6}). The site and Ming docs say the v0.5.x line (lib/repos.ts:137, :145). Live README.md:21: 'Only the latest release line is supported: currently 0.5.x, and 0.6.x from its first release', and 0.6.x has had its first release."
+    - "Realm dbd42cfa (2026-11-18T20:15:31Z, '#196 host ids and recipes for Muse Code, Prime Agent and Grok Build; launchers carry --host') gave those three hosts host ids muse-code, prime-agent and grok-build (live README.md:258-261, :273). lib/content.ts:1919 still says Grok Build 'has no host id of its own' and 'Muse Code and Prime Agent have no host id, so their launcher stays realm mcp: use the opt-out ...'."
+    - "Both upstream changes predate the a5ea4cf merge (2026-11-19T01:44:49Z), so /tools/realm was stale when PR #263 deployed. A release line is not stable either: Realm opened v4.0, v5.0 and v6.0 within 22 hours (milestone.json history 20a3eb8d, 2159258d, 2e59babd)."
 gaps:
-  - truth: "lib/repos.ts and lib/case-study-repos.ts are the only places a repository URL, visibility, licence, version or agent count is written (PRD-01, SC1)"
-    status: partial
-    reason: "The ea6cda0 artifacts are fixed. Swarm's licence fact (no licence file) is still literal prose in eight places, outside the registry. The values agree with live GitHub today (swarm license null). The token resolver has no field that renders 'no licence', because {{repo:swarm.spdx}} throws on a null licence (lib/repo-tokens.ts:17, :31), so these lines cannot be tokenised yet."
-    artifacts:
-      - path: "lib/content.ts"
-        issue: ":1753 'Public code that does not ship a licence.', :1756 'Public code, no licence file.', :1777 'The repository does not ship a licence', :1787 'the repository does not ship a licence' (literal text inside templates that already read repoVersion(swarmRepo))"
-      - path: "docs/ming/01-what-we-build.md"
-        issue: ":46 'Swarm (public code, no licence file, ...'"
-      - path: "content/blog/introducing-spectrum-web-co.md"
-        issue: ":26 and :157 'public on GitHub, and the repository does not ship a licence'"
-      - path: "content/blog/bots-vs-agents.md"
-        issue: ":100 'public on GitHub, and that repository does not ship a licence'"
-    missing:
-      - "Add a token field and a helper (for example {{repo:<id>.licence}}, rendering the SPDX id or 'no licence file') and use it in these eight places, matching SWARM_LICENCE_CLAUSE in lib/example-build-plans.ts:63."
-      - "Extend lib/repo-tokens.test.ts so hand-written licence prose about a registry repository fails, not only raw URLs."
   - truth: "/tools/realm carries sourced facts with honest pre-release caveats (PRD-04, SC4)"
     status: failed
-    reason: "Two facts are now wrong against live Realm main abf7993a. (1) The page says 'The latest release is v0.5.8' (lib/content.ts:1915, :1927, :1945, :1968 via realmRepo.release); the latest release is v0.5.9. (2) The FAQ gives the Claude Code route as 'claude mcp add realm -- realm mcp' (:1919). Capability tokens now default to enforce, so that launcher has no --host flag and is refused POLICY_DENIED (README.md:273). Upstream gives 'claude mcp add realm -- realm mcp --host claude' (docs/hosts/snippets/claude-code.md:128). The host list (:1919, :1949 via realmProtocolHosts) gives no caveat that Muse Code, Prime Agent and Grok Build have no host id and need the opt-out or a --host label. Still correct: AGPL-3.0-only, private package, tarball releases, the v0.5.x line (release/milestone.json minor 5), six tools, fail-closed guard wording (README.md:15), Linux only, the Prime Agent adapter (README.md:261)."
+    reason: "Two facts are wrong against live Realm main 1e7ca3ed (gh api, 2026-11-19 ~03:05Z), both served on production https://www.spectrumweb.co/tools/realm (curl 200). (1) 'v0.5.x is the current release line' and 'on the v0.5.x release line' (lib/repos.ts:137, :145 via repoReleaseLine at lib/content.ts:1915, :1927, :1945, :1968, and in the hero, FAQ and FAQPage JSON-LD); live latest is v0.6.6 on the 0.6.x line (milestone v6.0, minor 6). (2) lib/content.ts:1919 says Grok Build has no host id and Muse Code and Prime Agent have no host id and must use the opt-out; live README.md:258-261 and :273 give host ids grok-build, muse-code and prime-agent, registered with --host by realm host install. The --host claude route (:1919) and Hermes --host hermes are correct. Still correct: AGPL-3.0-only, private package, Node >=22.13.0 (package.json:4-5, :50), six tools exec/read/write/list/status/retry (src/contract/tools.schema.json), tarball release assets (agent-realm-0.6.6.tgz, .cdx.json, SHA256SUMS), 0.<milestone>.<part> with a release per green push (README.md Versioning), Linux only (README.md:23), fail-closed default (README.md:15)."
     artifacts:
       - path: "lib/repos.ts"
-        issue: ":126-127 version 0.5.8, release v0.5.8 (verifiedAt :137 2026-11-18)"
+        issue: ":137 releaseLine 'v0.5.x' (comment :136 cites minor 5), :145 statusNote 'v0.5.x is the current release line', :134-135 0.5.9/v0.5.9, verifiedAt :146 2026-11-18"
       - path: "lib/content.ts"
-        issue: ":1919 Claude Code command lacks --host claude; no capability-token caveat for hosts without a host id"
+        issue: ":1919 'has no host id of its own' (Grok Build) and 'Muse Code and Prime Agent have no host id, so their launcher stays realm mcp: use the opt-out ...'"
     missing:
-      - "Stop pinning the patch number in copy. Releases ship on every green push, so state the v0.5.x line and link the Releases page, or refresh to v0.5.9 and accept that it drifts."
-      - "Change the Claude Code route to 'claude mcp add realm -- realm mcp --host claude' (or 'realm host install claude')."
-      - "Add the capability-token caveat for Muse Code, Prime Agent and Grok Build."
+      - "Refresh Realm to the v0.6.x line (release/milestone.json minor 6), 0.6.6/v0.6.6 for the record, and bump verifiedAt; or stop quoting a line that turns over about daily and say 'pre-release 0.x, a GitHub release on every green push; see Releases'."
+      - "Rewrite the :1919 host paragraph: Muse Code, Prime Agent and Grok Build have host ids muse-code, prime-agent and grok-build, and realm host install <id> writes the launcher with --host; a Grok Build session on the shared Claude bundle is attributed claude; the opt-out (capabilityTokens.mode off) is only for a bare launcher."
+      - "Update the lib/repos.ts:144 comment: upstream README.md:21 now names 0.5.x and 0.6.x, not 0.3.x."
   - truth: "Build plans, the deck, Ming's knowledge docs, the blog and the README carry the corrected URLs and counts; Tavus re-provision publishes the docs (PRD-05, SC5)"
     status: partial
-    reason: "Code side holds. Ultrathink 1.21.2 and the Swarm count resolve in docs/ming (01:44, :46; 02:76; 29:59), and the blog resolves tokens (lib/blog.ts:147). But docs/ming/01:48 and 29:63 resolve {{repo:realm.release}} to v0.5.8 (live v0.5.9). The Ming PAL republish is not done, and Tavus --check showed drift (orchestrator, 2026-11-18)."
+    reason: "URLs, counts and licences are correct and published: Ultrathink 1.21.2, Swarm 30 agents, 'no licence file', Substrate with no URL (served at /ming/kb/01-what-we-build.md and in Tavus chunk d2-31ae39980303_chunk_10). Both PALs check clean. But the published Ming docs state the stale Realm line: production /ming/kb/01-what-we-build.md, 02-solution-architecture-playbook.md and 29-products-services-tools.md serve 'the v0.5.x release line' ({{repo:realm.line}} at docs/ming/01:48, 02:78, 29:63), and Tavus recrawled 01-what-we-build at 2026-11-19T02:59:18Z from that URL."
     artifacts:
+      - path: "docs/ming/01-what-we-build.md"
+        issue: ":48 {{repo:realm.line}} resolves to v0.5.x (live 0.6.x)"
+      - path: "docs/ming/02-solution-architecture-playbook.md"
+        issue: ":78 {{repo:realm.line}} resolves to v0.5.x"
       - path: "docs/ming/29-products-services-tools.md"
-        issue: ":63 {{repo:realm.release}} resolves to v0.5.8"
+        issue: ":63 {{repo:realm.line}} resolves to v0.5.x"
     missing:
-      - "Settle the Realm release wording (gap 2) before the republish."
-      - "Operator: republish both Ming PALs after the deploy; node scripts/tavus-pal.mjs --check then exits 0."
+      - "After the PRD-04 fix deploys, recrawl the three Realm-bearing swc-ming documents (01-what-we-build, 02-solution-architecture-playbook, 29-products-services-tools) and re-run node scripts/tavus-pal.mjs --check and --check --outbound (exit 0)."
 human_verification:
-  - test: "After this branch deploys and the Realm wording is settled, the operator republishes both Ming PALs and runs TAVUS_API_KEY=... TAVUS_PAL_ID=... node scripts/tavus-pal.mjs --check for each."
-    expected: "--check exits 0 (prompt, hotwords and the 48-document set match). Ming's knowledge base carries the 30-agent count, Ultrathink 1.21.2 and the current Realm line."
-    why_human: "Live Tavus account action outside this repository (docs/OWNER-ACTIONS-v2.2.md section 3, 'Before you start', tick at :95: 'both Ming PALs check clean')."
+  - test: "In the live intro call (docs/OWNER-ACTIONS-v2.2.md section 3, 'Before you start', third tick: both Ming PALs check clean), ask Ming what Realm is and which release line it is on, and what Swarm's licence is."
+    expected: "Ming says Realm is pre-release on the current line from Releases (after the PRD-04 fix and recrawl), and that Swarm's code is public with no licence file."
+    why_human: "What Ming says from the knowledge base is observable only on a live call."
   - test: "Owner decides whether hypergrok-trading-desk.md:37 and :90 (the upstream authors' MIT release) stay as hand-written third-party facts."
     expected: "Kept as third-party attribution, or tokenised."
     why_human: "The registry records SWC's fork, not the upstream project. Whether an upstream licence counts as a PRD-01 fact is a scope call."
 ---
 
 # Phase 51: USSR Stack Product Pages Verification Report
+
+## Re-verification 2026-11-19 (main 35dd8bc)
+
+**Scope:** branch chore/v22-closeout-records from origin/main 35dd8bc. PR #263 merged as a5ea4cf (2026-11-19T01:44:49Z) and deployed; PR #262 a7f9337 and PR #264 35dd8bc change no Realm, registry or token copy. Every covered file matches 35dd8bc (`git status` lists only other phases' planning files).
+**Upstream read this pass (`gh api`, 2026-11-19 ~03:05Z, read-only):** ultrathink main cad5914f (22 commits since c3348a2a; they change CHANGELOG.md, docs/configuration.md (+1) and docs/ship.md (+3 -1, a CLI flag note), not README.md or package.json); realm main 1e7ca3ed (latest release v0.6.6); swarm main faa3c5b0 (unchanged); Omega-Prime main 9ead689c (unchanged); substrate main 0be585e7 (private, 0 commits since the last pass).
+**Production read (curl, 2026-11-19):** https://www.spectrumweb.co/tools/realm, /tools/swarm and /ming/kb/{01-what-we-build,02-solution-architecture-playbook,29-products-services-tools}.md, all HTTP 200.
+**Tavus (read-only):** `tavus_document_list` and `tavus_document_chunks` for 01-what-we-build (d2-31ae39980303): status ready, last crawled 2026-11-19T02:59:18Z. PAL republish and `--check` results are orchestrator evidence (2026-11-19), not re-run here.
+**This pass ran:** `npx vitest run lib/repo-tokens.test.ts lib/repos.test.ts lib/tools.test.ts lib/schema-tools.test.ts app/llms.txt/route.test.ts lib/example-build-plans.test.ts lib/ming-kb.test.ts lib/blog.test.ts`: 8 files, 308 tests passed.
+
+| # | Criterion | Status | Evidence at 35dd8bc |
+| --- | --- | --- | --- |
+| 1 (PRD-01) | Registry is the only place a repo URL, visibility, licence, version or agent count is written; a private repo never links | ✓ VERIFIED | The licence token closes the bb70a9a gap: `{{repo:<id>.licence}}` renders the SPDX id or "no licence file" (`lib/repo-tokens.ts:8, :21`, `lib/repos.ts:213-215`); `repoLicenceClause` renders "under …" or "with no licence file" (`lib/repos.ts:219`). Swarm copy uses them: `lib/content.ts:1756, :1777, :1787`; `docs/ming/01:46, 02:76, 04:57, 29:47`; `content/blog/bots-vs-agents.md:100`; `content/blog/introducing-spectrum-web-co.md:26, :157`. Guards: raw registry URLs (`lib/repo-tokens.test.ts:74`), every token resolves (`:80`), no patch number or `.version`/`.release` token near an every-push repository (`:106`), no hand-written "no licence" prose (`:119`), all passing. The only remaining hand-written "ships no licence file" lines are the registry `statusNote` fields (`lib/repos.ts:122`, `lib/case-study-repos.ts:85`). Live: swarm license null, public; purple-team and hypergrok-autonomous-desk MIT, public; substrate private, and no `github.com/swcstudiospace/(agent-)substrate` string in app, lib, content, docs, components or README.md. The carried owner items are gone: no `recruitment-swarm` citation, and app/docs/page.tsx prints no github.com URL. |
+| 2 (PRD-02) | Ultrathink, Swarm and Omega Prime pages link current repos and state only verified claims, incl. 30 agents | ✓ VERIFIED | Ultrathink: `lib/repos.ts:74` 1.21.2 = live cad5914f `package.json:3`; AGPL-3.0-or-later (`:7`); Bun >=1.2 (`:19`); v0.3.0 is the only release. The hosts table (README.md "Supported hosts": Claude Code, Grok Build, Hermes Agent, Muse Code, Prime Agent, Omp, Cursor source only) matches `lib/repos.ts:79`. The 22 upstream commits change no README or package.json, and the docs/ship.md deletion rewrites a CLI flag note, so the Ship/Linear/Notion FAQ (`lib/content.ts:2081`) still holds. Swarm: agents.json version 1.0.0 with 30 agents (raw read), no release, licence null, main faa3c5b0 unchanged, so the tool and skill counts (`lib/repos.ts:120`) carry. Omega-Prime: pyproject.toml `version = "0.1.0"` (:3), AGPL-3.0-only (:6), no release, main unchanged. |
+| 3 (PRD-03) | Substrate: no GitHub URL, private with access by request, no unverified sandbox claim | ✓ VERIFIED | Registry entry private, licence null, statusNote "The repository is private and early access is by request." (`lib/repos.ts:91-92, :101`). No sandbox-per-agent wording in app, lib, content, docs/ming or components (rg, this pass). Live: private, main 0be585e7, 0 commits since the bb70a9a read, so the sandbox FAQ sources carry. |
+| 4 (PRD-04) | /tools/realm with sourced facts, pre-release caveats, rig, Toolbench station, structured data, sitemap, docs | ✗ FAILED (gap) | **Fixed since bb70a9a:** copy quotes the release line, never a patch number (`lib/content.ts:1915, :1927, :1945, :1968` via `repoReleaseLine`), and the guard enforces it; the Claude Code route is `claude mcp add realm -- realm mcp --host claude` (`:1919`) = live `docs/hosts/snippets/claude-code.md:128`; Hermes `realm mcp --host hermes` = README.md:260. Wiring (rig, station, tools index, sitemap, llms.txt, docs entry) unchanged and its tests pass. **Fails again:** (a) the line. Production serves "v0.5.x is the current release line" (hero, `lib/repos.ts:145`) and "on the v0.5.x release line" (FAQ and FAQPage JSON-LD). Live Realm is on 0.6.x: milestone v6.0 started 2026-11-18T18:30:25Z (2e59babd), v0.6.0 at 18:44:33Z, v0.6.6 latest at 2026-11-19T02:53:31Z, package.json 0.6.6, release/milestone.json minor 6. (b) the host caveat. `:1919` says Grok Build "has no host id of its own" and "Muse Code and Prime Agent have no host id, so their launcher stays realm mcp: use the opt-out". Since dbd42cfa (2026-11-18T20:15:31Z) they have host ids `grok-build`, `muse-code` and `prime-agent`, and `realm host install` writes each launcher with `--host` (live README.md:258-261, :273). Both changes predate the a5ea4cf merge. **Still correct:** AGPL-3.0-only, private package, Node >=22.13.0, six tools (exec, read, write, list, status, retry), tarball release assets, Linux only, fail-closed default, one release per green push. |
+| 5 (PRD-05) | Build plans, deck, Ming docs, blog and README carry corrected URLs and counts; Tavus re-provision publishes them | ✗ PARTIAL (gap) | **Done:** both PALs republished, `--check` 0 drift and exit 0 for meet p3d4964b89c3 and voice p59f24f7ac73; chapter_documents ok; 48 swc-ming documents ready (orchestrator evidence). Published content carries the corrected facts: production `/ming/kb/01-what-we-build.md` and Tavus chunk d2-31ae39980303_chunk_10 state Swarm as "public code, no licence file, manifest version 1.0.0", 30 agents A01 to A30, and Substrate with no public repository. Build plans derive Swarm's clause from the registry (`lib/example-build-plans.ts`); its tests pass. **Stale:** production `/ming/kb/01-what-we-build.md`, `02-solution-architecture-playbook.md` and `29-products-services-tools.md` serve "the v0.5.x release line" (`{{repo:realm.line}}` at docs/ming/01:48, 02:78, 29:63), and Tavus recrawled 01 at 02:59:18Z, after Realm moved to 0.6.x. Same root cause as PRD-04. |
+
+**Score:** 3/5 (PRD-01, PRD-02, PRD-03). PRD-01 moved to verified. PRD-04 failed for a third time because Realm moved after the last fix: a new release line and host ids for three hosts. PRD-05's publish step is done, but what it published repeats the stale Realm line.
+**behavior_unverified:** 0.
+
+### Remaining items
+
+1. **Code (orchestrator):** PRD-04. In `lib/repos.ts`, set Realm `releaseLine` to "v0.6.x" (comment: release/milestone.json minor 6), record 0.6.6/v0.6.6, rewrite `statusNote` (:145), update the :144 comment (upstream README.md:21 now names 0.5.x and 0.6.x), and bump verifiedAt. Or stop quoting a line, because Realm opened three lines in 22 hours. Rewrite the host paragraph at `lib/content.ts:1919`: Muse Code, Prime Agent and Grok Build have host ids, `realm host install <id>` writes the `--host` launcher, and the opt-out is only for a bare launcher.
+2. **Operator, after item 1 deploys:** recrawl the swc-ming documents 01-what-we-build, 02-solution-architecture-playbook and 29-products-services-tools, then `node scripts/tavus-pal.mjs --check` and `--check --outbound` (exit 0).
+3. **Owner, live call (docs/OWNER-ACTIONS-v2.2.md section 3, "Before you start", third tick):** confirm Ming states the current Realm line and Swarm's licence.
+4. **Owner (scope; no OWNER-ACTIONS section):** keep or tokenise the upstream-author MIT attribution at `hypergrok-trading-desk.md:37, :90`.
+
+### Fingerprint (35dd8bc)
+
+`node /root/.agents/gsd-core/bin/gsd-tools.cjs query verification.fingerprint .planning/milestones/v2.2-phases/aimee-51-ussr-stack-product-pages <53 files>`. The files are the bb70a9a set plus `docs/ming/04-discovery-questions.md`, which now carries `{{repo:swarm.licence}}`. The tool lists 55 entries, including the archived PLAN and SUMMARY. Output `covered_digest`: `v3:sha256:0344a255679716536bedb362649f3bf7135ffd88acefd0a3bbe60120a857d41b`.
 
 ## Re-verification 2026-11-18 (HEAD bb70a9a)
 
