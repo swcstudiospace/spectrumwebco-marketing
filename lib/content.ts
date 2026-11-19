@@ -1256,7 +1256,7 @@ export const booking = {
   seo: {
     title: "Book an Intro Call in Our Video Room",
     description:
-      "Book an intro call in our embedded video room with Spectrum Web Co. Our SI Solutions Architect host takes the brief, and Ove Govender follows up personally.",
+      `Book an intro call in our embedded video room with Spectrum Web Co. ${AGENT}, our Solutions Architect, takes the brief, and Ove Govender follows up personally.`,
   },
   intro:
     `A 30-minute intro call in an embedded video room on this site, hosted by ${AGENT}. Tell her what you’re building or who you need to hire — Ove reads every call and follows up personally.`,
@@ -1916,7 +1916,7 @@ export const tools: {
         },
         {
           q: "Which agents can use Realm?",
-          a: `Realm ships an Omp plugin that autostarts per session, and MCP and ACP surfaces over stdio (realm mcp and realm acp) that let ${realmProtocolHosts} use the same sandbox. Per-host setup notes live in the repository’s docs, and for Claude Code the MCP route is claude mcp add realm -- realm mcp --host claude, because capability tokens are enforced by default and a launcher with no --host flag is refused. Hermes Agent’s launcher is realm mcp --host hermes. Grok Build shares the Claude Code bundle and its realm mcp --host claude entry, and has no host id of its own, so a Grok Build session is attributed claude. Muse Code and Prime Agent have no host id, so their launcher stays realm mcp: use the opt-out, capabilityTokens.mode set to off, or launch with the --host id of a host family you accept as the label. ACP setup is not documented for every host, so check the host notes before relying on it.`,
+          a: `Realm ships an Omp plugin that autostarts per session, and MCP and ACP surfaces over stdio (realm mcp and realm acp) that let ${realmProtocolHosts} use the same sandbox. Per-host setup notes live in the repository’s docs, and for Claude Code the MCP route is claude mcp add realm -- realm mcp --host claude, because capability tokens are enforced by default and a launcher with no --host flag is refused. Hermes Agent’s launcher is realm mcp --host hermes. Muse Code, Prime Agent and Grok Build have the host ids muse-code, prime-agent and grok-build, and realm host install <id> registers each launcher with its --host flag. A Grok Build session that loads the shared Claude Code bundle is attributed claude. The opt-out, capabilityTokens.mode set to off, is only for a launcher that is still bare. ACP setup is not documented for every host, so check the host notes before relying on it.`,
         },
         {
           q: "What does Realm need to run?",

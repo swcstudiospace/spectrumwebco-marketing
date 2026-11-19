@@ -2,7 +2,7 @@
 phase: aimee-55-wallet-signin-mobile
 verified: "2026-11-18T10:02:18Z"
 status: human_needed
-score: "7 of 8 AWL requirements verified at HEAD ea6cda0 (AWL-01 to AWL-07), and all four roadmap success criteria are met in code. AWL-08 is accepted by the owner, but the record of that decision is not on this HEAD yet: the dependency rows are now complete (happy-dom row added, figures current), and the one new high advisory id on the production tree, GHSA-fc5q-39xc-vjpf (picomatch, reached through the Reown chain), is covered by the owner's dated exception in docs/security/dependency-exceptions.md, which is on PR #264 and not merged. Live phone and relay behaviour can only be checked by the owner."
+score: "8 of 8 AWL requirements verified (AWL-01 to AWL-07 at HEAD ea6cda0; AWL-08 closed 2026-11-19: the owner's dated exception docs/security/dependency-exceptions.md merged in PR #264 (35dd8bc), and the picomatch advisory GHSA-fc5q-39xc-vjpf was withdrawn by GitHub on 2026-11-18, leaving only zod GHSA-mrhx-c7xc-m3w5 in the Reown chain). All four roadmap success criteria are met in code. Live phone and relay behaviour can only be checked by the owner."
 covered_files:
   - ".planning/milestones/v2.2-phases/aimee-55-wallet-signin-mobile/aimee-55-01-PLAN.md"
   - ".planning/milestones/v2.2-phases/aimee-55-wallet-signin-mobile/aimee-55-01-SUMMARY.md"

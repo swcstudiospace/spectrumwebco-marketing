@@ -1,10 +1,10 @@
 ---
-title: Getting the most from your SI-hosted intro call
-description: What happens in a Spectrum Web Co intro call, how the SI host works, and how to prepare so the follow-up is useful.
+title: Getting the most from your intro call with Ming
+description: What happens in a Spectrum Web Co intro call with Ming, how she works, and how to prepare so the follow-up is useful.
 date: 2026-10-01T08:00:00+10:00
-updated: 2026-10-08T09:00:00+11:00
+updated: 2026-11-19T09:00:00+11:00
 author: Ove Govender
-seo_title: How to Prepare for an SI-Hosted Intro Call
+seo_title: How to Prepare for an Intro Call with Ming
 tags:
   - Meetings
   - SI
