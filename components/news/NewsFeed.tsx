@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useDebouncedValue } from "@tanstack/react-pacer";
 import "@/app/listing.css";
 import { ListingBreather, ListingPager, ListingSkeletons, ListingWindow, useFeedLive } from "@/components/listing/ListingGrid";
 import { NewsCompactCard } from "@/components/news/NewsCompactCard";
@@ -281,7 +282,8 @@ function FeedControls({ filter, desks, topTags, moreTags, count, onFilter, onTou
   const id = useId();
   const [text, setText] = useState(filter.q);
   const [seenQ, setSeenQ] = useState(filter.q);
-  const timerRef = useRef(0);
+  const [debouncedText, debouncer] = useDebouncedValue(text, { wait: SEARCH_DELAY });
+  const filterRef = useRef(filter);
 
   // A query set from outside the box (a shared link, Clear filters) replaces its text; the reader's own search, which
   // the URL keeps tidied, leaves the box as typed. Adjusted while rendering, so the box never shows a stale query.
@@ -290,22 +292,25 @@ function FeedControls({ filter, desks, topTags, moreTags, count, onFilter, onTou
     if (queryTerms(text).join(" ") !== queryTerms(filter.q).join(" ")) setText(filter.q);
   }
 
-  useEffect(() => () => window.clearTimeout(timerRef.current), []);
+  // Pacer (beta) replaces the manual 150ms timer: same delay, same word-change guard, auto-cancel on unmount.
+  // Only a change of words refilters: an added space is the same search.
+  useEffect(() => {
+    filterRef.current = filter;
+  });
+  useEffect(() => {
+    const current = filterRef.current;
+    const next = { ...current, q: debouncedText };
+    if (filterSearch(next) !== filterSearch(current)) onFilter(next);
+  }, [debouncedText, onFilter]);
 
   const onQuery = (value: string) => {
     setText(value);
     onTouch();
-    window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => {
-      const next = { ...filter, q: value };
-      // Only a change of words refilters: an added space is the same search.
-      if (filterSearch(next) !== filterSearch(filter)) onFilter(next);
-    }, SEARCH_DELAY);
   };
 
   // A pending search goes with the pick, so a chip never drops the words just typed.
   const pick = (next: Partial<FeedFilter>) => {
-    window.clearTimeout(timerRef.current);
+    debouncer.cancel();
     onFilter({ ...filter, q: text, ...next });
   };
 
