@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { contact } from "@/lib/content";
-import { contactFields, contactSchema, issueMessage } from "@/lib/forms";
+import { contactFields, contactSchema, issueMessage, type ContactValues } from "@/lib/forms";
 
 // Contact form (TanStack). Same markup, ids and classes as the former
 // server-rendered form so layout, focus order and the honeypot behaviour are
@@ -18,7 +18,7 @@ export function ContactForm() {
   const interestRef = useRef<string>("");
 
   const form = useForm({
-    defaultValues: { name: "", email: "", phone: "", preferred: "email" as const, need: "ship", message: "", company: "" },
+    defaultValues: { name: "", email: "", phone: "", preferred: "email", need: "ship", message: "", company: "" } as ContactValues,
     validators: { onChange: contactSchema },
     onSubmit: async ({ value: values }) => {
       setSending(true);
@@ -57,10 +57,10 @@ export function ContactForm() {
   }, []);
 
   const errorOf = (field: {
-    state: { meta: { touched: boolean; errors: readonly unknown[]; errorMap?: Record<string, { data?: unknown } | undefined> } };
+    state: { meta: { isTouched: boolean; errors: readonly unknown[]; errorMap?: { onChange?: readonly unknown[]; onBlur?: readonly unknown[] } } };
   }): string | undefined => {
-    if (!field.state.meta.touched && !submitAttempted) return undefined;
-    return issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.data ?? field.state.meta.errorMap?.onBlur?.data);
+    if (!field.state.meta.isTouched && !submitAttempted) return undefined;
+    return issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.[0] ?? field.state.meta.errorMap?.onBlur?.[0]);
   };
 
   return (
@@ -133,7 +133,7 @@ export function ContactForm() {
                     name="preferred"
                     value={o.value}
                     checked={field.state.value === o.value}
-                    onChange={() => field.handleChange(o.value)}
+                    onChange={() => field.handleChange(o.value as ContactValues["preferred"])}
                     onBlur={field.handleBlur}
                   />
                   <span>{o.label}</span>

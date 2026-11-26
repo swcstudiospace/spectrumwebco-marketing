@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@rstest/core";
+import type { RspackChain } from "@rsbuild/core";
 
 // Wave 3 step 6 — Vitest (vitest.config.mts) -> Rstest mapping.
 // https://rstest.rs/guide/basic/configure-rstest (accessed 2026-11-23)
@@ -40,13 +41,14 @@ const resolveAlias = { alias: { vitest: vitestCompat } };
 // top-level-only `tools.bundlerChain` never reaches per-project
 // compilations, so the loader would silently not run (probed 2026-11-26).
 const projectTools = {
-  bundlerChain: (chain) =>
+  bundlerChain: (chain: RspackChain) => {
     chain.module
       .rule("rstest-vi-compat")
       .test(/\.test\.(?:ts|tsx|mts|cts)$/)
       .enforce("pre")
       .use("rstest-vi-compat")
-      .loader(viLoader),
+      .loader(viLoader);
+  },
   swc: { jsc: { transform: { react: { runtime: "automatic" as const } } } },
 };
 

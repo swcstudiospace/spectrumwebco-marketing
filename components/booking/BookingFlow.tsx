@@ -257,7 +257,7 @@ export function BookingFlow() {
           <div className="form__row">
             <form.Field name="name" validators={{ onBlur: bookingFields.name, onChange: bookingFields.name }}>
               {(field) => {
-                const message = field.state.meta.touched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.data ?? field.state.meta.errorMap?.onBlur?.data) : undefined;
+                const message = field.state.meta.isTouched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.[0] ?? field.state.meta.errorMap?.onBlur?.[0]) : undefined;
                 return (
                   <label className="field" htmlFor="book-name">
                     <span className="field__label">{booking.fields.name}</span>
@@ -282,7 +282,7 @@ export function BookingFlow() {
             </form.Field>
             <form.Field name="email" validators={{ onBlur: bookingFields.email, onChange: bookingFields.email }}>
               {(field) => {
-                const message = field.state.meta.touched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.data ?? field.state.meta.errorMap?.onBlur?.data) : undefined;
+                const message = field.state.meta.isTouched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.[0] ?? field.state.meta.errorMap?.onBlur?.[0]) : undefined;
                 return (
                   <label className="field" htmlFor="book-email">
                     <span className="field__label">{booking.fields.email}</span>
@@ -317,7 +317,7 @@ export function BookingFlow() {
             </form.Field>
             <form.Field name="phone" validators={{ onBlur: bookingFields.phone, onChange: bookingFields.phone }}>
               {(field) => {
-                const message = field.state.meta.touched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.data ?? field.state.meta.errorMap?.onBlur?.data) : undefined;
+                const message = field.state.meta.isTouched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.[0] ?? field.state.meta.errorMap?.onBlur?.[0]) : undefined;
                 return (
                   <label className="field" htmlFor="book-phone">
                     <span className="field__label">{booking.fields.phone}</span>
@@ -458,7 +458,7 @@ export function BookingFlow() {
           <div className="booking__send">
             <form.Field name="consent" validators={{ onBlur: bookingFields.consent, onChange: bookingFields.consent }}>
               {(field) => {
-                const message = field.state.meta.touched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.data ?? field.state.meta.errorMap?.onBlur?.data) : undefined;
+                const message = field.state.meta.isTouched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.[0] ?? field.state.meta.errorMap?.onBlur?.[0]) : undefined;
                 return (
                   <label className="booking__consent" htmlFor="book-consent">
                     <input

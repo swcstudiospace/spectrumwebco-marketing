@@ -258,7 +258,7 @@ const FeedWindows = memo(function FeedWindows({ windows, scene, chapter, cta }: 
   // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: windows.length,
-    getScrollElement: () => (typeof window === "undefined" ? null : window),
+    getScrollElement: () => (typeof window === "undefined" ? null : (window as unknown as HTMLElement)),
     estimateSize: () => 800,
     overscan: 2,
   });
