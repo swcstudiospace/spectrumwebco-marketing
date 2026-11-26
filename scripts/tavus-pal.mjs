@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
 
 const load = (path) => tsImport(path, import.meta.url);
-const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift }, { documentSlug }, { formatChapterDocuments }] =
+const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapModule, { siteKey }, { BUILD_PLANS }, { attachedSkills, diffPal, hasDrift, hasIncomplete, incompleteRows }, { documentSlug }, { formatChapterDocuments }] =
   await Promise.all([
     load("../convex/lib/site.ts"),
     load("../lib/content.ts"),
@@ -17,7 +17,9 @@ const [{ AGENT, AGENT_SURNAME, BRAND, FOUNDER, FOUNDER_ROLE }, content, recapMod
 const { site, home, services, products, tools, booking, contact } = content;
 const { RECAP_EVENT, RECAP_PARAMS, RECAP_QUESTIONS_PARAM, RECAP_TOOL } = recapModule;
 
-const API = "https://tavusapi.com";
+// TAVUS_API_BASE exists only so tests can point the script at a local stub;
+// production default is the real Tavus API and is unchanged.
+const API = ((process.env.TAVUS_API_BASE ?? "").trim() || "https://tavusapi.com").replace(/\/$/, "");
 const TAG = "swc-ming";
 // The knowledge base lives next to this script in the repo. Resolve it from
 // import.meta.url so --check reads the real corpus from any working directory.
@@ -103,7 +105,7 @@ const usage = () =>
       "Create:  TAVUS_API_KEY=... TAVUS_FACE_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs --apply",
       "Update:  TAVUS_API_KEY=... TAVUS_PAL_ID=... SITE_SERVER_SECRET=... node scripts/tavus-pal.mjs --apply",
       "Voice:   TAVUS_API_KEY=... TAVUS_OUTBOUND_PAL_ID=... node scripts/tavus-pal.mjs --outbound --apply",
-      "Check:   TAVUS_API_KEY=... TAVUS_PAL_ID=... node scripts/tavus-pal.mjs --check [--outbound]  (read-only drift report, exits 1 on drift)",
+      "Check:   TAVUS_API_KEY=... TAVUS_PAL_ID=... node scripts/tavus-pal.mjs --check [--outbound]  (read-only drift report, exits 1 on drift or incomplete/unreadable live data)",
       "Preview: node scripts/tavus-pal.mjs [--outbound]  (default: writes nothing; same as --dry-run)",
       "Connector: TAVUS_API_KEY=... node scripts/tavus-pal.mjs --connector-add <name> <server_url> [--auth oauth2|none] --apply  (without --apply it previews)",
       "Flags:   --apply (required for any write); --skip-documents (don't upsert Knowledge documents from SITE_URL/ming/kb)",
@@ -977,8 +979,34 @@ async function api(method, path, body) {
 
 const list = (data) => (Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
 
+// Paginate a list fully (WR-06): a fixed limit would silently truncate
+// guardrails/documents past the first page (false drift, duplicate upserts).
+// Stops on a short page; a repeated first item means the API ignored offset,
+// so stop instead of looping forever.
+async function listAll(path, limit = 100) {
+  const all = [];
+  let offset = 0;
+  let previousFirst;
+  for (;;) {
+    const sep = path.includes("?") ? "&" : "?";
+    const items = list(await api("GET", `${path}${sep}limit=${limit}&offset=${offset}`));
+    if (items.length === 0) break;
+    const first = items[0]?.uuid ?? items[0]?.document_id ?? JSON.stringify(items[0]);
+    if (offset > 0 && first === previousFirst) {
+      console.warn(`List ${path} repeated page at offset ${offset}; stopping pagination.`);
+      all.push(...items);
+      break;
+    }
+    previousFirst = first;
+    all.push(...items);
+    if (items.length < limit) break;
+    offset += items.length;
+  }
+  return all;
+}
+
 // Tavus caps concurrent crawls: a document create answers 429 "Too many crawls in progress" until earlier ones
-// finish. Creating 39 documents in one run trips it, so wait and retry instead of failing the whole run.
+// finish. Creating 48 documents in one run trips it, so wait and retry instead of failing the whole run.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function createDocument(body, label) {
   for (let attempt = 1; ; attempt++) {
@@ -993,7 +1021,7 @@ async function createDocument(body, label) {
 }
 
 async function upsertGuardrails() {
-  const existing = list(await api("GET", `/v2/guardrails?legacy=false&limit=50&tags=${TAG}`));
+  const existing = await listAll(`/v2/guardrails?legacy=false&tags=${TAG}`, 50);
   const ids = [];
   for (const guardrail of guardrails) {
     const found = existing.find((item) => item.guardrail_name === guardrail.guardrail_name);
@@ -1038,7 +1066,7 @@ async function upsertLookupTool() {
 // Single-page crawl so every document is crawl-backed and can be refreshed with POST /v2/documents/{id}/recrawl.
 const crawl = { depth: 1, max_pages: 1 };
 
-const listTaggedDocuments = async () => list(await api("GET", `/v2/documents?tags=${TAG}&limit=100`));
+const listTaggedDocuments = () => listAll(`/v2/documents?tags=${TAG}`, 100);
 
 // Upserts one Knowledge document per manifest entry, named by slug and tagged TAG. Returns the document ids.
 // Documents process asynchronously on Tavus; they become usable once their status is "ready".
@@ -1075,37 +1103,56 @@ async function upsertPresentationDoc(name, existing) {
   const url = `${siteUrl}/ming/presentations/${name}.pdf`;
   const found = existing.find((item) => item.document_name === name);
   if (found) {
+    // 409/429 (still processing / recrawled recently) keeps the existing
+    // document; the readiness poll below still gates the run on "ready".
     try {
       await api("POST", `/v2/documents/${found.document_id}/recrawl`, { crawl });
       console.log(`Recrawling ${name} (${found.document_id})`);
     } catch (err) {
-      console.warn(`Recrawl skipped for ${name}: ${err.message}`);
+      if (err.status === 409 || err.status === 429) console.warn(`Recrawl skipped for ${name}: ${err.message}`);
+      else throw err;
     }
     return found.document_id;
   }
-  try {
-    const created = await createDocument({ document_url: url, document_name: name, tags: [TAG], crawl }, name);
-    console.log(`Created ${name} (${created.document_id})`);
-    return created.document_id;
-  } catch (err) {
-    console.warn(`${name} document skipped: ${err.message}`);
-    return null;
-  }
+  // A failed create must fail the run (CR-01): silently returning null would
+  // detach the presentation skill and still exit 0.
+  const created = await createDocument({ document_url: url, document_name: name, tags: [TAG], crawl }, name);
+  if (!created?.document_id) throw new Error(`Chapter deck ${name} was not provisioned: create returned no document_id.`);
+  console.log(`Created ${name} (${created.document_id})`);
+  return created.document_id;
 }
 
 async function upsertPresentations() {
-  try {
-    const existing = await listTaggedDocuments();
-    const pairs = [];
-    for (const name of CHAPTERS) {
-      const id = await upsertPresentationDoc(name, existing);
-      if (id) pairs.push({ slug: name, id });
-    }
-    return pairs;
-  } catch (err) {
-    console.warn(`Presentation documents skipped: ${err.message}`);
-    return [];
+  // Fail loudly (CR-01): a transient list/create failure must fail the run,
+  // never print Updated, and never detach the presentation skill for a
+  // transient reason.
+  const existing = await listTaggedDocuments();
+  const pairs = [];
+  for (const name of CHAPTERS) {
+    const id = await upsertPresentationDoc(name, existing);
+    if (!id) throw new Error(`Chapter deck ${name} was not provisioned.`);
+    pairs.push({ slug: name, id });
   }
+  return pairs;
+}
+
+// Await recrawl readiness (WR-04): poll until every provisioned document is
+// ready, bounded, and fail the run on timeout instead of pointing the
+// presentation skill at decks that are still processing.
+async function waitForReady(ids, { attempts = 30, delayMs = 10_000 } = {}) {
+  if (!ids.length) return;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const tagged = await listTaggedDocuments();
+    const byId = new Map(tagged.map((doc) => [doc.document_id, doc]));
+    const notReady = ids.filter((id) => byId.get(id)?.status !== "ready");
+    if (notReady.length === 0) {
+      console.log(`Documents ready (${ids.length}/${ids.length}).`);
+      return;
+    }
+    console.log(`Waiting for ${notReady.length} document(s) to be ready (attempt ${attempt}/${attempts}).`);
+    if (attempt < attempts) await sleep(delayMs);
+  }
+  throw new Error(`Documents not ready after ${attempts} polls: ${ids.join(", ")}. Rerun once Tavus reports them ready.`);
 }
 
 // The voice profile is audio-only: presentation and magic_canvas are never attached there.
@@ -1203,6 +1250,7 @@ const patchOps = (fields, current) =>
 async function main() {
   const current = palId ? await api("GET", `/v2/pals/${encodeURIComponent(palId)}`) : null;
   const currentConferencing = current?.layers?.conferencing;
+  const currentMcp = current?.layers?.mcp;
 
   const guardrailIds = await upsertGuardrails();
   const { objectives_id: objectivesId } = await api("POST", "/v2/objectives", { data: objectives });
@@ -1224,6 +1272,10 @@ async function main() {
   for (const presentationId of presentationIds) {
     if (!documentIds.includes(presentationId)) documentIds.push(presentationId);
   }
+  // Await readiness (WR-04) before the PAL PATCH/skill attach: never leave
+  // the run green on documents still processing. --skip-documents recrawls
+  // nothing, so nothing to await there.
+  if (!skipDocuments) await waitForReady(documentIds);
   // Tavus rejects a document tag that no document carries yet, so only set it once at least one tagged document exists.
   const fields = {
     ...authored,
@@ -1254,6 +1306,13 @@ async function main() {
     // an earlier provisioning is PATCHed away on every update.
     if (currentConferencing) {
       await api("PATCH", `/v2/pals/${encodeURIComponent(id)}`, [{ op: "remove", path: "/layers/conferencing" }]);
+    }
+    // With no TAVUS_CONNECTORS the config names no layers.mcp at all. A live
+    // layers.mcp left from an earlier provisioning is PATCHed away on every
+    // update (WR-01) — only on this --apply path (dry-run/check never reach
+    // here), and only when the live layer is actually present.
+    if (currentMcp && !mcpLayer) {
+      await api("PATCH", `/v2/pals/${encodeURIComponent(id)}`, [{ op: "remove", path: "/layers/mcp" }]);
     }
     if (current.objectives_id && current.objectives_id !== objectivesId) {
       await api("DELETE", `/v2/objectives/${current.objectives_id}`).catch((err) => console.warn(`Old objectives ${current.objectives_id} not deleted: ${err.message}`));
@@ -1311,7 +1370,7 @@ async function checkDrift() {
   if (Array.isArray(pal?.guardrail_ids)) {
     try {
       const ids = new Set(pal.guardrail_ids);
-      guardrailNames = list(await api("GET", `/v2/guardrails?legacy=false&limit=50&tags=${TAG}`))
+      guardrailNames = (await listAll(`/v2/guardrails?legacy=false&tags=${TAG}`, 50))
         .filter((guardrail) => ids.has(guardrail.uuid))
         .map((guardrail) => guardrail.guardrail_name);
     } catch (err) {
@@ -1397,6 +1456,7 @@ async function checkDrift() {
     dictionaryName: DICTIONARY_NAME,
     documentNames: expectedDocumentNames,
     mcpConnectors: mcpLayer ? [...mcpLayer.connectors] : [],
+    mcpConnectorTools: mcpLayer ? { ...mcpLayer.connector_tools } : {},
   };
   const rows = diffPal(expected, {
     pal: pal ?? {},
@@ -1408,6 +1468,7 @@ async function checkDrift() {
     liveReadyDocumentNames,
     liveChapterDocuments,
     liveMcpConnectors: liveMcp && Array.isArray(liveMcp.connectors) ? liveMcp.connectors.filter((id) => typeof id === "string") : null,
+    liveMcpConnectorTools: liveMcp && liveMcp.connector_tools && typeof liveMcp.connector_tools === "object" && !Array.isArray(liveMcp.connector_tools) ? liveMcp.connector_tools : null,
   });
   for (const row of rows) {
     if (row.status === "ok") console.log(`ok  ${row.field}`);
@@ -1418,7 +1479,13 @@ async function checkDrift() {
   console.log(
     `\n${outbound ? "voice" : "meet"} PAL ${palId} (${pal?.pal_name ?? "unnamed"}): ${count("drift")} drift, ${count("ok")} ok, ${count("unknown")} unknown`,
   );
-  process.exit(hasDrift(rows) ? 1 : 0);
+  // Exit 0 only on a real pass (WR-02): unreadable live data (any unknown
+  // beyond the allowlisted layers.knowledge_base) is INCOMPLETE and fails.
+  const incomplete = incompleteRows(rows);
+  if (incomplete.length) {
+    console.log(`INCOMPLETE: unreadable live data: ${incomplete.map((row) => row.field).join(", ")}`);
+  }
+  process.exit(hasDrift(rows) || hasIncomplete(rows) ? 1 : 0);
 }
 
 if (check) {

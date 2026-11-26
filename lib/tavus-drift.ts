@@ -2,7 +2,9 @@ import { createHash } from "node:crypto";
 import { formatChapterDocuments, parseChapterDocuments } from "../convex/lib/room";
 
 // Pure comparison between the PAL authored in scripts/tavus-pal.mjs and the live GET /v2/pals/{id} payload.
-// Missing or unreadable live data is reported as "unknown", never as drift, so a partial API response cannot fail --check.
+// Missing or unreadable live data is reported as "unknown", never as drift.
+// Unknowns beyond the allowlisted layers.knowledge_base make --check
+// incomplete and fail it (WR-02); a partial API response cannot pass.
 
 /** One authored tool with the delivery and parameter shape the script PATCHes verbatim. */
 export type AuthoredTool = {
@@ -40,6 +42,8 @@ export type PalExpectation = {
   documentNames: string[];
   /** Connector ids from TAVUS_CONNECTORS (empty when unset). */
   mcpConnectors: string[];
+  /** Connector id to scoped tools from TAVUS_CONNECTORS (empty when unset). */
+  mcpConnectorTools?: Record<string, string[]>;
 };
 
 export type PalLive = {
@@ -61,6 +65,8 @@ export type PalLive = {
   liveChapterDocuments: Record<string, string> | null;
   /** Connector ids from the live layers.mcp; null when the layer is absent or unreadable. */
   liveMcpConnectors: string[] | null;
+  /** Connector id to scoped tools from the live layers.mcp; null when the layer is absent or unreadable. */
+  liveMcpConnectorTools?: Record<string, unknown> | null;
 };
 
 export type DriftStatus = "ok" | "drift" | "unknown";
@@ -295,6 +301,31 @@ function layerRows(expected: PalExpectation["layers"], pal: Record<string, unkno
     return missing ? unknown(field, showLayer(authored, keys), showLayer(actual, keys)) : compare(field, true, showLayer(authored, keys), showLayer(actual, keys));
   });
 }
+// Per-connector tool scope comparison (WR-01): connector ids alone cannot show
+// a widened scope (e.g. a second write tool added in PAL Maker).
+const showConnectorTools = (tools: Record<string, string[]>) =>
+  Object.entries(tools)
+    .map(([id, names]) => `${id}: ${show(names)}`)
+    .join(", ") || "(none)";
+
+function connectorToolsRow(expected: PalExpectation, live: PalLive): DriftRow {
+  const field = "layers.mcp.connector_tools";
+  const expectedTools = expected.mcpConnectorTools ?? {};
+  const liveTools = live.liveMcpConnectorTools ?? null;
+  if (liveTools === null) {
+    // Absent on both sides is converged; anything expected but unreadable is unknown.
+    return Object.keys(expectedTools).length === 0 && expected.mcpConnectors.length === 0
+      ? compare(field, true, "(none)", "(none)")
+      : unknown(field, showConnectorTools(expectedTools));
+  }
+  if (typeof liveTools !== "object" || Array.isArray(liveTools) || !Object.values(liveTools).every(isStringList)) {
+    return unknown(field, showConnectorTools(expectedTools), "unreadable live value");
+  }
+  const same =
+    sameSet(Object.keys(expectedTools), Object.keys(liveTools)) &&
+    Object.keys(expectedTools).every((id) => sameSet(expectedTools[id] ?? [], (liveTools[id] as string[]) ?? []));
+  return compare(field, same, showConnectorTools(expectedTools), showConnectorTools(liveTools as Record<string, string[]>));
+}
 
 export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
   const pal = live.pal ?? {};
@@ -325,19 +356,18 @@ export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
       ? compare("document_tags", pal.document_tags.includes(expected.documentTag), `contains ${expected.documentTag}`, show(pal.document_tags))
       : unknown("document_tags", `contains ${expected.documentTag}`),
     // Neither profile carries a conferencing identity: any live username or
-    // allowlist is drift, and absence is ok.
-    compare(
-      "conferencing.username",
-      typeof liveUsername !== "string" || liveUsername.length === 0,
-      "(none)",
-      typeof liveUsername === "string" && liveUsername.length > 0 ? liveUsername : "(none)",
-    ),
-    compare(
-      "conferencing.allowlist",
-      !isStringList(liveAllowlist) || liveAllowlist.length === 0,
-      "(none)",
-      isStringList(liveAllowlist) ? show(liveAllowlist) : "(none)",
-    ),
+    // allowlist is drift, absence/empty is ok, and a present-but-malformed
+    // value is unknown (never ok): an unexpected shape must not read converged.
+    liveUsername === null || liveUsername === undefined || (typeof liveUsername === "string" && liveUsername.length === 0)
+      ? compare("conferencing.username", true, "(none)", "(none)")
+      : typeof liveUsername === "string"
+        ? compare("conferencing.username", false, "(none)", liveUsername)
+        : unknown("conferencing.username", "(none)", "unreadable live value"),
+    liveAllowlist === null || liveAllowlist === undefined || (isStringList(liveAllowlist) && liveAllowlist.length === 0)
+      ? compare("conferencing.allowlist", true, "(none)", "(none)")
+      : isStringList(liveAllowlist)
+        ? compare("conferencing.allowlist", false, "(none)", show(liveAllowlist))
+        : unknown("conferencing.allowlist", "(none)", "unreadable live value"),
     ...layerRows(expected.layers, pal),
     "objectives_id" in pal
       ? compare("objectives_id", typeof pal.objectives_id === "string" && pal.objectives_id.length > 0, "present", String(pal.objectives_id || "(none)"))
@@ -350,8 +380,20 @@ export function diffPal(expected: PalExpectation, live: PalLive): DriftRow[] {
     set("documents", expectedDocumentNames, liveDocumentNames),
     ...chapterDocumentsRow(expected, live),
     set("layers.mcp.connectors", expected.mcpConnectors, live.liveMcpConnectors),
+    connectorToolsRow(expected, live),
   ];
   return rows;
 }
 
 export const hasDrift = (rows: DriftRow[]) => rows.some((row) => row.status === "drift");
+
+// Unknowns that exit 0 cannot prove convergence (WR-02). The one permanent
+// unknown is allowlisted: the API never reports layers.knowledge_base, so it
+// never makes --check incomplete. Every other unknown means unreadable live
+// data and --check must not pass.
+export const ALLOWLISTED_UNKNOWN_FIELDS: readonly string[] = ["layers.knowledge_base"];
+
+export const incompleteRows = (rows: DriftRow[]): DriftRow[] =>
+  rows.filter((row) => row.status === "unknown" && !ALLOWLISTED_UNKNOWN_FIELDS.includes(row.field));
+
+export const hasIncomplete = (rows: DriftRow[]) => incompleteRows(rows).length > 0;

@@ -52,6 +52,7 @@ status: complete
 - Secret-pattern scan over `MEETINGS-SETUP.md` and the three phase 38 SUMMARY files for `sk-` and `tvs-` prefixes, long hex or base64 tokens, an `x-site-key` value and email-style addresses (excluding the public business and handle names): no match.
 
 ## Evidence map (PROV-01 to PROV-07)
+> Superseded corpus counts (record kept, not rewritten): this map describes the 2026-10-14 corpus (38 documents, six chapter decks). The 2026-11-19 republish recorded in `MEETINGS-SETUP.md` supersedes it — 48 documents (37 manifest plus eleven chapter decks) and an eleven-entry `TAVUS_CHAPTER_DOCUMENTS` — and HEAD `CHAPTERS` is eleven decks (`how-we-build` plus ten plan decks).
 
 Independent re-checks were run by the orchestrator after the plan 02 executor reported success; they are marked (O).
 
