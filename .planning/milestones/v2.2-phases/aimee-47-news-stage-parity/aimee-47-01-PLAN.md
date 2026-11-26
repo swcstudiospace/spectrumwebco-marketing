@@ -50,19 +50,19 @@ requirements:
   - NST-08
 must_haves:
   truths:
-    - /news/[slug] renders the Edition Stack rig (folded broadsheets, masthead with three desk tabs, photo frame, post tile, source clips) and no other rig shares its shape or readout title, per D-03.
+    - /news/[slug] renders the Rotary Press rig (folded broadsheets, masthead with three desk tabs, photo frame, post tile, source clips) and no other rig shares its shape or readout title, per D-03.
     - Every C5 scene key resolves to a defined state, the lead desk lights through latest.<desk> and hero.<desk>, section labels cover up to 16 sections, and unknown values fall back to the plain scene, per D-04 and D-05.
     - No news chapter except the hero intrudes into the text column at 1280x800, 1366x768, 1440x900 and 1920x1080, and the hero and 1024x768 never exceed the blog reference at the same width, per D-07.
-    - The hero orbit is ring() at scale 1 with ORBIT_MOVE, and every body formation uses BODY_MOVE and BODY_SCALE, is centred, has no frac wrap and turns at most 45 degrees per keyframe, per D-06.
+    - The hero orbit is ring() at scale 1 with LANDING_ORBIT, and every body formation uses LANDING_BODY, is centred, has no frac wrap and turns at most 45 degrees per keyframe, per D-06.
     - The click ping draws on rig.surface for wire and paper, every formation sits within the ping reach, and every rig without surface is unchanged, per D-08.
     - News cards carry the product-card classes and effects, archive and next-story cards are compact, desk chips use .tag, and .news-chip is gone, per D-09.
     - Only post and end are dark on the article, sources stays blueprint, and the draft copy comes from lib/content.ts, per NST-07.
   artifacts:
-    - lib/rigs/kit.ts exports ORBIT_MOVE, BODY_MOVE and BODY_SCALE, and Rig has surface (default 0).
-    - lib/rigs/paper.ts builds the Edition Stack and lib/rigs/states/paper.ts exports PAPER.
+    - lib/rigs/kit.ts exports ORBIT_MOVE, BODY_MOVE, LANDING_ORBIT and LANDING_BODY, and Rig has surface (default 0).
+    - lib/rigs/paper.ts builds the Rotary Press and lib/rigs/states/paper.ts exports PAPER.
     - lib/news-stage.ts derives news scene keys and labels as a pure module.
     - lib/news-stage.test.ts and lib/rigs/news-stage-geometry.test.ts cover derivation and the overlap rule.
-    - playwright.config.ts and e2e/news.spec.ts run under npm run test:e2e.
+    - playwright.config.ts and e2e/stage.spec.ts plus e2e/hero-clearance.spec.ts run under npm run test:e2e.
   key_links:
     - lib/motion/spine.ts maps each Chapter scene through stateFor in lib/rigs/states/index.ts to the wire and paper state tables.
     - lib/motion/live.ts ping() reads Rig.surface from lib/rigs/kit.ts.
@@ -71,8 +71,10 @@ must_haves:
 ---
 
 <objective>
-Bring the News stages to parity with the Blog stages: a distinct Edition Stack for the article, centred Blog-family motion and size on both news rigs, cameras that keep the cubes off the text, a click ping drawn on the visible surface, product-card news cards, and guards that hold all of it. Purpose: close NST-01 through NST-08 without changing any non-news page.
+Bring the News stages to parity with the Blog stages: a distinct Rotary Press for the article, centred landing-family motion and size on both news rigs, cameras that keep the cubes off the text, a click ping drawn on the visible surface, product-card news cards, and guards that hold all of it. Purpose: close NST-01 through NST-08 without changing any non-news page.
 </objective>
+
+> **Supersession (owner-approved 2026-11-16):** rig names landed as Rotary Press and Newswire Ground Station (`lib/rigs/meta.ts:45,47`) instead of Edition Stack / Newswire Tower; the landing motion constants are `LANDING_ORBIT` / `LANDING_BODY` (`lib/rigs/kit.ts`) instead of `BODY_SCALE`; the e2e files are `e2e/stage.spec.ts` and `e2e/hero-clearance.spec.ts` with fixtures `e2e/fixtures/news/e2e-lead-story.md` and `e2e/fixtures/news/e2e-second-story.md` instead of `e2e/news.spec.ts`, `e2e/blog.spec.ts` and `e2e-sample-story.md`. Code was not renamed to match the original plan text.
 
 <execution_context>
 @~/.claude/gsd-core/workflows/execute-plan.md
@@ -104,7 +106,7 @@ Bring the News stages to parity with the Blog stages: a distinct Edition Stack f
 <task type="auto">
   <name>Task 1: Shared kit surface, motion constants and ping surface</name>
   <files>lib/rigs/kit.ts, lib/motion/live.ts, lib/rigs/book.ts, lib/rigs/library.ts</files>
-  <action>Add `surface?: number` to the createKit options and `surface: number` to Rig, default 0. Export `ORBIT_MOVE = { frames: 6, reach: 0.4 }`, `BODY_MOVE = { frames: 8, reach: 0.5 }` and `BODY_SCALE = 0.72` as const. In live.ts draw the rings at `rig.surface + 0.03 + k * 0.01`, the disc at `rig.surface + 0.02`, and the click and hover plane at y = rig.surface. Switch book and library to the constants with a spread, value-identical, per D-06 and D-08.</action>
+  <action>Add `surface?: number` to the createKit options and `surface: number` to Rig, default 0. Export `ORBIT_MOVE = { frames: 6, reach: 0.4 }`, `BODY_MOVE = { frames: 8, reach: 0.5 }`, `LANDING_ORBIT = { frames: 4, reach: 1 }` and `LANDING_BODY = { frames: 16, reach: 0.96 }` as const. In live.ts draw the rings at `rig.surface + 0.03 + k * 0.01`, the disc at `rig.surface + 0.02`, and the click and hover plane at y = rig.surface. Switch book and library to the constants with a spread, value-identical, per D-06 and D-08.</action>
   <verify>
     <automated>npx tsc --noEmit</automated>
   </verify>
@@ -112,9 +114,9 @@ Bring the News stages to parity with the Blog stages: a distinct Edition Stack f
 </task>
 
 <task type="auto">
-  <name>Task 2: Newswire Tower centred family motion and desk-lit states</name>
+  <name>Task 2: Newswire Ground Station centred family motion and desk-lit states</name>
   <files>lib/rigs/wire.ts, lib/rigs/states/wire.ts</files>
-  <action>Replace the +x-biased formations with centred ones: hero orbit as ring() with ORBIT_MOVE, every other formation with BODY_MOVE and BODY_SCALE, no frac wrap, about 180 degrees of yaw per hold, at most 45 degrees per keyframe, max height 5.5, all units within floorRadius * 1.25. Pass surface as the plinth deck height. Define every C5 wire scene, including `latest.ai`, `latest.tech` and `latest.web3` with labels `["board", "<desk>"]`, per D-04, D-06 and D-08.</action>
+  <action>Replace the +x-biased formations with centred ones: hero orbit as ring() with LANDING_ORBIT, every other formation with LANDING_BODY, no frac wrap, about 180 degrees of yaw per hold, at most 45 degrees per keyframe, max height 5.5, all units within floorRadius * 1.25. Pass surface as the plinth deck height. Define every C5 wire scene, including `latest.ai`, `latest.tech` and `latest.web3` with labels `["board", "<desk>"]`, per D-04, D-06 and D-08.</action>
   <verify>
     <automated>npx vitest run lib/news-stage.test.ts lib/rigs/news-stage-geometry.test.ts</automated>
   </verify>
@@ -122,13 +124,13 @@ Bring the News stages to parity with the Blog stages: a distinct Edition Stack f
 </task>
 
 <task type="auto">
-  <name>Task 3: Edition Stack rig and states</name>
+  <name>Task 3: Rotary Press rig and states</name>
   <files>lib/rigs/paper.ts, lib/rigs/states/paper.ts, lib/rigs/meta.ts</files>
-  <action>Rebuild paper as the Edition Stack: folded broadsheets that fan per section, a masthead with three desk tabs (ai, tech, web3), a photo frame, a post tile and source clips, with no lamp, page turning or press machinery. Anchors `masthead`, `photo`, `post`, `sources`, `faq`, `sec-0`..`sec-15`. Export `PAPER = { sheets: 8, sections: 16, base: 0.34, fanStep: 11.25, gap: 0.085 }`. Define every C5 paper scene with the C6 labels; the fan advances monotonically from s0 to s15. Only post and end are dark; sources stays blueprint. Surface is the base top. Readout title "Edition Stack" in meta.ts, per D-03, D-04, D-06 and NST-07.</action>
+  <action>Rebuild paper as the Rotary Press: folded broadsheets that fan per section, a masthead with three desk tabs (ai, tech, web3), a photo frame, a post tile and source clips, with no lamp, page turning or press machinery. Anchors `masthead`, `photo`, `post`, `sources`, `faq`, `sec-0`..`sec-15`. Export `PAPER = { sheets: 8, sections: 16, scale: 1, base: 0.34, engineX: 0.8, swarmX: 0.65 }`. Define every C5 paper scene with the C6 labels; the fan advances monotonically from s0 to s15. Only post and end are dark; sources stays blueprint. Surface is the base top. Readout title "Rotary Press" in meta.ts, per D-03, D-04, D-06 and NST-07.</action>
   <verify>
     <automated>npx vitest run lib/news-stage.test.ts</automated>
   </verify>
-  <done>The article stage shows the Edition Stack, every paper scene resolves, and the dark and blueprint flags match NST-07.</done>
+  <done>The article stage shows the Rotary Press, every paper scene resolves, and the dark and blueprint flags match NST-07.</done>
 </task>
 
 <task type="auto">
@@ -163,8 +165,8 @@ Bring the News stages to parity with the Blog stages: a distinct Edition Stack f
 
 <task type="auto">
   <name>Task 7: Guards</name>
-  <files>lib/news-stage.test.ts, lib/rigs/news-stage-geometry.test.ts, package.json, playwright.config.ts, e2e/news.spec.ts, e2e/blog.spec.ts, e2e/fixtures/news/e2e-sample-story.md</files>
-  <action>Vitest: scene and label derivation, the fallback, the motion family limits (scale, frames, reach, yaw per keyframe, height, reach radius) and the overlap rule on the real camera chain. Add @playwright/test as a dev dependency and `test:e2e`, with playwright.config.ts using system Chrome (channel chrome) and SwiftShader WebGL and a testDir of e2e/ outside vitest's include. e2e/news.spec.ts covers render, the aria-hidden canvas, a clean console, the stage ping, rapid clicks, reduced motion, the WebGL fallback, the unknown-slug 404, the card classes and breakpoint screenshots. e2e/blog.spec.ts holds the same checks on the blog reference. The fixture story loads through NEWS_CONTENT_DIR, per D-07, D-08, D-10 and D-12.</action>
+  <files>lib/news-stage.test.ts, lib/rigs/news-stage-geometry.test.ts, app/news/news-pages.test.ts, package.json, playwright.config.ts, e2e/stage.spec.ts, e2e/hero-clearance.spec.ts, e2e/fixtures/news/e2e-lead-story.md, e2e/fixtures/news/e2e-second-story.md</files>
+  <action>Vitest: scene and label derivation, the fallback, the motion family limits (scale, frames, reach, yaw per keyframe, height, reach radius) and the overlap rule on the real camera chain. Add @playwright/test as a dev dependency and `test:e2e`, with playwright.config.ts using bundled Chromium and SwiftShader WebGL and a testDir of e2e/ outside vitest's include. e2e/stage.spec.ts covers render, the aria-hidden canvas, a clean console, the stage ping, rapid clicks, reduced motion, the WebGL fallback, the unknown-slug 404 and the card classes, on the news pages and, as the reference, the blog pages. e2e/hero-clearance.spec.ts holds the hero clearance checks at 1920, 1440, 1366, 1280 and 1024 pixels with drift and bob sweeps. The fixture stories load through NEWS_CONTENT_DIR, per D-07, D-08, D-10 and D-12.</action>
   <verify>
     <automated>npx vitest run && npm run test:e2e</automated>
   </verify>
@@ -206,7 +208,7 @@ The geometry test is the proof for NST-03. The e2e suite is the proof for the pi
 </verification>
 
 <success_criteria>
-NST-01 through NST-08 are met. The news stages use the Blog motion and size family, the article shows the Edition Stack, no non-hero chapter crosses the text at 1280 and up, the ping draws on the visible surface, the cards are product cards, and tsc, lint, vitest, e2e and the keyless build pass. Non-news pages are unchanged.
+NST-01 through NST-08 are met. The news stages use the Blog motion and size family, the article shows the Rotary Press, no non-hero chapter crosses the text at 1280 and up, the ping draws on the visible surface, the cards are product cards, and tsc, lint, vitest, e2e and the keyless build pass. Non-news pages are unchanged.
 </success_criteria>
 
 <output>

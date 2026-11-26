@@ -22,6 +22,7 @@ import { resolveSeoFields } from "@/lib/seo-text";
 import { getXPost, xPostId, type XPost } from "@/lib/x-post";
 import { hostOf, isOwnHost } from "@/lib/own-url";
 import { must } from "@/lib/must";
+import { PAPER } from "@/lib/rigs/states/paper";
 
 // NEWS_CONTENT_DIR is the e2e fixtures seam.
 const NEWS_DIR = process.env.NEWS_CONTENT_DIR ? path.resolve(process.env.NEWS_CONTENT_DIR) : path.join(process.cwd(), "content", "news");
@@ -110,6 +111,11 @@ export function parseStory({ file, text }: ContentFile): NewsItem | null {
   const title = String(data.title ?? "").trim() || humanise(slug);
   const summary = String(data.summary ?? data.description ?? "").trim();
   const [lead, ...rest] = splitSections(content);
+  // The article rig has one state per section (PAPER.sections), so extra sections would render as chapters that all
+  // share the last scene. Cap here instead of collapsing silently, and say so naming the story.
+  if (rest.length > PAPER.sections) {
+    console.warn(`News story "${slug}": ${rest.length} sections exceed the ${PAPER.sections} Rotary Press states; sections ${PAPER.sections + 1} and beyond are dropped`);
+  }
   const words = content.split(/\s+/).filter(Boolean).length + summary.split(/\s+/).filter(Boolean).length;
   // Stored as the canonical post URL whatever the file wrote (a bare id or any x.com/twitter.com form), so every
   // consumer, the RSS <comments> element among them, gets a link.
@@ -128,7 +134,7 @@ export function parseStory({ file, text }: ContentFile): NewsItem | null {
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
     words,
     intro: toHtml(must(lead, "lead section").lines.join("\n")),
-    sections: rest.map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
+    sections: rest.slice(0, PAPER.sections).map((s) => ({ id: slugify(s.title), title: s.title, html: toHtml(s.lines.join("\n")) })),
     faq: toFaq(data.faq),
     x: xId ? `https://x.com/i/status/${xId}` : null,
     image: toImage(data.image, data.image_alt, data.image_credit, title),

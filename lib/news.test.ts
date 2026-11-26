@@ -11,6 +11,7 @@ const dir = vi.hoisted(() => {
 
 import { getNews, parseStory } from "@/lib/news";
 import { must } from "@/lib/must";
+import { PAPER } from "@/lib/rigs/states/paper";
 
 beforeAll(() => {
   fs.mkdirSync(dir, { recursive: true });
@@ -143,6 +144,27 @@ describe("news content directory", () => {
       expect(() => getNews()).toThrow(`Content directory "${path.resolve(dir)}" does not exist`);
     } finally {
       fs.mkdirSync(dir, { recursive: true });
+    }
+  });
+});
+
+describe("news sections cap", () => {
+  it("caps a story with more sections than the article rig has states, and warns naming the story", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const body = Array.from({ length: PAPER.sections + 4 }, (_, k) => `## Section ${k}\n\nBody ${k}.`).join("\n\n");
+      const item = must(
+        parseStory({ file: "long.md", text: `---\ntitle: Orbit\nsummary: Orbit.\ndate: 2026-10-20\n---\nLead.\n\n${body}\n` }) ?? undefined,
+        "story",
+      );
+      expect(item.sections).toHaveLength(PAPER.sections);
+      expect(item.sections.at(-1)?.title).toBe(`Section ${PAPER.sections - 1}`);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const message = String(warn.mock.calls[0]?.[0] ?? "");
+      expect(message).toContain('"long"');
+      expect(message).toContain(String(PAPER.sections + 4));
+    } finally {
+      warn.mockRestore();
     }
   });
 });
