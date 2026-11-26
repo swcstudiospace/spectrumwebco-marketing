@@ -9,7 +9,23 @@ const draft = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/x-draft", () => ({ getXDraft: () => draft.current }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: () => {} }),
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+
+// EC-43 toggle: when set, the wire reads empty and the index must render its empty state.
+const support = vi.hoisted(() => ({ emptyWire: false }));
+
+vi.mock("@/lib/news", async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown> & { getNewsWithMedia: () => Promise<never[]> };
+  return {
+    ...actual,
+    getNewsWithMedia: () => (support.emptyWire ? Promise.resolve([]) : actual.getNewsWithMedia()),
+  };
+});
 
 import NewsArticlePage from "@/app/news/[slug]/page";
 import NewsPage from "@/app/news/page";
@@ -43,6 +59,18 @@ describe("/news", () => {
     expect(lead).toBeGreaterThan(-1);
     const scene = [...html.slice(0, lead).matchAll(/data-scene="([^"]*)"/g)].at(-1)?.[1];
     expect(scene).toBe("latest.tech");
+  });
+  it("renders the index empty state when the wire has no stories (EC-43 / REG-42)", async () => {
+    support.emptyWire = true;
+    try {
+      const html = renderToStaticMarkup(await NewsPage());
+      expect(html).toContain('data-rig="wire"');
+      expect(html).toContain('data-scene="empty"');
+      expect(html).toContain(news.empty.title);
+      expect(html).toContain(news.empty.body);
+    } finally {
+      support.emptyWire = false;
+    }
   });
 });
 
@@ -90,5 +118,9 @@ describe("/news/[slug]", () => {
     expect(html.match(/<article\b[^>]*data-spine/g)).toHaveLength(1);
     expect(html).toContain(news.article.related);
     expect(html).toContain("/news/e2e-second-story");
+  });
+
+  it("answers an unknown slug with 404, not a crash (EC-06 / REG-06)", async () => {
+    await expect(article("no-such-story")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });

@@ -5,7 +5,9 @@ threats_open: 0
 asvs_level: 1
 block_on: high
 audited: 2026-10-18
-re_audited: 2026-10-18
+re_audited: 2026-11-26
+secure_phase_reverified: 2026-11-26
+verified_head: 448276c1192835952dfeb3b08d521d311c94701e
 ---
 
 # Phase 47 Security Audit: News stage parity
@@ -21,6 +23,40 @@ re_audited: 2026-10-18
 |------|------|--------|
 | 2026-10-18 | Initial audit | OPEN_THREATS, `threats_open: 0`. T-47-01 was open (medium, non-blocking): content-derived label text reached `innerHTML` through the scramble tween at `lib/motion/live.ts:420`. UF-47-01 was raised at high for live X card credit text reaching the same sink. UF-47-02 was raised at low. |
 | 2026-10-18 | Re-audit after the sink fix | SECURED, `threats_open: 0`. All four scramble tweens now write `textContent`. T-47-01 and UF-47-01 are closed. UF-47-02 is accepted at low. |
+| 2026-11-26 | Retro secure-phase verification at HEAD `448276c` | SECURED, `threats_open: 0`. All 6 registered threats re-checked at HEAD (table below); UF-47-01 closed, UF-47-02 accepted low; NST-04/NST-05/SC6 recorded as external owner evidence, no browser/device runs. |
+
+
+## Retro secure-phase verification (2026-11-26, HEAD `448276c`)
+
+**Verdict re-confirmed:** SECURED. **ASVS level:** 1 (grep-level presence at HEAD, as before). **block_on:** high. **threats_open:** 0.
+**Scope:** T-47-01..T-47-06 from `aimee-47-01-PLAN.md` `<threat_model>`, re-checked against HEAD `448276c` (sources moved since the historical `cfc753f`/`ea6cda0` digests, and `verification.status` for this phase dir reports `stale` on SUMMARY, `app/news/news-pages.test.ts`, `lib/content.ts`, `lib/rigs/news-stage-geometry.test.ts`, `package.json` — none of that drift touches a mitigation, see drift note below). No builds, tests, e2e, browser or device runs were done for this pass; no files other than this SECURITY.md were written. SUMMARY `## Threat Flags`: none present (the earlier sweep found UF-47-01/UF-47-02 instead).
+
+### Threats re-checked at HEAD (all CLOSED, threats_open still 0)
+
+| Threat ID | Category | Severity | Disposition | HEAD evidence |
+|-----------|----------|----------|-------------|---------------|
+| T-47-01 | Tampering | medium | mitigate | `clampLabel` code-point cap 72 default, 48 for section labels, applied to lead title, section titles and hero credit (`lib/news-stage.ts:24-35,52,75-76`). React-escaped `data-text` (`components/EngineStage.tsx:55`), CSS `attr()` and text-only sinks: `textContent` scramble tweens at `lib/motion/live.ts:269,449`, `lib/motion/hud.ts:30`, `lib/motion/spine.ts:700`; no `innerHTML` in `lib/motion`. |
+| T-47-02 | Tampering | medium | mitigate | `deskKey` whitelists SI/Tech/Web3, returns null otherwise (`lib/news-stage.ts:9-15`); `deskScene` closed set hero/latest + desk suffix (`lib/news-stage.ts:17-20`); `stateFor` falls back `table[key] ?? must(table.hero)` (`lib/rigs/states/index.ts:73-76`); slug page emits only `deskScene("hero", category)` and bounded `s${Math.min(k, PAPER.sections-1)}` (`app/news/[slug]/page.tsx:60-61`). |
+| T-47-03 | Information disclosure | medium | mitigate | `NEWS_DIR` from `process.env.NEWS_CONTENT_DIR` only, `path.resolve`d, else `content/news` (`lib/news.ts:26-27`); read-only `readdirSync`/`readFileSync` of `.md` files in `lib/blog.ts:179-190` (`contentFiles`); slug lookup via `collectionFile` rejects `_`/slash/`..` (`lib/blog.ts:193-201`) and `getNewsItem` reads only that file (`lib/news.ts:169-173`); set only by e2e/test paths, never request-derived. |
+| T-47-04 | Tampering | low | mitigate | `@playwright/test ^1.64.1` still under `devDependencies` (`package.json:43`); no `dependencies` entry; only e2e/config import it. |
+| T-47-05 | Denial of service | low | mitigate | Reused `live.ts` handler: same listener set `pointermove`/`resize`/`pointerleave`/`click` (`lib/motion/live.ts:521-524`); no `fetch`/`sendBeacon`/`localStorage`/`sessionStorage` in `lib/motion/live.ts`; ping plane offset by `rig.surface`, no new listener/network/storage. |
+| T-47-06 | Tampering | high | mitigate | Article body still `toHtml` (`lib/news.ts:12,131`); sinks are the pre-existing `dangerouslySetInnerHTML` path fed by `toHtml` output (`components/ArticleBeats.tsx:27,74`), no **new** sink in news pages (`app/news/[slug]/page.tsx` draft card renders `draft.text` as React text with `news-draft__text` class, no inline style). |
+
+### Unregistered flags & drift at HEAD
+
+- **UF-47-01 (high, live X credit → scramble sink):** CLOSED — all sinks are `textContent` as above; no `innerHTML`/`outerHTML`/`insertAdjacentHTML` in `lib/` (grep empty).
+- **UF-47-02 (low, e2e fixture `.next`):** ACCEPTED — unchanged accepted risk, see Accepted Risks below.
+- **Drift since `ea6cda0` (last verified digest):** no mitigation file changed — `lib/news-stage.ts`, `lib/news.ts`, `lib/motion/{live,hud,spine}.ts`, `lib/rigs/states/index.ts` have zero diff vs `ea6cda0`. Drift is only: `lib/content.ts` (tool/Realm copy, `repoLicence*` interpolations — static strings, not content-derived label input), `package.json` (Next 16.4.3→16.4.6, zod 4.1.12→4.6.6, vite 8.3.3→8.3.8, added `audit:mobile` script — Playwright stays dev-only), `components/news/NewsFeed.tsx` (debounce via `@tanstack/react-pacer`, no new sink/network/storage), `app/news/news.css` (chip contrast violet-700). None reopens a threat.
+
+### External evidence — recorded, not pursued (no browser/device runs)
+
+| Item | What it is | Security relevance |
+|------|------------|--------------------|
+| NST-04 "centred" (owner visual check) | Whether formations read as centred is a design judgement for the owner; geometry tests assert invariants, not aesthetics. | None — no injection, disclosure or DoS surface. Recorded as external owner evidence only; no browser run performed. |
+| NST-05 floor / surface (owner visual check) | Whether the ping rings visibly draw on the deck vs floor is a live-render check for the owner; code keeps `rig.surface` plane + identity-root guard (`lib/rigs/news-stage-geometry.test.ts`). | None — no new listener/sink; DoS posture (T-47-05) holds regardless of drawn height. Recorded as external evidence only; no device run performed. |
+| SC6 flake classification (owner decision) | `auth-phone.spec.ts` flake accept/reject is an owner judgement on log evidence; full e2e already passed per prior verification record. | None — a test-flake classification, not a shipped-code threat. Recorded as external evidence only; no e2e run performed. |
+
+These three are **not** counted in `threats_open`: they are owner visual/judgement items outside the STRIDE register, and this pass made no browser/device attempt to close them (per assignment: recorded as external evidence, never pursued).
 
 ## Re-audit: HTML sink sweep (2026-10-18)
 

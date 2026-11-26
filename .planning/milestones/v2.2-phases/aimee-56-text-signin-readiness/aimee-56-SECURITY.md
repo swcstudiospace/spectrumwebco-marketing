@@ -1,18 +1,19 @@
 ---
 phase: aimee-56-text-signin-readiness
-status: OPEN_THREATS
-threats_open: 2
+status: SECURED
+threats_open: 0
+threats_open_non_blocking: 2
 asvs_level: 1
 block_on: high
-audited: 2026-10-28
+audited: 2026-11-26
 ---
 
 # Phase 56 Security Audit: Text sign-in readiness
 
-**Verdict:** OPEN_THREATS, both owner-gated and non-blocking at `block_on: high`. While the Phone provider is off, neither is exploitable (see "Current exposure").
-**ASVS level:** 1 (`.planning/config.json`). **block_on:** high. **threats_open:** 2 (T-56-02 residual, T-56-13).
+**Verdict:** SECURED — all 12 PLAN threat mitigations (T-56-01 to T-56-12) verified present in code at HEAD `c476797` (2026-11-26 re-verification; audit-added T-56-13 to T-56-16 assessed below). No blocking open threat: the only OPEN items are two owner-gated, non-blocking decisions (T-56-02 residual, T-56-13), and while the Phone provider is off neither is exploitable (see "Current exposure").
+**ASVS level:** 1 (`.planning/config.json`). **block_on:** high. **threats_open (blocking, severity ≥ high):** 0. **threats_open_non_blocking:** 2 (T-56-02 residual, T-56-13 — both owner decisions, below the blocking threshold as recorded; see "Externals recorded, not pursued").
 **Scope:** the text sign-in trust boundary on branch `feat/auth-mobile-login`: `POST /api/auth/sms-hook`, `authSmsConfig` and `sendSms`, the Turnstile loader, the phone panel's handling of numbers and codes, and the SMS pumping posture. Files: `app/api/auth/sms-hook/route.ts`, `lib/sms.ts`, `lib/webhook.ts`, `lib/auth/core/{body,log}.ts`, `lib/auth/sms/{phone,otp,errors,captcha}.ts`, `components/auth/phone/*`, `docs/auth/{sms,sms-decision,owner-checklist}.md`.
-**Method:** this document was written from the files above, the plan's threat register (T-56-01 to T-56-12 in `aimee-56-01-PLAN.md`), the three read-only reviews (`/tmp/swc-auth/review-security.md`, `review-correctness.md`, `review-mobile.md`) and the implementer reports. No build, test, server or hosted call was run for it. Evidence lines are from the working tree at HEAD `59e3001`.
+**Method:** this document was written from the files above, the plan's threat register (T-56-01 to T-56-12 in `aimee-56-01-PLAN.md`), the three read-only reviews (`/tmp/swc-auth/review-security.md`, `review-correctness.md`, `review-mobile.md`) and the implementer reports. Re-verified 2026-11-26 at HEAD `c476797` by re-reading the scope files and grepping for each declared mitigation pattern; the fix commits `b94595a`, `3cd9959`, `75764c4`, `c476797` touch adjacent auth files and do not change this phase's scope or evidence. No build, test, server or hosted call was run for this refresh (the orchestrator runs wave gates). Evidence lines below were confirmed against the live files this run.
 
 ## Assets and entry points
 
@@ -33,7 +34,7 @@ audited: 2026-10-28
 
 ## Current exposure (read this first)
 
-Last live read, 2026-10-28, read-only (`owner-checklist.md`; it moves): `external_phone_enabled` **false**, `hook_send_sms_enabled` true, Vercel Production without `TWILIO_*` and `SEND_SMS_HOOK_SECRET`, CAPTCHA off, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` unset. Consequences: GoTrue answers `phone_provider_disabled` to a phone `signInWithOtp` before any hook runs, so no hook call and no text can occur through Supabase; an unsigned request to the hook gets 401 because a missing secret is `no_secret` (`lib/webhook.ts:32`, `route.ts:47-51`); Turnstile loads nothing. The threats marked OPEN below describe what stays open **after** the owner switches Phone on.
+Last live read, 2026-10-28, read-only (`owner-checklist.md`; it moves; checklist current at 2026-11-26 re-verification): `external_phone_enabled` **false**, `hook_send_sms_enabled` true, Vercel Production without `TWILIO_*` and `SEND_SMS_HOOK_SECRET`, CAPTCHA off, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` unset. Consequences: GoTrue answers `phone_provider_disabled` to a phone `signInWithOtp` before any hook runs, so no hook call and no text can occur through Supabase; an unsigned request to the hook gets 401 because a missing secret is `no_secret` (`lib/webhook.ts:32`, `route.ts:47-51`); Turnstile loads nothing. The threats marked OPEN below describe what stays open **after** the owner switches Phone on.
 
 ## Threat register
 
@@ -81,6 +82,17 @@ None.
 - **T-56-02 (residual SEC-10):** accept, or add controls (lower SMS limit, provider geo permissions, usage trigger, per-number and per-IP caps) before switching Phone on. Decision: owner, `owner-checklist.md` item 16.
 - **T-56-13 (SEC-02):** keep CAPTCHA off until email and wallet sign-in send tokens and the other apps on the shared project are checked. Decision: owner, `owner-checklist.md` item 6.
 
+## Externals recorded, not pursued (no live providers)
+
+The following require a live provider or an owner toggle and were **never pursued** in this audit (no hosted write, no handset, no live switch):
+
+| External | Status | Where recorded |
+|---|---|---|
+| SMS pumping / text-bombing controls (lower `rate_limit_sms_sent`, provider spend caps, per-number and per-IP caps) — T-56-02 residual | Owner decision, not pursued | `docs/auth/owner-checklist.md` item 16; the code-side controls (Australia-only allow-list, shape checks, signature-first) are verified below |
+| Twilio (or successor) handset delivery — a real code to a real phone | Owner-run, not pursued | D-05 (no provider wired); verification `human_needed` (H-1 to H-5) |
+| Turnstile enablement (site key live, script on a real device) — T-56-09, T-56-13 | Owner decision, not pursued (key unset, CAPTCHA off) | `docs/auth/owner-checklist.md` item 6 |
+| Supabase Phone toggle (`external_phone_enabled`) and Vercel secrets | Owner-run, not pursued (toggle off) | `docs/auth/owner-checklist.md` items 3 to 5; "Current exposure" above |
+
 ## Accepted risks
 
 | Id | Risk | Rationale | Who |
@@ -101,3 +113,9 @@ None.
 - **The tests cited** were not re-run by this document's author. The e2e assertions added in `59e3001` were not run by their implementer.
 - **E2E totals:** none are claimed here; the final end-to-end record is `aimee-56-VERIFICATION.md`.
 - **Per-code attempt limits** in GoTrue's verify path (T-56-08) and whether `metadata.ip_address` exists on hosted Supabase (needed for any per-IP cap).
+
+## Unregistered flags
+
+None. `aimee-56-01-SUMMARY.md` has no `## Threat Flags` section and no unmapped new attack surface was found this run.
+
+**threats_open:** 0

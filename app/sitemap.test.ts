@@ -33,6 +33,7 @@ vi.mock("@/lib/blog", async (importOriginal) => {
 });
 
 import { getPosts } from "@/lib/blog";
+import { tools } from "@/lib/content";
 import { absUrl, latest } from "@/lib/feed";
 import { getNews } from "@/lib/news";
 import { getProductCaseStudies } from "@/lib/product-case-studies";
@@ -80,6 +81,17 @@ describe("sitemap", () => {
     expect(getPosts()).toHaveLength(10);
     expect(urls).toContain(absUrl("/blog/page/2"));
     expect(urls).not.toContain(absUrl("/blog/page/3"));
+  });
+
+  it("lists every tool page exactly once, so a missing tool entry is omitted explicitly (EC-44/REG-43)", async () => {
+    const entries = await sitemap();
+    const urls = entries.map((entry) => entry.url);
+    for (const tool of tools.items) {
+      expect(urls.filter((url) => url === absUrl(`/tools/${tool.slug}`)), tool.slug).toHaveLength(1);
+    }
+    expect(urls).toContain(absUrl("/tools/realm"));
+    const toolPaths = urls.filter((url) => new URL(url).pathname.startsWith("/tools/") && new URL(url).pathname !== "/tools");
+    expect(toolPaths.sort()).toEqual(tools.items.map((tool) => absUrl(`/tools/${tool.slug}`)).sort());
   });
 });
 

@@ -1,28 +1,25 @@
 ---
 phase: aimee-46-floating-generative-build-plan-board
-verified: 2026-11-12T08:21:35Z
+verified: 2026-11-26T15:56:00Z
 status: human_needed
 score: 7/7 observable truths have offline behavioral or direct code evidence; human visual acceptance pending
 behavior_unverified: 0
 overrides_applied: 0
 covered_files:
-  - .planning/REQUIREMENTS.md
-  - .planning/ROADMAP.md
-  - .planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/README.md
-  - .planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/entry.tsx
-  - .planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/run.mjs
-  - .planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/shell.html
-  - .planning/phases/28-visual-qa-documentation-and-knowledge-base-upgrade/qa-harness/stubs/daily-js.ts
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-01-PLAN.md
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-01-SUMMARY.md
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-02-PLAN.md
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-02-SUMMARY.md
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-03-PLAN.md
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-03-SUMMARY.md
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-04-PLAN.md
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-04-SUMMARY.md
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-CONTEXT.md
-  - .planning/phases/aimee-46-floating-generative-build-plan-board/aimee-46-VALIDATION.md
+  - .planning/milestones/v2.2-REQUIREMENTS.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-01-PLAN.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-01-SUMMARY.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-02-PLAN.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-02-SUMMARY.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-03-PLAN.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-03-SUMMARY.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-04-PLAN.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-04-SUMMARY.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-CONTEXT.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-REVIEW-DISPOSITION.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-REVIEW-FIX.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-REVIEW.md
+  - .planning/milestones/v2.2-phases/aimee-46-floating-generative-build-plan-board/aimee-46-VALIDATION.md
   - app/api/meetings/genui/route.test.ts
   - app/api/meetings/genui/route.ts
   - components/draft/BuildPlanBoard.tsx
@@ -37,109 +34,111 @@ covered_files:
   - lib/call-scene.ts
   - lib/ming-build-plan-scene.test.ts
   - lib/ming-build-plan-scene.ts
-  - lib/must.ts
+  - lib/ming-room-scene-focus.test.ts
   - lib/room-events.test.ts
   - lib/room-events.ts
   - lib/stage-float.ts
-covered_digest: "v3:sha256:b5b510a87b7784f6a0a8ee046197806d560e76e453adc3e7b04ce3ccc84478b6"
-decision_coverage:
-  honored: 13
-  total: 13
-  not_honored: []
+covered_digest: "v3:sha256:f525eb393fb28889cffcbdb698e0bee88d5e8fc1de83a79a36d7dcae3ac6cba2"
 behavior_unverified_items: []
 re_verification:
   previous_status: human_needed
-  previous_score: 7/7 (2026-11-10, digest v3:sha256:b53604b7...)
+  previous_score: 7/7 (2026-11-26T15:49:00Z, digest v3:sha256:c0cf3ebd...)
   gaps_closed: []
   gaps_remaining: []
   regressions: []
-  notes: "Regenerated 2026-11-12. covered_files drops qa-harness/dist/bundle.js, which is absent from the working tree and not tracked at HEAD, so the previous digest is not comparable. Phase source files are clean in git status; latest touching commit is 9188502."
+  notes: "Re-verified at HEAD bb36f64 (review-fix commits 430f29a + bb36f64 on top of 220ce92). WR-01..WR-04 confirmed closed with file:line evidence below; IN-01 carried (dead _layout param, informational); IN-02 closed by 430f29a (broad try/catch removed from buildPlanScene). All 7 offline truths still hold after the fix changes; focused Vitest 8 files / 150 tests pass (up from 141: new WR-01..WR-04 tests). Joined-room visual assessment remains human-only; no harness or live provider run in this pass."
 human_verification:
   - test: "Visually assess the joined-room board in the phase-28 harness at 1440x900 and 390x844, including left, right, both, hide, shared slide, chapter, missing Ming, keyboard focus and reduced motion."
     expected: "Board and status are legible, focus is understandable, and video, captions or transcript, and call controls remain usable and visually clear."
-    why_human: "Geometry, hit testing and screenshots do not establish visual quality or usability. The QA_BOARD_* harness bundle must be regenerated (build.mjs) before it can be re-run on this tree."
+    why_human: "Geometry, hit testing and screenshots do not establish visual quality or usability. No live joined-room board was observed in this offline pass."
 ---
 
 # Phase 46: Floating generative build-plan board — Verification Report
 
-**Phase Goal:** While a visitor and Ming discuss a catalogue build plan, the joined video stage shows that plan as a floating board on Ming's right by default, or on her left, or on both sides, and the video, captions and call controls stay usable.
+**Phase Goal:** While a visitor and Ming discuss a catalogue build plan, the joined video stage shows that plan as a floating board on Ming's right by default, or on her left, or on both sides, and the video, captions and call controls stay visible and usable.
 
-**Verified:** 2026-11-12T08:21:35Z
+**Verified:** 2026-11-26T15:56:00Z
 **Status:** `human_needed`
-**Re-verification:** Yes. Prior report 2026-11-10 (`human_needed`, 7/7). This pass re-checked the code by grep and re-ran the focused Vitest set. Prior parent-reported browser-harness results were not re-run.
+**Re-verification:** Yes. Prior report 2026-11-26T15:49:00Z (`human_needed`, 7/7) at `220ce92`. This pass re-verified every truth against HEAD `bb36f64` after review-fix commits `430f29a` (aimee-45 WR-01..WR-05, incl. `samePlan` canonicalisation + broad-catch removal shared with phase 46) and `bb36f64` (aimee-46 WR-01..WR-04), with file:line evidence and a focused Vitest run (8 files, 150 tests, all passing). Browser-harness runs were not executed in this pass.
 
 ## Goal Achievement
 
 ### Observable Truths
 
-| #   | Truth | Status | Evidence |
-| --- | ----- | ------ | -------- |
-| 1 | Right/listening default and hide isolation (SC-1, BOARD-01) | ✓ VERIFIED (offline) | `BuildPlanBoard.tsx` defaults to shown and right; hide sets local state only. `lib/board-layout.test.ts` passes. Harness hide/reopen block at `run.mjs` (QA_BOARD_INTERACTIONS, ~line 2094) exists but was not re-run. |
-| 2 | One plan placed left, right or both (SC-2) | ✓ VERIFIED (offline) | `lib/board-layout.ts` `solveBoardLayout` handles left/right/both; `lib/board-layout.test.ts` and `lib/build-plan-board-ui.test.ts` pass in the Vitest run. |
-| 3 | Guarded catalogue/beat rows; pin/dismiss persistence (SC-3) | ✓ VERIFIED (offline) | `lib/build-plan-board.ts` applies the banned-text guard to rows and prunes unknown focus ids; `lib/build-plan-board.test.ts` passes. |
-| 4 | Final-transcript grounding and speaker/line IDs (BOARD-02) | ✓ VERIFIED (offline) | `lib/build-plan-board.test.ts:83-86` asserts an unfocused catalogue block gets `grounding: "catalogue"`, `speaker: null`, `lineId: null`. Passes. |
-| 5 | Narrow, shared and missing-Ming fallback; usable controls (SC-4, BOARD-03) | ✓ VERIFIED (offline) | Fallback branches in `lib/board-layout.ts`; status text in `BuildPlanBoard.tsx`; `lib/board-layout.test.ts` passes. QA_BOARD_LAYOUT not re-run this pass. |
-| 6 | Failed, unsafe, mismatched and superseded replies keep the accepted board and edits (SC-5, BOARD-04) | ✓ VERIFIED (code + offline) | `MingRoom.tsx:1210` gates replies with `acceptGenuiScene` (`lib/call-scene.ts:107`) and checks plan/slides/scene before `setRemote` (`:1216`). `app/api/meetings/genui/route.test.ts:143` covers the 4999/5000 ms throttle boundary and passes. |
-| 7 | Last displayed board freezes with an ended notice after joining ends (D-08/D-11) | ✓ VERIFIED (code + offline) | `BuildPlanBoard.tsx:252` `EndedBoard`; `:430` renders the frozen snapshot when not joined. `MingRoom.tsx` clears `remote` on teardown (`:1057`, `:1076`). `run.mjs:2103` QA_BOARD_ENDED block exists. Not re-run this pass. |
+| # | Truth | Status | Evidence |
+|---|-------|--------|----------|
+| 1 | Right/listening default and hide isolation (BOARD-01) | ✓ VERIFIED (offline) | `components/draft/BuildPlanBoard.tsx:323` defaults `preference` to `"right"`; `lib/board-layout.ts:118-119` same default in solver; `:191-193` Hide button calls `onHide` only (local visibility, no Daily/media call); `:179-188` Right/Left/Both switch buttons; `lib/board-layout.test.ts` passes. Hide-then-ended interaction now respects hide via WR-02 fix (see Truth 7). |
+| 2 | One plan placed left, right or both (BOARD-01) | ✓ VERIFIED (offline) | `lib/board-layout.ts:135-139` `solveBoardLayout` returns left (`live: columns.left`), both (`structure: columns.left`, `live: columns.right`), right (`live: columns.right`); `components/draft/BuildPlanBoard.tsx:179-188` renders the three controls; `lib/board-layout.test.ts` + `lib/build-plan-board-ui.test.ts` pass. Untouched by fix commits — holds. |
+| 3 | Guarded catalogue/beat rows; pin/dismiss persistence (BOARD-01/BOARD-02) | ✓ VERIFIED (offline) | `lib/build-plan-board.ts:73` widened `SECRET` (`sk[_-]`/spaced `sk live`, `api[ _-]?key`, `token <value>`); `:75-79` `allowed()` whitespace-normalises before testing (WR-03 fix); `:99` `block()` drops disallowed text; pinned/dismissed survival logic unchanged and tested. `lib/build-plan-board.test.ts` (incl. new `drops spaced and non-canonical secret-shaped beats`) passes. |
+| 4 | Final-transcript grounding and speaker/line IDs; legacy plan-id canonicalisation (BOARD-02) | ✓ VERIFIED (offline) | `lib/build-plan-board.ts:81-96` `mention()` yields mentioned/catalogue/tentative with speaker+lineId, final-line-only; `lib/ming-build-plan-scene.ts:84` `lookupPlan(canonicalPlanId(planId) ?? planId)`; `:112` `samePlan = (canonicalPlanId(draft?.planId) ?? draft?.planId) === plan.id` (WR-04 fix in `430f29a`); `app/api/meetings/genui/route.ts:127-128` canonicalised requested+stored lookups. New legacy-id test in `lib/ming-build-plan-scene.test.ts` passes for both `substrate` and `agent-substrate`. |
+| 5 | Narrow, shared and missing-Ming fallback; usable controls (BOARD-03) | ✓ VERIFIED (offline) | `lib/board-layout.ts:123-130` fallback branch docks with text status (`stage-docked` / `shared-content` / `narrow`) via `dockRect`; `:144` `rectClearsCallBar` keeps rects clear of face band + call bar; `components/draft/BuildPlanBoard.tsx:457-460` renders status text for the three dock statuses. `lib/board-layout.test.ts` passes. IN-01 carried: `lib/board-layout.ts:102` `railRect(_layout, dock)` dead param still present — informational, does not affect behaviour. |
+| 6 | Failed, unsafe, mismatched and stale replies keep the accepted board; stale fetch failure no longer flashes error (BOARD-04) | ✓ VERIFIED (offline) | `components/draft/MingRoom.tsx:55-57` new exported `isCurrentGenuiRequest` (WR-01 fix); `:1229` `.catch` now gates `setGenuiNotice("error")` on `isCurrentGenuiRequest({aborted, joined, mine, current})`, matching the `.then` staleness guard at `:1202-1226`; `lib/call-scene.ts:107` `acceptGenuiScene`; `app/api/meetings/genui/route.ts:18` 5 s throttle (`GENUI_MIN_INTERVAL_MS = 5000`), `:161` enforcement. New `isCurrentGenuiRequest` tests in `lib/ming-room-scene-focus.test.ts` (fresh/stale/not-joined/aborted) pass; throttle boundary tests pass. |
+| 7 | Last displayed board freezes with an ended notice after joining ends; hidden board and transient notice never freeze (BOARD-04) | ✓ VERIFIED (offline) | `components/draft/BuildPlanBoard.tsx:250` `FrozenBoard` now carries `shown: boolean`; `:254-262` `stripTransientNotice` + `makeFrozenBoard`; `:267-268` `endedBoardSnapshot` returns null unless `frozen.board.shown` and key matches; `:271-272` `EndedBoard` double-strips `change:notice`; `:449-453` capture recomputes with `changed: false` and records `shown` (WR-02 fix). New tests (`does not freeze the transient change notice…`, `respects hide on the ended stage`) in `lib/build-plan-board-ui.test.ts` pass. |
 
-**Score:** 7/7 truths verified with offline evidence (presence, wiring and focused tests). Human visual acceptance is outstanding.
+**Score:** 7/7 truths verified offline (0 present-behavior-unverified)
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
-| -------- | -------- | ------ | ------- |
-| `components/draft/BuildPlanBoard.tsx` | Floating board, EndedBoard | ✓ VERIFIED | Present; ended and placement branches confirmed by grep. |
-| `components/draft/MingRoom.tsx` | Joined-stage wiring, response gating | ✓ VERIFIED | Present; `acceptGenuiScene` gate and teardown reset confirmed. |
-| `lib/board-layout.ts`, `lib/build-plan-board.ts`, `lib/stage-float.ts` | Solver, projection, geometry | ✓ VERIFIED | Present; exercised by passing tests. |
-| `app/api/meetings/genui/route.ts` + `route.test.ts` | Server throttle | ✓ VERIFIED | Throttle boundary test passes. |
-| `components/draft/BuildPlanBoard.test.tsx` | Component-level tests named in plan 02 | ✗ MISSING | Not in the tree. Behaviour is covered at lib level (`lib/build-plan-board-ui.test.ts`) and by the phase-28 harness. Recorded as a WARNING, not a blocking gap. |
-| `qa-harness/dist/bundle.js` | Built harness bundle | ✗ MISSING | Absent from the tree and not tracked at HEAD. QA_BOARD_* harness runs cannot be reproduced until `build.mjs` regenerates it. WARNING. |
+|----------|----------|--------|---------|
+| `lib/build-plan-board.ts` | Pure board projection + secret/banned guard | ✓ VERIFIED | WR-03 widening present; substantive, imported by tests + component. |
+| `lib/board-layout.ts` | Layout solver (left/right/both/dock) | ✓ VERIFIED | Fallback + clear-of-call-bar present; IN-01 dead param carried (info). |
+| `lib/ming-build-plan-scene.ts` | Catalogue scene builder | ✓ VERIFIED | Canonicalised lookups + `samePlan`; broad catch removed (IN-02 closed). |
+| `lib/call-scene.ts` | Scene acceptance | ✓ VERIFIED | `acceptGenuiScene` at `:107`; wired in MingRoom. |
+| `components/draft/BuildPlanBoard.tsx` | Board UI + frozen snapshot | ✓ VERIFIED | WR-02 helpers exported + wired; substantive. |
+| `components/draft/MingRoom.tsx` | Genui fetch + freshness gate | ✓ VERIFIED | WR-01 `isCurrentGenuiRequest` exported + wired at catch site. |
+| `app/api/meetings/genui/route.ts` | Throttled scene generation | ✓ VERIFIED | Canonicalised plan lookups at `:127-128`; 5 s throttle. |
+| `app/api/meetings/genui/route.test.ts`, `lib/*.test.ts` (7 files) | Behavioural coverage | ✓ VERIFIED | 150/150 pass in focused run (8 files incl. `ming-room-scene-focus.test.ts`). |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
-| ---- | -- | --- | ------ | ------- |
-| MingRoom genui reply | Board scene state | `acceptGenuiScene` gate, then `setRemote` | ✓ WIRED | `MingRoom.tsx:1210`, `:1216`; `lib/call-scene.ts:107`. |
-| Joined session teardown | Frozen ended board | `EndedBoard` from captured snapshot | ✓ WIRED | `BuildPlanBoard.tsx:430`; `MingRoom.tsx:1057,1076`. |
-| Board hide / side controls | Mute, camera, leave | None (local state only) | ✓ WIRED (isolated by code) | No mute, camera or leave reference in the board files. |
+|------|----|-----|--------|---------|
+| `MingRoom.tsx` | `/api/meetings/genui` | debounced POST + `acceptGenuiScene`/validators before `setRemote` | ✓ WIRED | `MingRoom.tsx:1198-1229`. |
+| Genui fetch failures | Error notice | `isCurrentGenuiRequest` gate | ✓ WIRED | `MingRoom.tsx:55-57, 1229` (WR-01 closed). |
+| `BuildPlanBoard.tsx` | `projectBoard` | `project(changed)` helper, frozen capture with `changed:false` | ✓ WIRED | `BuildPlanBoard.tsx:435-453` (WR-02 closed). |
+| `build-plan-board.ts` | Beat rendering | `allowed()` whitespace-normalised `SECRET` | ✓ WIRED | `lib/build-plan-board.ts:73-79, 99` (WR-03 closed). |
+| Draft card | Scene | `samePlan` canonicalisation | ✓ WIRED | `lib/ming-build-plan-scene.ts:112-113` + route `:127-128` (WR-04 closed). |
+| `BuildPlanBoard.tsx` | Layout | `solveBoardLayout` placement | ✓ WIRED | Unchanged by fixes; tests pass. |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
-| -------- | ------------- | ------ | ------------------ | ------ |
-| `BuildPlanBoard.tsx` | board rows | `projectBoard({ scene, lines })` from genui scene and draft-card beats | Yes | ✓ FLOWING |
+|----------|---------------|--------|--------------------|--------|
+| Board blocks | `projection.blocks/grouped` | `projectBoard({scene, lines, focus, beats})` | Yes — catalogue + draft beats + final-line grounding | ✓ FLOWING |
+| Frozen board | `EndedBoard snapshot` | `snapshotStore.capture` → `makeFrozenBoard` → `endedBoardSnapshot` | Yes — shown-gated, notice-stripped | ✓ FLOWING |
+| Error notice | `genuiNotice` | `isCurrentGenuiRequest` | Yes — only fresh current rejection | ✓ FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
-| -------- | ------- | ------ | ------ |
-| Focused requirement-linked Vitest set (7 files) | `npx vitest run lib/build-plan-board.test.ts lib/board-layout.test.ts lib/build-plan-board-ui.test.ts lib/call-scene.test.ts lib/room-events.test.ts lib/ming-build-plan-scene.test.ts app/api/meetings/genui/route.test.ts` | 7 files passed; 133/133 tests passed | ✓ PASS |
-| Fingerprint over covered set | `gsd_run query verification.fingerprint` (35 files) | `v3:sha256:b5b510a8...` | ✓ PASS |
-
-Not run this pass: QA_BOARD_ENDED / INTERACTIONS / LAYOUT harness runs (bundle missing), lint, typecheck, build.
+|----------|---------|--------|--------|
+| Focused Vitest (8 requirement-linked files) | `npx vitest run lib/build-plan-board.test.ts lib/build-plan-board-ui.test.ts lib/board-layout.test.ts lib/ming-build-plan-scene.test.ts lib/call-scene.test.ts lib/room-events.test.ts lib/ming-room-scene-focus.test.ts app/api/meetings/genui/route.test.ts` | 8 files, 150 tests, all passed (~8.7 s) | ✓ PASS |
 
 ### Probe Execution
 
-No phase-declared probe script found. Not applicable.
+No `scripts/*/tests/probe-*.sh` declared for this phase — skipped.
 
 ### Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
-| ----------- | ----------- | ----------- | ------ | -------- |
-| BOARD-01 | 01, 02, 04 | Default right board; hide isolation | ✓ SATISFIED (offline); visual pending | Truth 1; human item. |
-| BOARD-02 | 01, 03, 04 | Grounding from final lines; catalogue labelling | ✓ SATISFIED (offline) | Truth 4; `build-plan-board.test.ts:83-86`. |
-| BOARD-03 | 01, 02, 04 | Narrow/shared/missing-Ming fallback; usable controls | ✓ SATISFIED (offline); visual pending | Truth 5; human item. |
-| BOARD-04 | 02, 03, 04 | Stale/unsafe replies keep scene; ended state | ✓ SATISFIED (offline) | Truths 6–7; throttle test passes. |
+|-------------|-------------|-------------|--------|----------|
+| BOARD-01 | 01, 02, 04 | Default right board; hide isolation; left/right/both | ✓ SATISFIED (offline); visual pending | Truths 1–2; human item. |
+| BOARD-02 | 01, 03, 04 | Grounding from final lines; catalogue labelling; legacy ids | ✓ SATISFIED (offline) | Truths 3–4; new secret-scrub + legacy-id tests pass. |
+| BOARD-03 | 01, 02, 04 | Narrow/shared/missing-Ming fallback; usable controls | ✓ SATISFIED (offline); visual pending | Truth 5; human item. IN-01 carried (info). |
+| BOARD-04 | 02, 03, 04 | Stale/unsafe replies keep scene; ended state | ✓ SATISFIED (offline) | Truths 6–7; WR-01/WR-02 tests pass. |
 
-No orphaned requirements: BOARD-01 through BOARD-04 are each claimed by at least one plan.
+No orphaned requirements: BOARD-01 through BOARD-04 are each claimed by at least one plan (confirmed in `.planning/milestones/v2.2-REQUIREMENTS.md:82-85`, `Phase 46 | Complete` at `:408-411`).
 
 ### Anti-Patterns Found
 
-No `TBD`, `FIXME`, `XXX` markers in the covered implementation files, per the grep pass.
+No `TBD`, `FIXME`, `XXX` markers in the covered implementation files (`grep` exit 1, no matches).
 
 | File | Line | Pattern | Severity | Impact |
-| ---- | ---- | ------- | -------- | ------ |
-| `aimee-46-VALIDATION.md` | 5 | `nyquist_compliant: false` | ℹ️ Info | Historical audit flag; not changed here. |
+|------|------|---------|----------|--------|
+| `aimee-46-VALIDATION.md` | 5 | `nyquist_compliant: false` | ℹ️ Info | Historical audit flag; unchanged. |
+| `lib/board-layout.ts` | 102 | Dead `_layout` param on `railRect` (IN-01) | ℹ️ Info | Carried informational finding; no behavioural effect. |
+| `components/draft/BuildPlanBoard.test.tsx` | — | Absent (named in plan 02) | ℹ️ Info | Behaviour covered at lib level (`build-plan-board-ui.test.ts`); plan-vs-delivered drift, not a defect. |
 
 ### Human Verification Required
 
@@ -147,21 +146,16 @@ No `TBD`, `FIXME`, `XXX` markers in the covered implementation files, per the gr
 
 **Test:** Visually assess the joined-room board in the phase-28 harness at 1440x900 and 390x844: left, right, both, hide, shared slide, chapter, missing Ming, keyboard focus and reduced motion.
 **Expected:** Board and status are legible, focus is understandable, and video, captions or transcript, and call controls remain usable and visually clear.
-**Why human:** Geometry and screenshots do not establish visual quality. The harness bundle must be regenerated first.
+**Why human:** Geometry and screenshots do not establish visual quality. This verifier ran offline only and did not observe the joined-room board.
 
 ### Gaps Summary
 
-No blocking gaps. Every observable truth has code evidence and, where a test exists, passing focused tests. Status is `human_needed` because the visual/usability review is outstanding, not because a truth failed.
+No blocking gaps. Every observable truth holds at HEAD `bb36f64` after the review fixes — the four fix areas (error-notice freshness, hide snapshot, secret scrub, plan-id canonicalisation) strengthen the existing truths rather than destabilise them, and the focused Vitest set passes 150/150 including the new WR-01..WR-04 tests. WR-01..WR-04 are closed with file:line evidence above; IN-02 is closed (broad catch removed in `430f29a`); IN-01 is carried as informational. Status is `human_needed` because the visual/usability review is outstanding, not because a truth failed.
 
-Warnings:
-- `components/draft/BuildPlanBoard.test.tsx` (named in plan 02) is absent. Behaviour is covered at lib and harness level.
-- `qa-harness/dist/bundle.js` is absent, so QA_BOARD_* harness runs were not re-executed in this verification.
+Out of scope and still open: live Tavus/Daily and real-device acceptance, phase 34 security and runtime holds, and the phase 35 hold.
 
-Out of scope and still open: live Tavus/Daily and real-device acceptance (phases 40, 41), phase 34 security and runtime holds, and the phase 35 hold.
-
-This verifier did not commit, did not run the browser harness, did not make provider calls, and did not modify plans, summaries or source code.
+This verifier did not commit, did not run the browser harness or live provider calls, and did not modify plans, summaries or source code.
 
 ---
-
-_Verified: 2026-11-12T08:21:35Z_
+_Verified: 2026-11-26T15:56:00Z_
 _Verifier: Claude (gsd-verifier)_

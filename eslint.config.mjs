@@ -20,6 +20,9 @@ const eslintConfig = defineConfig([
     ".planning/**/qa-harness/dist/**",
     // Generated Convex API bindings are not source.
     "convex/_generated/**",
+    "dist/**",
+    "doc_build/**",
+    "src/entries/generated/**",
   ]),
 ]);
 

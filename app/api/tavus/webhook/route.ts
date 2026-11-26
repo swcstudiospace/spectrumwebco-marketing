@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   try {
     out = await convexCall("mutation", "meetings:tavusEvent", { secret: serverSecret(), ...event });
   } catch (err) {
-    console.error("tavus webhook failed", { hop: "convex", error: err instanceof Error ? err.message : String(err) });
+    console.error("tavus webhook failed", { hop: "convex", error: err instanceof Error ? err.name : "unknown" });
     return Response.json({ ok: false }, { status: 500 });
   }
 

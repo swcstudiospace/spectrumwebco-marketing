@@ -137,3 +137,44 @@ Observed by the orchestrator on the final tree:
 - Blog heroes cross their own titles (library 8-33px, book 33-38px at 1024-1440); the news framing method fixes it.
 - Non-hero chapters of every rig intrude the text column at 1024 in the column model; a shared-layout limit, and news stays <= the blog.
 - UF-47-02: `build:e2e` writes fixtures into `.next`. Accepted low; run the normal build after e2e.
+
+## Unit 4C hardening addendum (Wave 4, SPE-34654 / SPE-35597)
+
+Targeted hardening pass on the already-verified phase 47, per Wave 4 Unit 4C
+(`.planning/wave-execution-plan.md`). No production-code change: the rigs, scene-key
+binding, motion sizing, ping, cards and routing surveyed here were already in
+place at the base verification; this pass only adds the two regression guards
+the Unit 4C edge cases name plus one advisory hardening from the 2026-11-18
+re-verification.
+
+- **EC-06 / REG-06 (unknown slug → 404 controlled):** `app/news/[slug]/page.tsx`
+  already sets `dynamicParams = false` and calls `notFound()` for an unknown
+  slug; `e2e/stage.spec.ts` already covers the HTTP 404. New unit guard in
+  `app/news/news-pages.test.ts`: an unknown slug rejects with `NEXT_NOT_FOUND`
+  instead of crashing.
+- **EC-43 / REG-42 (empty `/news/` → index empty state):** `/news/` resolves to
+  `app/news/page.tsx`, which already renders the `empty` chapter
+  (`news.empty.title` / `news.empty.body`) when the wire has no stories. New unit
+  guard in `app/news/news-pages.test.ts`: with the wire empty the index still
+  renders the `wire` rig and the `empty` scene with that copy.
+- **Ping frame hardening (SC5 coincidental-reliance advisory):** the
+  "rig surfaces" suite in `lib/rigs/news-stage-geometry.test.ts` now also
+  asserts that the wire and paper `rig.root` transforms are identity, so the
+  `surface` deck-top measurement and the plane `lib/motion/live.ts` draws on
+  cannot silently diverge. No `root` transform is written anywhere in
+  `lib/motion`, `lib/rigs` or `lib/engine` (verified by grep).
+- **Surveyed unchanged (covered by the existing summary + 2026-11-18
+  re-verification):** rig identity (wire = Newswire Ground Station, paper =
+  Rotary Press), scene-key content binding with plain-scene fallback, zero
+  non-hero text intrusion at 1280x800 / 1366x768 / 1440x900 / 1920x1080,
+  landing-pair formation, click ping on the deck, product-card NewsCard classes,
+  and dark only on post/end.
+- **Owner decisions:** none newly complete. NST decisions stay as recorded in
+  the 2026-11-18 re-verification (SC4 landing-pair supersession 2026-11-07,
+  case-study floor q1/q6 2026-11-01) and the phase-63 rig redesign
+  (owner-approved 2026-11-16); REQUIREMENTS.md wording updates remain an
+  orchestrator item.
+- **Verification:** gates skipped per assignment (edit only); the orchestrator
+  runs the Unit 4C verify order (`npm run lint`, `npm test`, `npm run build`,
+  `npm run test:e2e`) at wave end. The new guards are `app/news/news-pages.test.ts`
+  (EC-43, EC-06) and `lib/rigs/news-stage-geometry.test.ts` (root identity).

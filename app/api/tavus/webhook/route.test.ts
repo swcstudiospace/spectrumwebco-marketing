@@ -363,6 +363,18 @@ describe("POST /api/tavus/webhook", () => {
     expect(mail).not.toHaveBeenCalled();
     expect(mailPdf).not.toHaveBeenCalled();
   });
+  it("logs the Convex failure name-only, never the error text", async () => {
+    const failure = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      call.mockRejectedValueOnce(new Error("store unavailable for conv1"));
+      const res = await POST(requestHeader(ready("conv1"), siteKey("tavus")));
+      expect(res.status).toBe(500);
+      expect(failure).toHaveBeenCalledExactlyOnceWith("tavus webhook failed", { hop: "convex", error: "Error" });
+      expect(JSON.stringify(failure.mock.calls)).not.toContain("store unavailable");
+    } finally {
+      failure.mockRestore();
+    }
+  });
 
   it.each(["meet", "voice"])("does not deliver either recap leg for a duplicate %s event", async (channel) => {
     call.mockResolvedValueOnce({

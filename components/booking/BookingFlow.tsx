@@ -8,7 +8,7 @@ import {
   type BookingInventoryAction,
 } from "@/lib/booking-availability";
 import { must } from "@/lib/must";
-type Result = { status: string; cardUrl: string; when: string; message: string; mode: "now" | "scheduled"; email: string };
+type Result = { status: string; cardUrl: string; when: string; message: string; mode: "now" | "scheduled"; email: string; emailed: boolean };
 
 const [consentLead, consentTail = ""] = booking.consent.includes("Privacy Policy")
   ? booking.consent.split("Privacy Policy")
@@ -23,6 +23,9 @@ function readBookingResult(value: unknown) {
     cardUrl: "cardUrl" in value && typeof value.cardUrl === "string" ? value.cardUrl : undefined,
     when: "when" in value && typeof value.when === "string" ? value.when : undefined,
     message: "message" in value && typeof value.message === "string" ? value.message : undefined,
+    // EC-23: absent on older replies (treated as sent); false only when
+    // the route reports the visitor mail leg did not go through.
+    emailed: "emailed" in value && typeof value.emailed === "boolean" ? value.emailed : undefined,
   };
 }
 
@@ -175,6 +178,7 @@ export function BookingFlow() {
         message: json.message ?? "",
         mode: current.mode,
         email: String(form.email ?? ""),
+        emailed: json.emailed ?? true,
       });
     } catch {
       if (mountedRef.current && !controller.signal.aborted && bookingRequestRef.current === controller) setError(booking.states.failed);
@@ -196,7 +200,7 @@ export function BookingFlow() {
         {result.cardUrl && !live ? <p className="booking__when">{result.when}</p> : null}
         {result.cardUrl ? (
           <p className="body-copy">
-            {live ? booking.slot.nowNote : `We’ve emailed your video room link to ${result.email}.`} {booking.host.points[1]}.
+            {live ? booking.slot.nowNote : result.emailed ? `We’ve emailed your video room link to ${result.email}.` : "Your booking is confirmed. We couldn’t email your invitation — use the link below to join."} {booking.host.points[1]}.
           </p>
         ) : null}
         {result.cardUrl ? (

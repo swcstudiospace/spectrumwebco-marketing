@@ -1,84 +1,160 @@
 ---
 phase: aimee-49-case-study-reading-layout
-reviewed: 2026-10-26T00:00:00Z
+reviewed: 2026-11-26T00:00:00Z
 depth: deep
-files_reviewed: 3
+files_reviewed: 8
 files_reviewed_list:
   - lib/case-study-reading.ts
+  - lib/case-study-reading.test.ts
   - app/case-studies/[slug]/page.tsx
-  - lib/product-case-studies.ts
+  - app/case-studies/page.tsx
+  - app/case-studies/case-studies.css
+  - components/Spine.tsx
+  - components/CaseStudyCard.tsx
+  - e2e/case-study-layout.spec.ts
 findings:
   critical: 0
-  warning: 1
+  warning: 2
   info: 3
-  total: 4
-status: resolved
+  total: 5
+status: issues_found
 ---
 
 # Phase 49: Code Review Report
 
-**Reviewed:** 2026-10-26
+**Reviewed:** 2026-11-26 (code at HEAD `448276c`)
 **Depth:** deep
-**Files Reviewed:** 3
-**Status:** issues_found, then resolved
+**Files Reviewed:** 8
+**Status:** issues_found
 
 ## Summary
 
-Two read-only reviewers covered the whole branch `feat/case-study-3d-redesign` against HEAD `1338ff1` (a correctness and maintainability review with `tsx` probes, and a security review with `curl` against a production build). This report keeps only the findings that touch this phase's files, mapped by path. The reports name `lib/case-study-reading.ts` and `app/case-studies/[slug]/page.tsx` directly; `lib/product-case-studies.ts` is a phase 50 file that feeds the planner and is listed because the one reviewed defect crossed into this phase. No finding names `components/Spine.tsx`, `components/CaseStudyCard.tsx`, `app/case-studies/case-studies.css`, `app/case-studies/page.tsx`, `lib/case-study-reading.test.ts` or `e2e/case-study-layout.spec.ts`.
-
-No blockers. The reviewers rated the correctness findings low or below for this phase's files (the finding below is a low). Findings that belong to other phases (rig lifecycle, SEO text, feeds, registry) are in those phases' reports.
+Deep re-review at HEAD of the phase 49 source files named in
+`aimee-49-01-SUMMARY.md` (the splitter/planner, the case study page flow and
+CSS, the breather chapter, the compact card, the index page, and both test
+suites), traced across the loader (`lib/product-case-studies.ts`), the scene
+contract (`lib/case-study-stage.ts`) and shared components. The previous
+review's WR-01 (duplicate section ids) is fixed and verified at HEAD. No
+critical issues. Two latent warnings remain, both about section-id
+reservations the planner and page never enforce.
 
 ## Warnings
 
-### WR-01 (reviewer severity low): a duplicate H2 title failed the whole study build
+### WR-01: Section ids are not reserved against the page's fixed ids
 
-**File:** `lib/product-case-studies.ts:93` (`id: slugify(part.title)`), thrown at `lib/case-study-reading.ts:437` (`Duplicate section id`)
-**Issue:** `slugify` lowercases and strips punctuation, so titles that differ only by punctuation (`"FAQ?"` against `"FAQ"`) collide. `planReading` then threw during static render, with an error that pointed at the planner rather than the content file. The planner's own continuation-clash bump (`-part-N-2`, probed working) showed the codebase prefers disambiguation to throwing for a recoverable slug collision. Latent: no published study had duplicate titles.
-**Fix:** dedupe in `bodySections`, mirroring the planner.
-**Resolution:** fixed in the hardening wave (H3, phase 50 file). `lib/product-case-studies.ts` now has `uniqueId(taken, title)`: the first title keeps its plain id so existing anchors stay stable, later ones get `-2`, `-3`. `lib/product-case-studies.test.ts` covers `## FAQ`, `## FAQ?`, `## FAQ` giving `["faq", "faq-2", "faq-3"]` and asserts `planReading(sections)` does not throw. The planner still rejects duplicate ids by design (`lib/case-study-reading.test.ts`, "Duplicate section id"); it receives unique ids from the loader now, and a duplicate reaching it directly is a programming error.
+**File:** `app/case-studies/[slug]/page.tsx:137` (`id="faq"`, also lines 76
+and 191 for `case-study-toc-heading` and `case-study-pdf-heading`)
+**Issue:** `planReading` (`lib/case-study-reading.ts`) only guarantees that
+section ids are unique among themselves. The page separately emits fixed ids
+(`faq`, `case-study-toc-heading`, `case-study-pdf-heading`). The loader
+drops body sections titled exactly `FAQ`/`Frequently Asked Questions`
+(`lib/product-case-studies.ts` `FAQ_HEADING`), but a punctuation variant
+such as `## FAQ?` does not match that filter while `slugify("FAQ?")` is
+`faq`, so the planner's lead-card id and the FAQ chapter's id collide: two
+`id="faq"` elements, and contents/FAQ anchors that jump to the first one
+only. No published study has such a heading, so this is latent, not live.
+**Fix:** reserve the fixed ids where section ids are made unique, e.g. seed
+the `taken` set in `uniqueId` (`lib/product-case-studies.ts`) with
+`["faq", "case-study-toc-heading", "case-study-pdf-heading"]`, or drop
+punctuation-variant FAQ titles in `FAQ_HEADING`. Reserving is the smaller,
+complete fix.
+
+### WR-02: `planReading` accepts an empty section id and emits a broken anchor
+
+**File:** `lib/case-study-reading.ts:445-486` (`planReading`)
+**Issue:** Nothing rejects an empty (or whitespace-only) section `id`. The
+loader derives ids from `slugify(title)`, which returns `""` for a title
+made only of punctuation (`"???"`) or non-Latin characters, since it strips
+everything outside `[a-z0-9]`. The planner then emits a lead card with
+`id=""` and the contents list renders `href="#"`, which scrolls to the top
+instead of the section. The duplicate-id guard passes (one `""` is not a
+duplicate), and the continuation bump would produce `"-part-2"`, a
+well-formed but meaningless id.
+**Fix:** validate ids in `planReading` (throw `RangeError` on an empty id,
+like it does for duplicate ids), or fall back to a positional id
+(`section-${sectionIndex + 1}`) in the loader's `uniqueId` when `slugify`
+returns empty. Throwing matches the planner's existing stance that unusable
+input is a programming error.
 
 ## Info
 
-### IN-01: `planReading` tokenizer is quadratic on unterminated tags
+### IN-01: `resolve()` accepts degenerate options it cannot plan from
 
-**File:** `lib/case-study-reading.ts` (tokenizer behind `splitBlocks`)
-**Evidence (reviewer, measured):** `planReading` on `"<a ".repeat(n)` took 48 ms at n=500, 115 ms at 1000, 477 ms at 2000 and 1954 ms at 4000; `"<a href='"` at n=4000 took 3559 ms. 20000 random fragments finished with a worst case of 4.9 ms.
-**Resolution:** accepted. Section HTML comes from the repository's own markdown pipeline; `marked` escapes an unterminated `<a ` to `&lt;a ` (reviewer measured), so the input is reachable only through hand-written raw HTML in a committed study, which is the trust boundary T-49-01 accepts. No fix to the scanner.
+**File:** `lib/case-study-reading.ts:364-378`
+**Issue:** `resolve()` rejects only `targetWords <= 0`, `maxWords <
+targetWords`, negative `minTailWords` and non-integer `breatherEvery`. A
+`minTailWords` greater than `maxWords` (or `Infinity`) passes and makes
+every card a "runt", so the merge loop collapses the whole section to a
+single card; an `Infinity` `maxWords` makes splitting effectively
+unbounded. Production calls pass defaults, so this is reachable only via
+direct API misuse, and the planner's own contract lists only the four
+validated constraints.
+**Fix:** add `minTailWords <= maxWords` (and finite-value checks) to the
+`resolve()` guard if the "reject options that cannot produce a sane plan"
+contract is meant to hold for all inputs.
 
-### IN-02: section HTML reaches `dangerouslySetInnerHTML` without a sanitizer
+### IN-02: Sources list keys on `source.path`, which is not validated unique
 
-**File:** `app/case-studies/[slug]/page.tsx:113` (fed by `planReading`)
-**Evidence (reviewer):** the shared Markdown renderer passes raw HTML and any URL scheme through (pre-existing, measured with the repo's `marked`: `<script>` and `javascript:` hrefs kept). The built feeds and sitemaps contain no `<script`, `<iframe`, `javascript:` or `onerror=`.
-**Resolution:** accepted. `planReading` only re-slices the existing `marked` output at block boundaries and adds no markup, so this phase adds no new injection source (threat T-49-01, mitigated). The existing site-wide renderer risk is pre-existing and applies only if content is machine-generated from third-party text without review [INFERENCE: reviewer's condition; depends on how content is produced]; study files are committed by the team.
+**File:** `app/case-studies/[slug]/page.tsx:158` (`key={source.path}`)
+**Issue:** The frontmatter schema requires `title` and `path` but no
+uniqueness, so two sources with the same `path` produce duplicate React
+keys. React renders the list regardless (a console warning only); there is
+no known occurrence in the published corpus.
+**Fix:** key on `${source.path}-${source.title}` or add a uniqueness
+refinement to the sources schema.
 
-### IN-03: source `path` is printed on the page
+### IN-03: No new injection source; two accepted trust-boundary notes carried
 
-**File:** `app/case-studies/[slug]/page.tsx:168` (the `<span>{source.path}</span>` after each source)
-**Evidence (reviewer):** `source.path` was already printed on main; paths without a `url` (for example the faceless-desk and recruitment-desk sources) are the repository-relative file paths. Only sources with `url` become links and JSON-LD citations; links carry `rel="noopener noreferrer"`, and `url` is validated as https by the loader's zod schema (`lib/product-case-studies.ts`, `^https:\/\/\S+$`).
-**Resolution:** accepted. No new exposure from this phase; if a repository name is confidential, the `path` field is public content.
+**File:** `app/case-studies/[slug]/page.tsx:111` (`dangerouslySetInnerHTML`),
+`lib/case-study-reading.ts` (tokenizer behind `splitBlocks`)
+**Issue:** Section HTML still reaches `dangerouslySetInnerHTML` without a
+sanitizer, and the tokenizer is quadratic on unterminated tags. Both were
+accepted in the earlier review (T-49-01): the HTML is a partition of the
+repo's own `marked` output with no new source, and `marked` escapes
+unterminated `<a ` so the pathological input is unreachable from rendered
+markdown. No change at HEAD; recorded so the acceptance travels with this
+refresh. No fix required.
 
-## Verified clean (no finding)
+## Prior findings re-verified at HEAD
 
-From the correctness review's probes and rendered-HTML checks:
+- **WR-01 (duplicate section ids), fixed.** `uniqueId` is present in
+  `lib/product-case-studies.ts:101-107` (first title keeps its plain id,
+  later ones get `-2`, `-3`), and `lib/product-case-studies.test.ts:85-88`
+  asserts `["faq", "faq-2", "faq-3"]` plus a non-throwing `planReading`.
+  The planner still rejects duplicate ids by design.
+- **IN-01/IN-02/IN-03 (earlier), accepted.** See IN-03 above; the quadratic
+  tokenizer and unsanitized-HTML notes remain accepted under T-49-01.
 
-- **`splitBlocks` adversarial suite:** attribute `>` inside quotes, `<pre>` containing `<`, leading and trailing comments, unclosed tags (run to the end, never cut mid-element), nested lists, tables, whitespace-only input, a 5000-word single block (1 ms, stays whole under the documented `maxWords` rule), entities decoded before the word count. All correct.
-- **Chunking and plan:** a heading sticks with the next block, a `:` lead-in with its list, runts merge, `breatherCadence` gives 1,1,1,2,2,3,3,4,4 for 0 to 100 cards, unique ids including the continuation clash bump (`a-part-2-2`), an empty section yields a single card.
-- **Rendered `/case-studies/programming-desk`:** no duplicate `id`, every contents `#anchor` resolves, heading order `h1`, `h2`, `h3` with a single `h1`, breathers are empty `aria-hidden` divs (neutral to screen readers).
-- **Beat cap:** the longest study flow is about 33 beats against a cap of 48 (`CASESTUDY_MAX_BEATS`); `beatScene` clamps, so overflow is unreachable and degrades to repeating `s47`.
-- **No dead scenes:** `back`, `faq`, `sources`, `related`, `download` and `s0` to `s47` are all referenced; `breatherCadence` has non-test consumers.
-- **Links:** every `target="_blank"` on the page uses `rel="noopener noreferrer"`.
+## Verified clean
 
-## Resolution
-
-Resolved 2026-10-26. Counts above are unchanged.
-
-- **WR-01:** fixed. Loader ids are made unique (`uniqueId`, `-2`, `-3`) with a regression test; the planner keeps its duplicate rejection.
-- **IN-01:** accepted. Unreachable from rendered markdown; measured worst case on realistic fragments is 4.9 ms.
-- **IN-02:** accepted. No new injection source; the pre-existing renderer behaviour is recorded in the phase 50 security register.
-- **IN-03:** accepted. Pre-existing output, links hardened, urls validated as https.
+- **Splitter/planner core:** block-boundary splitting keeps lists, tables,
+  `pre` and blockquotes whole; headings and colon lead-ins stay with the
+  next block; runts merge into the lighter neighbour; a single block above
+  `maxWords` stays whole; word counts come from visible text and media
+  weighs `MEDIA_WEIGHT`; continuation ids are bumped off every section id
+  (`a-part-2-2` case); a breather is never emitted after the last card.
+- **Page flow:** every card and breather takes the next `beatScene` in
+  reading order with unique React keys; `variant.beats = flow.length`
+  matches the beat count; sources link only when they carry a `url`, with
+  `rel="noopener noreferrer"`; the `story` flag wraps chapters in one
+  `<article>`; `CASESTUDY_SCENES.hero` is `"hero"` and `beatScene` clamps
+  at `CASESTUDY_MAX_BEATS`, so the e2e beat-order assertion holds.
+- **CSS:** reading rhythm stays scoped behind
+  `.spine:has(.stage[data-rig="casestudy"])`; heights are viewport units;
+  `--header-h` exists in `app/globals.css`, so the breather formula
+  resolves. The phone hero rule uses bare `100svh` without a `vh` fallback
+  (graceful degradation on old browsers; info-level at most, not filed as
+  a finding).
+- **`CaseStudyCard` compact:** `excerpt={undefined}` is handled by
+  `ContentCard`'s conditional render (`excerpt ? ... : null`).
+- **Tests:** the vitest suite covers splitting, merges, whole tables and
+  nested lists, visible-text counting, media weight, id collisions,
+  option validation, cadence steps and determinism over the published
+  corpus; the Playwright spec asserts one `h1`, breather clearance,
+  anchors landing in view, beat order, and reveal coverage at five
+  viewports plus reduced motion.
 
 ---
-
-_Reviewed: 2026-10-26_
-_Reviewer: Claude (read-only review reports over the whole branch, mapped by file path)_
+_Reviewed: 2026-11-26_
+_Reviewer: Claude (gsd-code-reviewer)_
 _Depth: deep_

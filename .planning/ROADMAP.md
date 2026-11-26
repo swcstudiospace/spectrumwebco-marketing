@@ -371,16 +371,16 @@ Code phases 34, 35 and 36 (any order) → 37 (gate) → 38 and 39 (live provisio
 | 36. Booking Link Privacy and SMS Double Opt-in | v2.2 | 3/3 | Complete    | 2026-10-13 |
 | 37. Voice Consent Payload and Pre-Provisioning Gate | v2.2 | 2/2 | Complete    | 2026-10-13 |
 | 37.1. Memory Identity Verification (INSERTED) | v2.2 | 3/3 | Complete    | 2026-10-13 |
-| 38. PAL Re-provisioning and Knowledge Base | v2.2 | 3/3 | In Progress | - |
-| 39. Production SMS Enablement | v2.2 | 0/TBD | Not started | - |
-| 40. Live Intro Call and Email Round Trip | v2.2 | 0/TBD | Not started | - |
-| 41. Real-Device and Glass Sign-off | v2.2 | 0/TBD | Not started | - |
-| 42. Opt-out, Quiet Hours, Newsletter and Verification Closeout | v2.2 | 0/TBD | Not started | - |
-| 43. Remove Desktop Scroll Snapping | v2.2 | 1/1 | Complete    | 2026-10-14 |
+| 38. PAL Re-provisioning and Knowledge Base | v2.2 | 3/3 | Human-needed: criterion 5 spoken wording on phase 40 call | - |
+| 39. Production SMS Enablement | v2.2 | plans present (CONTEXT/PLAN/SUMMARY in dir) | Owner-live: credentials + real phone | - |
+| 40. Live Intro Call and Email Round Trip | v2.2 | plans present (CONTEXT/PLAN/SUMMARY in dir) | Owner-live: reserved Tavus allocation | - |
+| 41. Real-Device and Glass Sign-off | v2.2 | plans present (CONTEXT/PLAN/SUMMARY in dir) | Owner-live: real devices, glass sign-off | - |
+| 42. Opt-out, Quiet Hours, Newsletter and Verification Closeout | v2.2 | plans present (CONTEXT/PLAN/SUMMARY in dir) | Owner-live: real phone, Supabase ACTIVE | - |
+| 43. Remove Desktop Scroll Snapping | v2.2 | 1/1 | Complete | 2026-10-14 |
 | 44. Just Ming: Drop the Repeated SI Host Phrasing | v2.2 | 6/6 | Operator done (human_needed: live call, D-14) | - |
-| 45. Product Example Build Plans | v2.2 | 2/2 | EX-03 executed 2026-10-15 | 2026-10-15 |
+| 45. Product Example Build Plans | v2.2 | 2/2 | Operator EX-03 done 2026-10-15; live QA + greeting grade human-needed | - |
 | 46. Floating generative build-plan board | v2.2 | 2/2 | Complete (code; no live Tavus call) | 2026-10-15 |
-| 47. News Stage Parity | v2.2 | 1/1 | Human-needed: SC6 e2e flake acceptance | - |
+| 47. News Stage Parity | v2.2 | 1/1 | Human-needed: NST-04, NST-05, SC6 flake classification | - |
 | 48. Case Study Engine Stage | v2.2 | 1/1 | Complete | 2026-10-26 |
 | 49. Case Study Reading Layout | v2.2 | 1/1 | Complete | 2026-10-26 |
 | 50. SEO/AEO for News, Blog and Case Studies | v2.2 | 1/1 | Complete | 2026-10-26 |

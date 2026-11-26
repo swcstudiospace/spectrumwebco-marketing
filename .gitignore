@@ -1,5 +1,7 @@
 node_modules
 .next
+doc_build/
+dist/
 *.tsbuildinfo
 .env
 .env*.local
@@ -28,4 +30,5 @@ gate.key
 /.gsd.migrating/
 /.gsd-id
 /.bg-shell/
+src/entries/generated/
 
