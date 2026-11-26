@@ -51,7 +51,16 @@ describe("POST /api/sms/inbound", () => {
       body: new URLSearchParams(params).toString(),
     });
     const wrongToken = signed(params, { token: "another-secret" });
-    const otherUrl = signed(params, { url: "https://evil.example/api/sms/inbound" });
+    // Signed for the canonical URL but arriving on another URL: the
+    // signature does not cover the request URL, so it must still reject.
+    const canonicalSignedElsewhere = new Request("https://evil.example/api/sms/inbound", {
+      method: "POST",
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        "x-twilio-signature": twilioSignature(smsInboundUrl(), params, TOKEN),
+      },
+      body: new URLSearchParams(params).toString(),
+    });
     const mismatched = new Request(smsInboundUrl(), {
       method: "POST",
       headers: {
@@ -61,7 +70,7 @@ describe("POST /api/sms/inbound", () => {
       body: new URLSearchParams(params).toString(),
     });
     const forgedYes = signed({ From: "+61412345678", Body: "YES" }, { token: "another-secret" });
-    for (const req of [missing, wrongToken, otherUrl, mismatched, forgedYes]) {
+    for (const req of [missing, wrongToken, canonicalSignedElsewhere, mismatched, forgedYes]) {
       const res = await POST(req);
       expect(res.status).toBe(401);
       expect(await res.text()).toBe("");
@@ -69,7 +78,9 @@ describe("POST /api/sms/inbound", () => {
     expect(call).not.toHaveBeenCalled();
   });
 
-  it("ignores a legacy key query without a signature for the canonical URL", async () => {
+  it("validates a signed inbound whose request URL carries a query string", async () => {
+    // The signature covers the full request URL including the query
+    // (the standard Twilio pattern), so a query string no longer fails.
     const url = new URL(smsInboundUrl());
     url.searchParams.set("key", TOKEN);
     const params = { From: "+61412345678", Body: "STOP" };
@@ -82,9 +93,21 @@ describe("POST /api/sms/inbound", () => {
       body: new URLSearchParams(params).toString(),
     });
     const res = await POST(req);
-    expect(res.status).toBe(401);
-    expect(await res.text()).toBe("");
-    expect(call).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(call).toHaveBeenCalledWith("mutation", "sms:recordStop", { secret: "route-test-secret", phone: "61412345678" });
+  });
+
+  it("accepts a signed reply on a drifted host URL instead of silently dropping it", async () => {
+    // site.url drifted from the Twilio-configured webhook host: Twilio
+    // signs the URL it POSTed to, and validation follows that URL, so a
+    // canonical drift cannot 401 every legitimate reply.
+    const drifted = "https://spectrumweb.co/api/sms/inbound";
+    const params = { From: "+61412345678", Body: "STOP" };
+    const res = await POST(signed(params, { url: drifted }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(call).toHaveBeenCalledWith("mutation", "sms:recordStop", { secret: "route-test-secret", phone: "61412345678" });
   });
 
   it("records STOP from OptOutType and from the body, and ignores text that merely contains STOP", async () => {

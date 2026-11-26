@@ -165,15 +165,17 @@ export const contactForResource = query({
 });
 
 // The ledger keys send-resource writes: a plan deck (plan id), a plan PDF
-// (pdf:<plan id>), the overview deck, the card link and the sms-plan text.
-// Anything else is refused, so a tool caller cannot grow the meeting row
-// with arbitrary strings; the catalogue size bounds the ledger.
+// (pdf:<plan id>), the overview deck, the card link and the sms-plan and
+// sms-invite texts. Anything else is refused, so a tool caller cannot grow
+// the meeting row with arbitrary strings; the catalogue size bounds the
+// ledger. The sms: keys are how the invite counts against SMS_MAX_PER_CALL.
 const RESOURCE_KEYS: ReadonlySet<string> = new Set([
   ...PLAN_IDS,
   ...PLAN_IDS.map((id) => `pdf:${id}`),
   "overview:how-we-build",
   "card",
   "sms:plan",
+  "sms:invite",
 ]);
 export const RESOURCES_SENT_MAX = RESOURCE_KEYS.size;
 

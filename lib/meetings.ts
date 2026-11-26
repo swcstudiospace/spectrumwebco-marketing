@@ -597,6 +597,9 @@ export async function sendInviteText(meeting: Meeting): Promise<void> {
       );
       return;
     }
+    // The invite shares the per-call SMS budget with the plan texts: every
+    // sms: ledger entry counts, including a recorded sms:invite.
+    if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) return;
     const token = m.cardToken ?? "";
     if (!/^[a-f0-9]{32}$/.test(token)) return;
     const origin = (m.siteUrl || site.url).replace(/\/$/, "");
@@ -645,6 +648,20 @@ export async function sendInviteText(meeting: Meeting): Promise<void> {
         reason: errorName(err),
       }),
     );
+    // Record the invite against the per-call budget. Best-effort like every
+    // other marker write: the text already went out, so a lost mark only
+    // weakens the budget, never re-sends. Without a Tavus conversation
+    // there is no ledger row to mark (pre-call invite).
+    const conversationId = m.tavusConversationId;
+    if (conversationId) {
+      await convexCall("mutation", "draft:markResourceSent", { secret, conversationId, plan: "sms:invite" }).catch((err) =>
+        console.error("meeting invite sms budget mark failed", {
+          hop: "invite-sms",
+          id: meeting._id,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    }
   } catch {
     console.error("meeting invite sms failed", { hop: "invite-sms", id: meeting._id });
   }

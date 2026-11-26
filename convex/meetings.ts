@@ -5,7 +5,7 @@ import { siteKey } from "./lib/keys";
 import { guard } from "./lib/guard";
 import { findMeetingByConversation } from "./lib/conversation";
 import { BEATS, fillFromDraft, hasRecapCardContent, type DraftCard } from "./lib/draft";
-import { SMS_MAX_PER_CALL, normalizeAuMobile, sydneyHour, smsAllowed } from "./lib/sms";
+import { SMS_MAX_PER_CALL, SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR, normalizeAuMobile, sydneyHour, smsAllowed } from "./lib/sms";
 import { RECAP_EVENT, capTranscript, recapFields, sanitiseRecap, type Recap } from "./lib/recap";
 import { AGENT } from "./lib/site";
 import { ROOM_LEASE_MS } from "./lib/room";
@@ -942,7 +942,7 @@ async function schedulePlanSmsRetry(ctx: MutationCtx, now: number, m: MeetingDoc
       if (now - (m.buildPlanPdfSentAt ?? m.buildPlanPdfClaimedAt ?? anchorAt) > PLAN_SMS_MAX_AGE_MS) return;
       if ((m.planSmsDueAt ?? 0) > now) return;
       const hour = sydneyHour(now);
-      if (hour === null || hour >= 20 || hour < 8) return;
+      if (hour === null || hour >= SMS_QUIET_START_HOUR || hour < SMS_QUIET_END_HOUR) return;
       if ((m.buildPlanPdfClaimedAt ?? 0) > now - RECAP_LEASE_MS) return;
       await ctx.db.patch(m._id, {
         planSmsDueAt: now + RECAP_RETRY_MS,

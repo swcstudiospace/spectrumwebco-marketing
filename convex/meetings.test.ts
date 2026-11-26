@@ -7,6 +7,7 @@ import { signOutboundOp, type OutboundOpFields } from "./lib/outboundOpMac";
 import schema from "./schema";
 import type { DraftCard } from "./lib/draft";
 import { RECAP_QUESTIONS_MAX, TRANSCRIPT_BYTES_MAX, TRANSCRIPT_TURNS_MAX, capTranscript } from "./lib/recap";
+import { SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR } from "./lib/sms";
 
 const modules = {
   "./_generated/api.js": async () => ({}),
@@ -1391,6 +1392,52 @@ describe("meetings", () => {
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(notifyBodies()).toContainEqual({ id: res.id, kind: "plan-sms" });
     expect(await t.query(get, { secret: SECRET, id: res.id })).toMatchObject({ planSmsAttempts: 1 });
+  });
+
+  it("sweep holds at the shared 20:00 Sydney quiet start and sends at the 08:00 quiet end", async () => {
+    // Pins WR-02: the sweep compares against SMS_QUIET_* from convex/lib/sms,
+    // never inline literals, so a boundary change in the constants must
+    // move this test.
+    expect(SMS_QUIET_START_HOUR).toBe(20);
+    expect(SMS_QUIET_END_HOUR).toBe(8);
+    const setup = async () => {
+      const t = convexTest(schema, modules);
+      const res = await t.action(book, now());
+      await t.run(async (ctx) => {
+        const id = ctx.db.normalizeId("meetings", res.id);
+        if (!id) throw new Error("missing");
+        await ctx.db.patch(id, {
+          status: "completed",
+          phone: "0412 345 678",
+          transcript: [{ role: "user", content: "Hello from the intro call" }],
+          draft: { planId: "video-intake", goal: "Shape the intake flow" },
+          recapSentAt: Date.now(),
+          buildPlanPdfSentAt: Date.now(),
+          smsOptIn: true,
+        });
+        await ctx.db.insert("smsConsents", {
+          phone: "61412345678",
+          consentedAt: Date.now(),
+          confirmedAt: Date.now(),
+          kinds: ["invite", "plan"],
+          stopped: false,
+          updatedAt: Date.now(),
+        });
+      });
+      return { t, id: res.id };
+    };
+    // 20:00 Sydney on 9 Oct (AEDT, UTC+11): quiet starts, sweep must hold.
+    vi.setSystemTime(new Date("2026-10-09T09:00:00Z"));
+    const held = await setup();
+    await held.t.mutation(sweep, {});
+    await held.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+    // 08:00 Sydney on 9 Oct (21:00 UTC on 8 Oct): quiet ends, sweep sends.
+    vi.setSystemTime(new Date("2026-10-08T21:00:00Z"));
+    const sent = await setup();
+    await sent.t.mutation(sweep, {});
+    await sent.t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id: sent.id, kind: "plan-sms" });
   });
 
   it("sweep anchors the plan-text window on the call, never the booking", async () => {
