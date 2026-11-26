@@ -301,7 +301,7 @@ product: Fixture
 summary: A fixture use case, described by its mechanisms.
 problem: Teams need a repeatable way to run agent work.
 seoTitle: Fixture use case
-seoDescription: How Fixture runs agent work as described in its source files.
+seoDescription: How Fixture runs agent work as described in its source files, including where the run stops and which sources support each claim made.
 modified: 2026-10-19
 tags:
   - agents

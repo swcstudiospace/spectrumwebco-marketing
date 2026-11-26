@@ -64,7 +64,7 @@ product: Live
 summary: A product use case for Live, described by its mechanisms.
 problem: Teams need a repeatable way to run agent work.
 seoTitle: Live use case
-seoDescription: How Live runs agent work as described in its source files.
+seoDescription: How Live runs agent work as described in its source files, including where the run stops and which sources support each claim made.
 modified: 2026-10-19
 sources:
   - title: Product README
