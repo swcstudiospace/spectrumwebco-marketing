@@ -34,14 +34,16 @@ const VIEWPORTS: Viewport[] = [
   { engine: "chromium", width: 1920, height: 1080, dpr: 1, touch: false },
   { engine: "chromium", width: 2560, height: 1440, dpr: 1, touch: false },
   { engine: "webkit", width: 390, height: 844, dpr: 3, touch: true },
+  { engine: "webkit", width: 768, height: 1024, dpr: 2, touch: true },
   { engine: "webkit", width: 1440, height: 900, dpr: 1, touch: false },
+  { engine: "webkit", width: 1920, height: 1080, dpr: 1, touch: false },
 ];
 
 const projectName = (v: Viewport) => `${v.engine}-${v.width}x${v.height}@${v.dpr}x`;
 
 // AUDIT_MATRIX=tiered (the default) runs every route on these projects and the core routes on the rest, which keeps a
 // full run near an hour on one machine; AUDIT_MATRIX=full runs every route everywhere.
-const PRIMARY = new Set(["chromium-390x844@3x", "chromium-1280x800@1x", "chromium-1440x900@1x", "chromium-1920x1080@1x", "webkit-390x844@3x", "webkit-1440x900@1x"]);
+const PRIMARY = new Set(["chromium-390x844@3x", "chromium-1280x800@1x", "chromium-1440x900@1x", "chromium-1920x1080@1x", "webkit-390x844@3x", "webkit-768x1024@2x", "webkit-1440x900@1x", "webkit-1920x1080@1x"]);
 const FULL = process.env.AUDIT_MATRIX === "full";
 // AUDIT_PROJECTS narrows the run to a comma list of project names, for a quick pass.
 const ONLY = process.env.AUDIT_PROJECTS?.split(",").map((name) => name.trim()).filter(Boolean) ?? [];

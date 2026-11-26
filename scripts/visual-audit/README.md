@@ -18,14 +18,14 @@ AUDIT_RUN=baseline AUDIT_BASE_URL=https://www.spectrumweb.co AUDIT_ROUTES_REF=0e
 ```
 
 Under software WebGL a page takes one to three minutes (each screenshot waits for a rendered frame), so budget about
-20 page runs per worker per hour; the full matrix is 825 page runs.
+20 page runs per worker per hour; the full matrix is 935 page runs.
 
 | Variable | Meaning |
 | --- | --- |
 | `AUDIT_BASE_URL` | Required. The deployment to audit (production or a Vercel preview). |
 | `AUDIT_RUN` | Run name and output folder, default `local`. A rerun with the same name replaces it. |
 | `AUDIT_ROUTES_REF` | Read slugs from this git ref instead of the working tree. Use the commit the deployment serves when the working tree has renamed or added pages it does not have yet. |
-| `AUDIT_MATRIX` | `tiered` (default): every route on the primary projects (Chromium 390x844, 1280x800, 1440x900, 1920x1080 and both WebKit projects), the core routes (`core` in `routes.ts`, one page of each template) on the rest. `full`: every route everywhere. |
+| `AUDIT_MATRIX` | `tiered` (default): every route on the primary projects (Chromium 390x844, 1280x800, 1440x900, 1920x1080 and WebKit 390x844, 768x1024, 1440x900, 1920x1080), the core routes (`core` in `routes.ts`, one page of each template) on the rest. `full`: every route everywhere. |
 | `AUDIT_PROJECTS` | Comma list of project names to run, for example `chromium-390x844@3x,webkit-1440x900@1x`. |
 | `AUDIT_WORKERS` | Parallel workers, default 4. Each worker runs software WebGL, so more than the core count only slows things down. |
 | `AUDIT_RESUME` | `1` keeps an interrupted run's results: pages whose fragment has all 4 screenshots are skipped and the rest rerun. |
@@ -37,7 +37,7 @@ WebKit needs `npx playwright install webkit` once, plus its host libraries (`npx
 ## Projects
 
 Chromium: 320x568, 375x812, 390x844, 414x896 and 844x390 at 3x; 768x1024 and 1024x768 at 2x; 1280x800, 1366x768,
-1440x900, 1920x1080 and 2560x1440 at 1x, and 1440x900 at 2x. WebKit: 390x844 at 3x and 1440x900 at 1x. Viewports up to
+1440x900, 1920x1080 and 2560x1440 at 1x, and 1440x900 at 2x. WebKit: 390x844 at 3x, 768x1024 at 2x, and 1440x900 and 1920x1080 at 1x. Viewports up to
 1024 wide are touch devices. Chromium runs SwiftShader so the three.js stage boots rather than the CSS fallback.
 
 `init` clears the run folder first; `report` runs last as its teardown, checks every collected internal link once and
