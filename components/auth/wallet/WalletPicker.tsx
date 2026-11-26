@@ -18,6 +18,7 @@ import {
   DETECT_GRACE_MS,
   initialWalletState,
   isBusyStep,
+  nothingAnnounced,
   type WalletRun,
   persistStep,
   readPending,
@@ -37,7 +38,7 @@ import type { RelayEvent } from "@/lib/auth/wallet/relay-session";
 import { fromLegacyProvider, fromWalletStandard, signInSolana } from "@/lib/auth/wallet/solana";
 import { auth, site } from "@/lib/content";
 import { browserSupabase } from "@/lib/supabase/browser";
-import { DetectedWalletButtons, WalletLinks } from "./WalletList";
+import { DetectedWalletButtons, ExcludedWalletNotes, WalletLinks } from "./WalletList";
 import { RelayEntry, RelayLost, RelayReady, useWalletRelay } from "./WalletRelay";
 import "./wallet.css";
 
@@ -524,7 +525,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
         <p className="wallet-note">
           {brave
             ? "Brave only shows a wallet here once you’ve created one in Brave Wallet. Set one up, or open this page in your wallet app."
-            : liveText === stepText("nothing", name)
+            : nothingAnnounced(state)
               ? handoffCopy.nothingFollowUp
               : handoffCopy.nothingStandalone}
         </p>
@@ -535,6 +536,7 @@ export function WalletPicker({ flow, next, autoOpen = false }: Props) {
           <h3 className="wallet-section__title">Open in a wallet app</h3>
           <p className="wallet-note">This opens the page inside the app, where you sign in. Signing is free and moves no funds.</p>
           <WalletLinks chain={state.chain} next={next} onOpen={openInWallet} />
+          <ExcludedWalletNotes />
         </section>
       ) : null}
 

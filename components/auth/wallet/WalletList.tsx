@@ -2,7 +2,7 @@ import { site } from "@/lib/content";
 import type { DetectedWallet } from "@/lib/auth/wallet/detect";
 import type { Chain } from "@/lib/auth/wallet/links";
 import { walletLinkOrigin } from "@/lib/auth/wallet/links";
-import { registryLinks, type WalletEntry } from "@/lib/auth/wallet/registry";
+import { EXCLUDED_HEADING, EXCLUDED_REASON_COPY, excluded, registryLinks, type WalletEntry } from "@/lib/auth/wallet/registry";
 import "./wallet.css";
 
 // An icon only ever arrives here as a sanitized data URI (detect.ts), shown through <img>; otherwise the
@@ -37,6 +37,26 @@ export function WalletLinks({ chain, next, onOpen }: { chain: Chain; next: strin
         </li>
       ))}
     </ul>
+  );
+}
+
+// The no-injected-wallet empty state (EC-12): every excluded wallet with its reason as plain text — names
+// only, no anchors, so this can never become a sign attempt. Hook-free like WalletLinks, same server story.
+// It renders whenever the picker shows the app links, so the heading qualifies the disclaimer: Brave and
+// Rabby are offered as detected-wallet buttons when injected, and the only true statement is that they are
+// not offered as an app link.
+export function ExcludedWalletNotes() {
+  return (
+    <>
+      <p className="wallet-note">{EXCLUDED_HEADING}</p>
+      <ul className="wallet-list">
+        {excluded.map((item) => (
+          <li key={item.id} data-excluded={item.id}>
+            <span className="wallet-item__name">{item.name}</span> — {EXCLUDED_REASON_COPY[item.reason]}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

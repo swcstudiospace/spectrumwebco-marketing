@@ -230,11 +230,14 @@ export function watchWallets(win: WalletWindow, onChange: (list: DetectedWallet[
 }
 
 // The one wallet to offer as a single "Continue with" action: the wallet whose browser this is, or the only
-// wallet there is. Null when the user has a real choice to make.
+// wallet there is. Null when the user has a real choice to make, including when the browser interaction type
+// is claimed but no matching wallet was injected: guessing list[0] there would offer a "Continue with" for a
+// wallet this browser is not, and the injected-provider path would then sign with the wrong wallet. The full
+// list is the honest fallback.
 export function walletBrowserAction(env: Pick<Environment, "walletBrowser">, list: readonly DetectedWallet[]): DetectedWallet | null {
   if (env.walletBrowser) {
     const own = list.find((w) => w.registryId === env.walletBrowser && w.chain === "ethereum") ?? list.find((w) => w.registryId === env.walletBrowser);
-    return own ?? list[0] ?? null;
+    return own ?? null;
   }
   return list.length === 1 ? (list[0] ?? null) : null;
 }

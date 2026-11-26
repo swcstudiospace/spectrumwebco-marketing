@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EVM_ORDER, REGISTRY, SOLANA_ORDER, entryById, excluded, matchDetected, registryLinks } from "./registry";
+import { EVM_ORDER, EXCLUDED_HEADING, EXCLUDED_REASON_COPY, REGISTRY, SOLANA_ORDER, entryById, excluded, matchDetected, registryLinks } from "./registry";
 
 const ORIGIN = "https://www.spectrumweb.co";
 
@@ -35,6 +35,23 @@ describe("registry data", () => {
       expect(item.reason).toMatch(/^[a-z_]+$/);
     }
     expect(excluded.map((e) => e.id)).toEqual(expect.arrayContaining(["exodus", "rabby", "glow", "safe", "brave"]));
+  });
+
+  it("gives every excluded reason a non-empty plain-language copy (EC-12 empty state)", () => {
+    for (const item of excluded) {
+      const copy = EXCLUDED_REASON_COPY[item.reason];
+      expect(copy, item.id).toBeTruthy();
+      expect(copy.trim().length).toBeGreaterThan(0);
+      expect(copy).not.toMatch(/no wallet found/i);
+    }
+  });
+
+  it("qualifies the excluded heading as app-link-only, because Brave and Rabby are offered when injected", () => {
+    // The detected path (detect.ts) offers Brave and Rabby as buttons when injected, so an unqualified
+    // "Not offered here:" contradicts the same sheet. The only true disclaimer is the app-link one.
+    expect(EXCLUDED_HEADING).toBe("Not offered as an app link:");
+    expect(EXCLUDED_HEADING).not.toBe("Not offered here:");
+    expect(excluded.map((e) => e.id)).toEqual(expect.arrayContaining(["brave", "rabby"]));
   });
 });
 
