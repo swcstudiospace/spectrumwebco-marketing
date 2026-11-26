@@ -1,7 +1,8 @@
 "use client";
 
-import { memo, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useDebouncedValue } from "@tanstack/react-pacer";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import "@/app/listing.css";
 import { ListingBreather, ListingPager, ListingSkeletons, ListingWindow, useFeedLive } from "@/components/listing/ListingGrid";
 import { NewsCompactCard } from "@/components/news/NewsCompactCard";
@@ -241,13 +242,46 @@ export function NewsFeed({ src, basePath, leadSlug, first, pages, total, topTags
 
 type FeedWindowsProps = { windows: FeedStory[][]; scene: string; chapter: string; cta: string };
 
-// Memoised: typing in the search box re-renders the controls only, never the windows.
+// Virtual (TanStack) for listing windows: the virtualizer measures every
+// window and reports the visible range (overscan 2). Off-range windows get
+// content-visibility paint containment instead of DOM removal — removing
+// nodes would break the spine's scene timeline and keyboard/Tab access, so
+// this is the parity-safe use of Virtual. The 1-per-window phone rule lives
+// in listing.css (single column below 900px) and is untouched. Before first
+// measurement (SSR, tests) every window renders without containment —
+// identical to the pre-adoption markup.
 const FeedWindows = memo(function FeedWindows({ windows, scene, chapter, cta }: FeedWindowsProps) {
+  // react-hooks/incompatible-library: the virtualizer returns measureElement,
+  // which the React Compiler cannot memoize; FeedWindows is explicitly
+  // memo()-ed and the virtualizer is recreated only with window count, so the
+  // skip is safe and the component stays correctly memoized.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: windows.length,
+    getScrollElement: () => (typeof window === "undefined" ? null : window),
+    estimateSize: () => 800,
+    overscan: 2,
+  });
+  const items = virtualizer.getVirtualItems();
+  const contained = virtualizer.getTotalSize() > 0 && items.length > 0;
+  const visible = useMemo(() => new Set(contained ? items.map((item) => item.index) : windows.map((_, index) => index)), [contained, items, windows]);
   return (
     <div className="listing__windows">
-      {windows.map((stories, index) => (
-        <FeedWindow key={index} stories={stories} page={index + 1} scene={scene} chapter={chapter} cta={cta} />
-      ))}
+      {windows.map((stories, index) => {
+        const style = visible.has(index) ? undefined : ({ contentVisibility: "auto", containIntrinsicSize: "auto 800px" } as CSSProperties);
+        return (
+          <div
+            key={index}
+            ref={(element) => {
+              if (element) virtualizer.measureElement(element);
+            }}
+            data-index={index}
+            style={style}
+          >
+            <FeedWindow stories={stories} page={index + 1} scene={scene} chapter={chapter} cta={cta} />
+          </div>
+        );
+      })}
     </div>
   );
 });

@@ -56,10 +56,26 @@ async function mountBooked(emailed: boolean): Promise<HTMLDivElement> {
   expect(name).not.toBeNull();
   expect(email).not.toBeNull();
   expect(consent).not.toBeNull();
+  // TanStack fields are controlled: drive them like a reader typing, so the
+  // form state (not just the DOM value) carries the submission. The native
+  // setter bypasses React's value tracker, as a real keystroke would.
+  const setValue = (input: HTMLInputElement, value: string) => {
+    const descriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value");
+    descriptor?.set?.call(input, value);
+  };
+  const type = async (input: HTMLInputElement | null, value: string) => {
+    await act(async () => {
+      if (!input) return;
+      input.focus();
+      setValue(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true, cancelable: true }));
+      input.blur();
+    });
+  };
+  await type(name, "Priya Raman");
+  await type(email, "priya@example.com");
   await act(async () => {
-    if (name) name.value = "Priya Raman";
-    if (email) email.value = "priya@example.com";
-    if (consent) consent.checked = true;
+    if (consent) consent.click();
   });
   const form = host.querySelector<HTMLFormElement>("form.booking");
   expect(form).not.toBeNull();
