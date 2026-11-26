@@ -75,8 +75,9 @@ export async function ensureMember(supabase: SupabaseClient, user: User, mail: (
     if (inserted.error) return miss(inserted.error.code);
     const created = Array.isArray(inserted.data) && inserted.data.length > 0;
     if (created && user.email) {
+      const email = user.email;
       // A failed welcome mail never fails the sign-in, but it is logged so the gap is visible.
-      const welcomed = await mail(user.email, name || undefined).catch(() => false);
+      const welcomed = await Promise.resolve().then(() => mail(email, name || undefined)).catch(() => false);
       if (!welcomed) authLog({ event: "callback", outcome: "failure", note: "welcome mail" });
     }
     return created;

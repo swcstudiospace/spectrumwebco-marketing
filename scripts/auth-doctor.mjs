@@ -40,6 +40,13 @@ for (let i = 0; i < argv.length; i += 1) {
   }
 }
 
-const results = await runDoctor({ fetch, env: process.env, site });
+let results;
+try {
+  results = await runDoctor({ fetch, env: process.env, site });
+} catch {
+  // A guard violation is a bug in the doctor, not a runtime condition: report a fixed reason and exit 2, never the error text.
+  console.log(renderResults([{ level: "FAIL", id: "config.env", reason: "internal_error" }])[0]);
+  process.exit(2);
+}
 for (const line of renderResults(results)) console.log(line);
 process.exit(exitCode(results, { strict }));

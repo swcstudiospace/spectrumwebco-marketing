@@ -41,7 +41,8 @@ export type DoctorReason =
   | "missing_supabase_url"
   | "missing_supabase_key"
   | "invalid_supabase_url"
-  | "invalid_site_url";
+  | "invalid_site_url"
+  | "internal_error";
 
 export type DoctorResult = { level: DoctorLevel; id: string; reason: DoctorReason };
 

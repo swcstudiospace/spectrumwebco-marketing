@@ -37,6 +37,27 @@ describe("proxy session refresh", () => {
     expect(response.headers.get("expires")).toBe("0");
   });
 
+  it("carries every cookie of one setAll on the single response and keeps the no-store headers", async () => {
+    vi.mocked(createServerClient).mockImplementation(((_url: string, _key: string, options: { cookies: CookieAdapter }) => ({
+      auth: {
+        getUser: async () => {
+          options.cookies.setAll(
+            [
+              { name: "sb-token", value: "fresh", options: { path: "/" } },
+              { name: "sb-refresh", value: "newer", options: { path: "/" } },
+            ],
+            NO_STORE,
+          );
+          return { data: { user: null } };
+        },
+      },
+    })) as never);
+    const response = await proxy(new NextRequest("https://www.spectrumweb.co/account"));
+    expect(response.cookies.get("sb-token")?.value).toBe("fresh");
+    expect(response.cookies.get("sb-refresh")?.value).toBe("newer");
+    expect(response.headers.get("cache-control")).toBe(NO_STORE["Cache-Control"]);
+  });
+
   it("adds no cache headers when no cookie was written", async () => {
     vi.mocked(createServerClient).mockImplementation((() => ({ auth: { getUser: async () => ({ data: { user: null } }) } })) as never);
     const response = await proxy(new NextRequest("https://www.spectrumweb.co/account"));

@@ -307,6 +307,12 @@ describe("doctor, exit codes and config", () => {
     }
   });
 
+  it("maps a doctor runner throw to FAIL config.env internal_error with exit 2", () => {
+    const results = [{ level: "FAIL", id: "config.env", reason: "internal_error" }] as const;
+    expect(exitCode([...results], { strict: false })).toBe(2);
+    expect(renderResults([...results])[0]).toMatch(/^FAIL\s+config\.env\s+internal_error$/);
+  });
+
   it("takes the site from the flag, then the environment, then the default", () => {
     const base = { NEXT_PUBLIC_SUPABASE_URL: SUPABASE, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY };
     const site = (cfg: DoctorConfig | DoctorConfigError) => ("error" in cfg ? cfg.error : cfg.site);
