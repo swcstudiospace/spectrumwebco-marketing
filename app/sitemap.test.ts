@@ -1,9 +1,36 @@
 import { describe, expect, it, vi } from "vitest";
 import type * as XPost from "@/lib/x-post";
+import type * as Blog from "@/lib/blog";
 import { must } from "@/lib/must";
 
 // Hero lookups would otherwise reach the X API; the sitemap only needs the stories themselves.
 vi.mock("@/lib/x-post", async (importOriginal) => ({ ...(await importOriginal<typeof XPost>()), getXPost: async () => null }));
+
+// Ten posts sit exactly on the paging boundary: 10 items at PAGE_SIZE 9 is 2 pages, so /blog/page/2 must exist.
+vi.mock("@/lib/blog", async (importOriginal) => {
+  const actual = await importOriginal<typeof Blog>();
+  return {
+    ...actual,
+    getPosts: () =>
+      Array.from({ length: 10 }, (_, i) => ({
+        slug: `post-${i}`,
+        title: `Post ${i}`,
+        description: "",
+        seoTitle: "",
+        seoDescription: "",
+        date: "2026-01-01",
+        published: "2026-01-01",
+        modified: "2026-01-01",
+        author: "",
+        tags: [] as string[],
+        minutes: 1,
+        words: 1,
+        intro: "",
+        sections: [] as { id: string; title: string; html: string }[],
+        faq: [] as { q: string; a: string }[],
+      })),
+  };
+});
 
 import { getPosts } from "@/lib/blog";
 import { absUrl, latest } from "@/lib/feed";
@@ -45,6 +72,14 @@ describe("sitemap", () => {
       expect(entry).not.toHaveProperty("changeFrequency");
       expect(entry).not.toHaveProperty("priority");
     }
+  });
+
+  it("lists page 2 for a 10-item collection, the n ≡ 1 (mod 9) boundary (WR-01)", async () => {
+    const entries = await sitemap();
+    const urls = entries.map((entry) => entry.url);
+    expect(getPosts()).toHaveLength(10);
+    expect(urls).toContain(absUrl("/blog/page/2"));
+    expect(urls).not.toContain(absUrl("/blog/page/3"));
   });
 });
 

@@ -70,7 +70,7 @@ const frontmatterSchema = z.object({
   summary: text,
   problem: text,
   seoTitle: text.max(60, { error: "must be at most 60 characters" }),
-  seoDescription: text.max(160, { error: "must be at most 160 characters" }),
+  seoDescription: text.min(120, { error: "must be 120-160 characters" }).max(160, { error: "must be 120-160 characters" }),
   modified: isoDate,
   // Optional so a study without a recorded first-publication date still loads; the JSON-LD omits datePublished then.
   published_on: isoDate.optional(),

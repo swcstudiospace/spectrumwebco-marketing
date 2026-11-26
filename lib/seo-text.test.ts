@@ -44,6 +44,11 @@ describe("deriveSeoTitle", () => {
     expect(title).not.toMatch(/\b(?:a|an|the|of|for|to|in|on|with)$/i);
   });
 
+  it("does not ship a short headline that ends on a dangling word or an open bracket", () => {
+    expect(deriveSeoTitle("All you need to know about AI in the")).toBe("All you need to know about AI");
+    expect(deriveSeoTitle("A guide to (our approach")).toBe("A guide");
+  });
+
   it("does not take a clause break that would leave a fragment", () => {
     const headline = "Hi, this is a headline with a very long second clause that carries the meaning of the story";
     expect(deriveSeoTitle(headline).length).toBeGreaterThan(28);
