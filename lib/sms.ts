@@ -27,9 +27,8 @@ export function smsText(otp: string) {
 export const SMS_SINGLE_SEGMENT = 160;
 export const SMS_CONCAT_SEGMENT = 153;
 export const SMS_MAX_CONCAT_SEGMENTS = 2;
-export const SMS_TIME_ZONE = "Australia/Sydney";
 // Single source of truth lives in convex/lib/sms.ts so the Convex sweep can
-import { SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR } from "@/convex/lib/sms";
+import { SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR, sydneyHour } from "@/convex/lib/sms";
 export { SMS_MAX_PER_CALL, SMS_QUIET_END_HOUR, SMS_QUIET_START_HOUR, smsAllowed } from "@/convex/lib/sms";
 
 const GSM_BASIC = "@£$¥èùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
@@ -89,10 +88,8 @@ export function smsPlanPdfText(pdfUrl: string) {
 }
 
 export function smsQuietHours(now: Date = new Date()) {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-AU", { timeZone: SMS_TIME_ZONE, hour: "numeric", hour12: false }).format(now),
-  );
-  return hour >= SMS_QUIET_START_HOUR || hour < SMS_QUIET_END_HOUR;
+  const hour = sydneyHour(now.getTime());
+  return hour === null || hour >= SMS_QUIET_START_HOUR || hour < SMS_QUIET_END_HOUR;
 }
 
 const STOP_WORDS = ["stop", "stopall", "unsubscribe", "cancel", "end", "quit", "opt out", "optout", "remove", "reply stop"];

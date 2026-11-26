@@ -117,6 +117,11 @@ export const RECAP_CARD_KEYS = [
 export function hasRecapCardContent(draft: DraftCard | undefined, voiceUrl?: string): boolean {
   return Boolean(voiceUrl) || RECAP_CARD_KEYS.some((key) => Boolean(draft?.[key]));
 }
+// Single source for the typed voice error codes crossing the Convex action to the tool route.
+// loadTool forwards only these; provider detail never crosses the hop.
+export const TAVUS_RATE_LIMITED = "tavus_rate_limited";
+export const TAVUS_BILLING = "tavus_billing";
+
 export const SAY = {
   captured: "That's on the draft card. It's a draft, not agreed scope. Ove confirms it in writing.",
   confirmed: "I've noted that you confirmed it. It's a draft, not agreed scope. Ove confirms it in writing.",
@@ -132,6 +137,8 @@ export const SAY = {
   voiceDuplicate:
     "The voice room link is already on your draft card. I won't read it out. It's a Tavus audio room, not a phone call.",
   voiceFailed: "I can't open a voice room from here. A phone call stays with Ove, and I can't promise a time.",
+  voiceRateLimited: "I'm a little busy just now. Try that voice room again in a moment. It's audio only, not a phone call.",
+  voiceExpired: "That meeting has already ended, so I can't open a voice room for it. It's audio only, not a phone call, and I can't promise a time.",
   voicePending: "I'm opening that voice room now. The link lands on your draft card in a moment, and I won't read it out. It's audio only, not a phone call.",
   compareIntro: "There are two drafts. I'll say both, and you can tell me which is closer. Ove still confirms it in writing.",
   compareChosen: "I'll put that one on the card as the closer draft. It's not agreed scope.",

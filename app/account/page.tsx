@@ -44,7 +44,7 @@ export default async function AccountPage() {
   if (profileError) console.error("account profile lookup failed", { hop: "supabase", reason: profileError.code });
   if (requestsError) console.error("account request history lookup failed", { hop: "supabase", reason: requestsError.code });
 
-  let newsletter: string = "none";
+  let newsletter: string = "unavailable";
   if (user.email && dbReady()) {
     try {
       newsletter = (await lookup(user.email)).status;

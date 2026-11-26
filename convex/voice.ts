@@ -7,6 +7,7 @@ import { siteKey } from "./lib/keys";
 import { guard } from "./lib/guard";
 import { OP_WINDOW_MS, verifyOutboundOp } from "./lib/outboundOpMac";
 import { findRoom, roomMarker, startConsentedVoice, voiceMarker } from "./lib/tavus";
+import { TAVUS_BILLING, TAVUS_RATE_LIMITED } from "./lib/draft";
 
 type Id = GenericId<"meetings">;
 
@@ -35,7 +36,10 @@ type Meeting = {
 // A claim older than this is treated as abandoned (the action died between claim and save), so the next request may create the room.
 export const VOICE_LEASE_MS = 90_000;
 
-type Claim = { state: "missing" } | { state: "open"; url: string } | { state: "pending" } | { state: "claimed"; meeting: Meeting };
+// A meeting that ended more than this long ago is expired: a stale card must not spend allocation on a new room.
+export const VOICE_EXPIRED_GRACE_MS = 10 * 60_000;
+
+type Claim = { state: "missing" } | { state: "open"; url: string } | { state: "pending" } | { state: "expired" } | { state: "claimed"; meeting: Meeting };
 
 const claimVoiceRef = makeFunctionReference<"mutation", { id: string }, Claim>("voice:claimVoice");
 const releaseVoiceRef = makeFunctionReference<"mutation", { id: Id; claimedAt: number }, null>("voice:releaseVoice");
@@ -57,6 +61,7 @@ export const claimVoice = internalMutation({
     if (!meeting) return { state: "missing" };
     if (meeting.voiceUrl) return { state: "open", url: meeting.voiceUrl };
     const now = Date.now();
+    if (meeting.endsAt + VOICE_EXPIRED_GRACE_MS < now) return { state: "expired" };
     if ((meeting.voiceClaimedAt ?? 0) > now - VOICE_LEASE_MS) return { state: "pending" };
     await ctx.db.patch(meeting._id, { voiceClaimedAt: now });
     return {
@@ -141,6 +146,7 @@ export const startVoice = action({
     const claim = await ctx.runMutation(claimVoiceRef, { id: args.id });
     if (claim.state === "missing") return { ok: false as const, reason: "missing" as const };
     if (claim.state === "open") return { ok: true as const, url: claim.url, duplicate: true as const };
+    if (claim.state === "expired") return { ok: false as const, reason: "expired" as const };
     if (claim.state === "pending") return { ok: true as const, pending: true as const };
     const meeting = claim.meeting;
     const base = (process.env.SITE_URL || meeting.siteUrl).replace(/\/$/, "");
@@ -175,9 +181,30 @@ export const startVoice = action({
           meetingId: String(meeting._id),
         }));
     } catch (err) {
-      // A failed lookup, or a create that timed out, may have left a room behind: keep the claim and mark it uncertain.
+      // Classify by the status token before the optional provider detail after the colon, so detail cannot defeat the match.
+      const code = err instanceof Error ? err.message.split(":")[0].trim() : "";
+      if (phase === "lookup") {
+        // A deterministic auth/shape lookup failure will never succeed on retry: release loudly instead of wedging behind uncertain.
+        const definitive = code === "tavus_lookup_401" || code === "tavus_lookup_403" || code === "tavus_lookup_no_url";
+        if (definitive) {
+          console.error("voice lookup failed definitively", { code });
+          await ctx.runMutation(releaseVoiceRef, { id: meeting._id, claimedAt: meeting.claimedAt });
+        } else {
+          // Timeout, truncated, 429, 5xx and transport failures may have left a room behind: keep the claim and mark uncertain.
+          await ctx.runMutation(markVoiceUncertainRef, { id: meeting._id });
+        }
+        throw err;
+      }
+      // Create phase: 429 is retry-safe (no room exists, keep the lease, no uncertain marker); 402 is a billing failure.
+      if (code === "tavus_429") throw new Error(TAVUS_RATE_LIMITED);
+      if (code === "tavus_402") {
+        console.error("voice create failed: billing", { code: TAVUS_BILLING });
+        await ctx.runMutation(releaseVoiceRef, { id: meeting._id, claimedAt: meeting.claimedAt });
+        throw new Error(TAVUS_BILLING);
+      }
+      // A create that timed out may have left a room behind: keep the claim and mark it uncertain.
       // Any other create failure is definitive, so the claim is released for the next attempt.
-      const ambiguous = phase === "lookup" || (err instanceof Error && err.message === "tavus_timeout");
+      const ambiguous = code === "tavus_timeout";
       if (ambiguous) await ctx.runMutation(markVoiceUncertainRef, { id: meeting._id });
       else await ctx.runMutation(releaseVoiceRef, { id: meeting._id, claimedAt: meeting.claimedAt });
       throw err;

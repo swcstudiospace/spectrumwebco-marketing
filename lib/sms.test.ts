@@ -225,6 +225,17 @@ describe("non-OTP templates", () => {
     expect(smsQuietHours(new Date("2026-10-09T12:00:00Z"))).toBe(true);
     expect(smsQuietHours(new Date("2026-10-08T20:30:00Z"))).toBe(true);
   });
+
+  it("fails closed as quiet when the runtime has no Sydney tz data (sydneyHour null)", () => {
+    const spy = vi.spyOn(Intl, "DateTimeFormat").mockImplementation((() => {
+      throw new Error("no tz data");
+    }) as unknown as typeof Intl.DateTimeFormat);
+    try {
+      expect(smsQuietHours(new Date("2026-10-09T03:00:00Z"))).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe("sms double opt-in copy", () => {

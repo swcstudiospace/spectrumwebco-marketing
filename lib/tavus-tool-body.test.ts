@@ -1,9 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { authorised, readToolBody, readToolRequest, toolText } from "./tavus-tool-body";
+import { authorised, loadTool, readToolBody, readToolRequest, toolText } from "./tavus-tool-body";
+import { TAVUS_BILLING, TAVUS_RATE_LIMITED } from "@/convex/lib/draft";
 import { legacyTavusKey, siteKey } from "./tavus";
+
+vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
+
+import { convexCall } from "@/lib/convex/server";
+
+const call = vi.mocked(convexCall);
 
 beforeEach(() => {
   process.env.SITE_SERVER_SECRET = "tool-body-test-secret";
+});
+
+beforeEach(() => {
+  call.mockReset();
 });
 
 describe("readToolBody", () => {
@@ -215,6 +226,7 @@ describe("authorised", () => {
   it("accepts only the webhook-purpose query key, and only when allowQueryKey is set", () => {
     expect(authorised(withQuery(siteKey("tavus-webhook")), queryOnly)).toBe(true);
     expect(authorised(withQuery(siteKey("tavus-webhook")), { allowQueryKey: false })).toBe(false);
+
     expect(authorised(withQuery(siteKey("tavus")), queryOnly)).toBe(false);
   });
 
@@ -223,5 +235,58 @@ describe("authorised", () => {
     expect(authorised(withQuery("nope"), queryOnly)).toBe(false);
     expect(authorised(withHeader())).toBe(false);
     expect(authorised(withHeader("nope"))).toBe(false);
+  });
+});
+
+describe("loadTool (PII-safe hop log)", () => {
+  it("logs the error name only, never the error text", async () => {
+    const failure = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      call.mockRejectedValueOnce(new Error("store unavailable for conv1"));
+      await expect(loadTool("mutation", "meetings:recordBeat", { conversationId: "conv1" })).resolves.toEqual({ ok: false, timedOut: false });
+      expect(failure).toHaveBeenCalledExactlyOnceWith("tavus tool failed", { name: "meetings:recordBeat", error: "Error" });
+      expect(JSON.stringify(failure.mock.calls)).not.toContain("store unavailable");
+    } finally {
+      failure.mockRestore();
+    }
+  });
+
+  it("keeps a ConvexTimeout deadline as timedOut with the name-only log", async () => {
+    const failure = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const timeout = new Error("deadline exceeded");
+      timeout.name = "ConvexTimeout";
+      call.mockRejectedValueOnce(timeout);
+      await expect(loadTool("query", "meetings:get", { conversationId: "conv1" })).resolves.toEqual({ ok: false, timedOut: true });
+      expect(failure).toHaveBeenCalledExactlyOnceWith("tavus tool failed", { name: "meetings:get", error: "ConvexTimeout" });
+      expect(JSON.stringify(failure.mock.calls)).not.toContain("deadline exceeded");
+    } finally {
+      failure.mockRestore();
+    }
+  });
+
+  it.each([TAVUS_RATE_LIMITED, TAVUS_BILLING])("forwards the allowlisted typed voice error %s", async (code) => {
+    const failure = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      call.mockRejectedValueOnce(new Error(code));
+      await expect(loadTool("action", "voice:startVoice", { id: "meet1" })).resolves.toEqual({ ok: false, timedOut: false, typedError: code });
+      expect(failure).toHaveBeenCalledExactlyOnceWith("tavus tool failed", { name: "voice:startVoice", error: "Error" });
+    } finally {
+      failure.mockRestore();
+    }
+  });
+
+  it("omits the typed error for a generic failure and never leaks provider detail", async () => {
+    const failure = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      call.mockRejectedValueOnce(new Error("tavus_500:provider secret detail https://private.example.test"));
+      const result = await loadTool("action", "voice:startVoice", { id: "meet1" });
+      expect(result).toEqual({ ok: false, timedOut: false });
+      expect(JSON.stringify(result)).not.toContain("provider secret detail");
+      expect(JSON.stringify(failure.mock.calls)).not.toContain("provider secret detail");
+      expect(JSON.stringify(failure.mock.calls)).not.toContain("private.example.test");
+    } finally {
+      failure.mockRestore();
+    }
   });
 });

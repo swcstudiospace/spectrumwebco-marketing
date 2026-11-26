@@ -1,6 +1,7 @@
 import { readBoundedBytes } from "@/lib/auth/core/body";
 import { convexCall, type ConvexCallOptions } from "@/lib/convex/server";
 import { sameKey, siteKey } from "@/lib/tavus";
+import { TAVUS_BILLING, TAVUS_RATE_LIMITED } from "@/convex/lib/draft";
 
 export function readToolBody(body: unknown): { conversationId: string; args: Record<string, unknown> } {
   if (!body || typeof body !== "object" || Array.isArray(body)) return { conversationId: "", args: {} };
@@ -77,10 +78,15 @@ export async function loadTool<T>(
     const value = options === undefined ? await convexCall<T>(kind, name, args) : await convexCall<T>(kind, name, args, options);
     return { ok: true as const, value };
   } catch (err) {
-    console.error("tavus tool failed", { name, error: err instanceof Error ? err.message : String(err) });
+    console.error("tavus tool failed", { name, error: err instanceof Error ? err.name : "unknown" });
     // A deadline is not a failure: convexCall leaves the Convex call running,
     // so the caller may still succeed. Matched by name so a mocked
     // lib/convex/server without the class still works.
-    return { ok: false as const, timedOut: err instanceof Error && err.name === "ConvexTimeout" };
+    const timedOut = err instanceof Error && err.name === "ConvexTimeout";
+    // Forward only allowlisted typed voice errors, by exact token before any provider detail colon.
+    // Provider-shaped detail and meeting fields never cross this hop.
+    const token = err instanceof Error ? err.message.split(":")[0].trim() : "";
+    const typedError = token === TAVUS_RATE_LIMITED || token === TAVUS_BILLING ? token : undefined;
+    return { ok: false as const, timedOut, typedError };
   }
 }

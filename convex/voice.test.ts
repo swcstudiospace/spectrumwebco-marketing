@@ -4,7 +4,8 @@ import { makeFunctionReference } from "convex/server";
 import type { GenericId } from "convex/values";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import schema from "./schema";
-import { VOICE_LEASE_MS } from "./voice";
+import { VOICE_EXPIRED_GRACE_MS, VOICE_LEASE_MS } from "./voice";
+import { TAVUS_BILLING, TAVUS_RATE_LIMITED } from "./lib/draft";
 import { signOutboundOp, type OutboundOpFields } from "./lib/outboundOpMac";
 
 type T = TestConvex<typeof schema>;
@@ -49,8 +50,7 @@ async function signed<A extends OpArgs>(op: string, args: A): Promise<A & { opMa
 }
 
 type ActiveRow = { conversation_id: string; conversation_name: string; conversation_url: string };
-type CreateMode = "ok" | "timeout" | "http";
-
+type CreateMode = "ok" | "timeout" | "http" | "429" | "402";
 // The Tavus side of a voice start: a create that succeeds, times out or is refused, and a List Conversations answer
 // the reconcile reads. posts counts creates so a test can assert that no second paid conversation was made.
 let createMode: CreateMode = "ok";
@@ -78,6 +78,8 @@ beforeEach(() => {
           timedOut.name = "TimeoutError";
           throw timedOut;
         }
+        if (createMode === "429") return new Response("busy detail from provider", { status: 429 });
+        if (createMode === "402") return new Response("billing detail from provider", { status: 402 });
         if (createMode === "http") return new Response("nope", { status: 400 });
         return Response.json({ conversation_id: "v-new", conversation_url: "https://tavus.daily.co/v-new" });
       }
@@ -198,6 +200,106 @@ describe("voice:startVoice", () => {
     const released = await meetingRow(t, id);
     expect(released?.voiceClaimedAt).toBeUndefined();
     expect(released?.voiceUncertainAt).toBeUndefined();
+    createMode = "ok";
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({
+      ok: true,
+      url: "https://tavus.daily.co/v-new",
+    });
+  });
+
+  it("creates nothing and writes no claim when the meeting expired past the grace window", async () => {
+    const t = convexTest(schema, modules);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("meetings", {
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        topic: "Ship a Product",
+        mode: "now",
+        startsAt: Date.now() - 60 * 60_000,
+        endsAt: Date.now() - VOICE_EXPIRED_GRACE_MS - 60_000,
+        timezone: "Australia/Sydney",
+        siteUrl: "https://example.test",
+        status: "scheduled",
+        attempts: 0,
+        lastError: "",
+        createdAt: Date.now(),
+      }),
+    );
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({ ok: false, reason: "expired" });
+    expect(posts).toBe(0);
+    const row = await meetingRow(t, id);
+    expect(row?.voiceClaimedAt).toBeUndefined();
+    expect(row?.voiceUncertainAt).toBeUndefined();
+  });
+
+  it("keeps the lease without uncertain on a 429 create, so a retry after the lease can run", async () => {
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    createMode = "429";
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow(TAVUS_RATE_LIMITED);
+    const row = await meetingRow(t, id);
+    expect(row?.voiceClaimedAt).toBeGreaterThan(0);
+    expect(row?.voiceUncertainAt).toBeUndefined();
+    // The lease holds, so an immediate retry waits rather than hammering a rate-limited account.
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({ ok: true, pending: true });
+    await expireLease(t, id);
+    createMode = "ok";
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({
+      ok: true,
+      url: "https://tavus.daily.co/v-new",
+    });
+  });
+
+  it("releases the claim on a 402 create with the typed billing code", async () => {
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    createMode = "402";
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow(TAVUS_BILLING);
+    const row = await meetingRow(t, id);
+    expect(row?.voiceClaimedAt).toBeUndefined();
+    expect(row?.voiceUncertainAt).toBeUndefined();
+  });
+
+  it.each([401, 403])("releases a definitive lookup %s instead of wedging behind uncertain", async (status) => {
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    createMode = "timeout";
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow("tavus_timeout");
+    await expireLease(t, id);
+    listStatus = status;
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow(`tavus_lookup_${status}`);
+    expect(posts).toBe(1);
+    const released = await meetingRow(t, id);
+    expect(released?.voiceClaimedAt).toBeUndefined();
+    expect(released?.voiceUncertainAt).toBeUndefined();
+    // The next attempt is not answered pending: the wedge is gone.
+    listStatus = 200;
+    createMode = "ok";
+    expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({
+      ok: true,
+      url: "https://tavus.daily.co/v-new",
+    });
+  });
+
+  it("releases a lookup with no room URL instead of wedging behind uncertain", async () => {
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t);
+    createMode = "timeout";
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow("tavus_timeout");
+    await expireLease(t, id);
+    listRows = [
+      {
+        conversation_id: "v-orphan",
+        conversation_name: `Voice follow-up — Ada · voice:${id}`,
+        conversation_url: "",
+      },
+    ];
+    await expect(t.action(startVoice, { secret: SECRET, id, consent: true })).rejects.toThrow("tavus_lookup_no_url");
+    expect(posts).toBe(1);
+    const released = await meetingRow(t, id);
+    expect(released?.voiceClaimedAt).toBeUndefined();
+    expect(released?.voiceUncertainAt).toBeUndefined();
+    listRows = [];
     createMode = "ok";
     expect(await t.action(startVoice, { secret: SECRET, id, consent: true })).toEqual({
       ok: true,
