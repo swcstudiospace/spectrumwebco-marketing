@@ -47,3 +47,25 @@ Out of scope: any code change; the Supabase bill and project state (the owner ke
 
 - `intake:recentIntake` stays owner-deferred (STATE.md Deferred Items).
 </deferred>
+
+## Unit 3D Addendum (2026-11-21, SPE-34651 / graph SPE-35597)
+
+Local legs hardened and verified with mocked integrations only (Wave 3 Unit 3D);
+live remainder stays owner/live, `blocked`, never marked complete. See
+`aimee-42-SUMMARY.md` for the local-leg record.
+
+- STOP honoured incl. post-call plan text: `convex/sms.ts recordStop` writes
+  `stopped:true` (patch also drops `optinCode`), `convex/lib/sms.ts smsAllowed`
+  fails closed on `stopped`/missing/confirmedAt-missing, and
+  `convex/meetings.ts` checks `smsAllowed(consent,"plan")` before the plan text.
+- Post-20:00 Sydney suppression: `SMS_QUIET_START_HOUR=20` /
+  `SMS_QUIET_END_HOUR=8`, `sydneyHour`/`nextSmsWindow` (null → hold),
+  `lib/sms.ts smsQuietHours` re-exporting the single source of truth.
+- EC-05: fake `site_newsletter_lookup -> {status:"none"}` renders
+  `account.newsletter.none` ("You're not subscribed.") on `/account`; no send
+  attempted. EC-24: mocked newsletter send 500 → `ok:false` with
+  `sent`/`failed` counts, never claims overall sent.
+- Live (owner): nine-step QA script steps 8-9 on the confirmed tester phone
+  (STOP then silence incl. plan text; after-20:00 silence or the named
+  unit-tested-path variant), Supabase-ACTIVE-gated newsletter send, and the
+  fourteen `/gsd-verify-work` verdicts stay `blocked` behind phases 39-41.

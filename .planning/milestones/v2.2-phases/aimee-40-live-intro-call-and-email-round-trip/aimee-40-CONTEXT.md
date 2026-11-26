@@ -53,3 +53,13 @@ Out of scope: device and glass sign-off (phase 41), STOP, quiet hours and verifi
 
 - Provisioning Hindsight env is owner input, not executor work (D-02).
 </deferred>
+
+## Wave 3 (Unit 3B) local amendment — 2026-11-21
+
+Local legs only (mocked; no live call, no live email). The live decisions above (D-01..D-07) are unchanged; this amendment adds the locally observable hardening of the `/book` leg per SPE-34649 / SPE-35597 and edge cases EC-04, EC-19, EC-20, EC-23:
+
+- `/api/meetings` validation runs before any Convex call (missing/malformed email or consent → 422; malformed body → 400). Missing phone is valid — the form labels it "Phone (optional)"; a malformed supplied phone → 422.
+- Strict `convexCall` maps `ConvexUnavailable` (offline) and `ConvexTimeout` (deadline, never retried) to `503`, with PII-safe `{hop, error-name}` logs.
+- A failed mail leg never claims "email sent": the booking persists, the reply carries `emailed` (visitor leg), and the client gates its "We've emailed..." copy on that flag.
+
+Per-criterion results with file + test evidence: `aimee-40-SUMMARY.md` (this phase directory). Every live success criterion (SC1–SC5) stays **blocked, not complete**; resume is `/gsd-verify-work 40`, which runs plans aimee-40-01/02/03 from owner-recorded evidence.

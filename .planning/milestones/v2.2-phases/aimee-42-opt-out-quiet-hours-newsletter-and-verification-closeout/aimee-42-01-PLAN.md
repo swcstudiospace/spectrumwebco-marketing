@@ -126,3 +126,12 @@ Create `.planning/phases/aimee-42-opt-out-quiet-hours-newsletter-and-verificatio
 - .planning/phases/aimee-42-opt-out-quiet-hours-newsletter-and-verification-closeout/aimee-42-01-RESULT.md (new): STOP evidence, quiet-hours variant, newsletter precondition verdict, owner dates, names and ids only.
 - .planning/phases/aimee-42-opt-out-quiet-hours-newsletter-and-verification-closeout/aimee-42-01-SUMMARY.md (new): executor summary of the three checkpoints.
 - Interface consumed downstream: plan 02 grades every deferred phase against this RESULT.md plus the results files of phases 38 to 41.
+
+## Unit 3D note (2026-11-21, SPE-34651 / SPE-35597)
+
+Plan stands unchanged; Tasks 2-3 remain owner/live `blocked`. Local legs
+verified mocked-only (STOP sticky + `smsAllowed` fail-closed incl. post-call
+plan-text check; 20-to-8 Sydney window; EC-05 lookup-none empty state; EC-24
+send-failure `ok:false`) — see `aimee-42-SUMMARY.md`. Line refs above have
+shifted since authoring: `convex/sms.ts recordStop` now lines 239-263;
+`app/api/newsletter/send/route.ts` recipient-RPC handling now lines 87-95.
