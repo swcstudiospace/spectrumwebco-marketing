@@ -196,11 +196,11 @@ export const startVoice = action({
         throw err;
       }
       // Create phase: 429 is retry-safe (no room exists, keep the lease, no uncertain marker); 402 is a billing failure.
-      if (code === "tavus_429") throw new Error(TAVUS_RATE_LIMITED);
+      if (code === "tavus_429") throw new Error(TAVUS_RATE_LIMITED, { cause: err });
       if (code === "tavus_402") {
         console.error("voice create failed: billing", { code: TAVUS_BILLING });
         await ctx.runMutation(releaseVoiceRef, { id: meeting._id, claimedAt: meeting.claimedAt });
-        throw new Error(TAVUS_BILLING);
+        throw new Error(TAVUS_BILLING, { cause: err });
       }
       // A create that timed out may have left a room behind: keep the claim and mark it uncertain.
       // Any other create failure is definitive, so the claim is released for the next attempt.
