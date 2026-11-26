@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthFlow } from "./use-auth-flow";
@@ -12,7 +12,10 @@ let root: Root | undefined;
 let flow: AuthFlow | undefined;
 
 function Probe(): null {
-  flow = useAuthFlow();
+  const f = useAuthFlow();
+  useEffect(() => {
+    flow = f;
+  });
   return null;
 }
 
