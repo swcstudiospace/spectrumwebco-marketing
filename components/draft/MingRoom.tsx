@@ -49,6 +49,13 @@ export function validSceneFocus(focus: CallScene["focus"], model: BuildPlanScene
   );
 }
 
+// Freshness gate for a genui fetch failure: the error notice surfaces only
+// for the current in-flight request of a still-joined call, never for a
+// stale (superseded or abandoned) rejection (WR-01).
+export function isCurrentGenuiRequest(input: { aborted: boolean; joined: boolean; mine: number; current: number }): boolean {
+  return !input.aborted && input.joined && input.mine === input.current;
+}
+
 type RoomSnapshot = { state: RoomState; ask: AskMing | null };
 // The host owns one controller for this mounted room. Keyed UI owners may
 // change, but none may discard the controller's pending/failed release latch.
@@ -1219,7 +1226,7 @@ function MingRoomOwner({
           setGenuiNotice("idle");
         })
         .catch(() => {
-          if (!abort.signal.aborted) setGenuiNotice("error");
+          if (isCurrentGenuiRequest({ aborted: abort.signal.aborted, joined: controller.joined(call), mine, current: sceneReq.current })) setGenuiNotice("error");
         });
     }, 900);
     return () => { clearTimeout(handle); abort.abort(); sceneReq.current += 1; };

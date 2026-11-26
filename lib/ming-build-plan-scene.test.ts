@@ -47,6 +47,25 @@ describe("buildPlanScene", () => {
     expect(buildPlanScene("agent-substrate")?.planId).toBe("substrate");
   });
 
+  it("keeps plan-bound stored fields when the draft carries a legacy plan id", () => {
+    const draft = {
+      planId: "agent-substrate",
+      shapeChoice: "b",
+      confirmed: "Stored confirmation. Second line",
+      openQuestion: "Stored open question",
+      goal: "Plan-agnostic goal",
+    };
+    for (const id of ["substrate", "agent-substrate"]) {
+      const scene = buildPlanScene(id, draft);
+      expect(scene?.planId, id).toBe("substrate");
+      expect(scene?.alternatives[1].chosen, id).toBe(true);
+      expect(scene?.alternatives[0].chosen, id).toBe(false);
+      expect(scene?.confirmations, id).toEqual(["Stored confirmation", "Second line"]);
+      expect(scene?.openQuestions, id).toContain("Stored open question");
+      expect(scene?.draftLines, id).toContain("Plan-agnostic goal");
+    }
+  });
+
   it("marks only the chosen shape, and none when no choice is stored", () => {
     const picked = buildPlanScene("video-intake", { planId: "video-intake", shapeChoice: "b" });
     expect(picked!.alternatives[0].chosen).toBe(false);

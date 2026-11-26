@@ -66,10 +66,14 @@ export type BoardProjection = {
 };
 
 const CHANGE_TEXT = "Plan emphasis updated.";
-const SECRET = /(?:\bsk-[a-z0-9]|api[_-]?key\b|bearer\s+\S|\btoken\s*[:=])/i;
+// Secret-shaped text is scrubbed before it can render. Whitespace is
+// normalised to single spaces in `allowed` first, so spaced forms such as
+// "api  key", tab/newline separators, and "sk live" are caught alongside the
+// canonical "sk_live_"/"sk-live-" shapes (WR-03).
+const SECRET = /(?:\bsk[_-][a-z0-9]|\bsk\s+live\b|\bsk[_-]live\b|api[ _-]?key\b|bearer\s+\S|\btoken\s*[:=]|\btoken\s+\S)/i;
 
 function allowed(text: string): boolean {
-  const trimmed = text.trim();
+  const trimmed = text.trim().replace(/\s+/g, " ");
   if (!trimmed) return false;
   if (BANNED.test(trimmed) || SECRET.test(trimmed)) return false;
   return true;
