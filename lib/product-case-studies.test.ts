@@ -81,11 +81,11 @@ describe("product case studies", () => {
     expect(renderedSections({ sections })).toEqual(kept);
   });
 
-  it("disambiguates section titles that slugify alike, keeping the first anchor stable, so the reading plan still builds", () => {
+  it("disambiguates section titles that slugify alike, keeping them off the page's fixed faq id, so the reading plan still builds", () => {
     const twice = frontmatter("OpenFlow", true) + "\n## FAQ\n\nFirst answer.\n\n## FAQ?\n\nSecond answer.\n\n## FAQ\n\nThird answer.\n";
     const { sections } = parseProductCaseStudy("openflow", twice);
 
-    expect(sections.map((section) => section.id)).toEqual(["faq", "faq-2", "faq-3"]);
+    expect(sections.map((section) => section.id)).toEqual(["faq-2", "faq-3", "faq-4"]);
     expect(() => planReading(sections)).not.toThrow();
   });
 

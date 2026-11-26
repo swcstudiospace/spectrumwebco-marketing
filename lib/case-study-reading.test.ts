@@ -10,7 +10,7 @@ import {
   type ReadingItem,
   type ReadingOptions,
 } from "./case-study-reading";
-import { getProductCaseStudies } from "./product-case-studies";
+import { getProductCaseStudies, parseProductCaseStudy, renderedSections } from "./product-case-studies";
 import { must } from "@/lib/must";
 
 const VOIDS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
@@ -282,6 +282,53 @@ describe("planReading", () => {
 
   it("rejects duplicate section ids rather than emitting colliding anchors", () => {
     expect(() => planReading([long("a"), long("a")])).toThrow(/Duplicate section id "a"/);
+  });
+
+  it("rejects an empty section id rather than emitting a dead anchor", () => {
+    expect(() => planReading([{ id: "", title: "Blank", html: para(10) }])).toThrow(/Section id must not be empty/);
+    expect(() => planReading([{ id: "   ", title: "Blank", html: para(10) }])).toThrow(/Section id must not be empty/);
+  });
+
+  it("rejects a section id that collides with a fixed page id", () => {
+    for (const id of ["faq", "case-study-toc-heading", "case-study-pdf-heading"]) {
+      expect(() => planReading([{ id, title: id, html: para(10) }])).toThrow(new RegExp(`Section id "${id}" collides with a fixed page id`));
+    }
+  });
+
+  const fixtureFrontmatter = `---
+title: Fixture use case
+product: Fixture
+summary: A fixture use case, described by its mechanisms.
+problem: Teams need a repeatable way to run agent work.
+seoTitle: Fixture use case
+seoDescription: How Fixture runs agent work as described in its source files.
+modified: 2026-10-19
+tags:
+  - agents
+sources:
+  - title: Product README
+    path: packages/example/README.md
+faq:
+  - q: Is a customer named?
+    a: No customer is named.
+published: true
+---
+`;
+
+  it("never lets a punctuation-variant FAQ heading claim the page's faq id", () => {
+    const study = parseProductCaseStudy("fixture", fixtureFrontmatter + "\n## Where it stops\n\nText.\n\n## FAQ?\n\nSecond answer.\n");
+    const sections = renderedSections(study);
+    expect(sections.map((section) => section.id)).not.toContain("faq");
+    expect(sections.at(-1)).toMatchObject({ title: "FAQ?", id: "faq-2" });
+    expect(cardsOf(planReading(sections)).map((card) => card.id)).not.toContain("faq");
+  });
+
+  it("gives a punctuation-only title a positional id instead of an empty one", () => {
+    const study = parseProductCaseStudy("fixture", fixtureFrontmatter + "\n## Where it stops\n\nText.\n\n## ???\n\nSecond answer.\n");
+    const sections = renderedSections(study);
+    expect(sections.at(-1)).toMatchObject({ title: "???", id: "section-2" });
+    expect(cardsOf(planReading(sections)).map((card) => card.id)).not.toContain("");
+    expect(() => planReading(sections)).not.toThrow();
   });
 
   it("keeps a lead card for a section with no content", () => {

@@ -33,6 +33,10 @@ export type CaseStudyRecord = ProductCaseStudy & { published: boolean };
 
 const FAQ_HEADING = /^(frequently asked questions|faq)$/i;
 
+// Ids the case study page emits itself (app/case-studies/[slug]/page.tsx): the FAQ chapter, the contents heading
+// and the PDF heading. A body section must never claim one, or two elements share an id and anchors jump wrong.
+const FIXED_IDS = ["faq", "case-study-toc-heading", "case-study-pdf-heading"] as const;
+
 // The body sections every output prints. The FAQ renders once, from the frontmatter list, so a body section with an FAQ heading
 // is dropped; a section without a title or text has nothing to print.
 export function renderedSections(study: Pick<ProductCaseStudy, "sections">): CaseStudySection[] {
@@ -97,9 +101,12 @@ function assertNoBanned(slug: string, field: string, text: string, banned: reado
 }
 
 // Titles that slugify alike ("FAQ" and "FAQ?") would collide in the reading planner, which rejects duplicate ids; the first keeps
-// its plain id so existing anchors stay stable, later ones get -2, -3.
-function uniqueId(taken: Set<string>, title: string): string {
-  const base = slugify(title);
+// its plain id so existing anchors stay stable, later ones get -2, -3. The page's fixed ids are taken from the
+// start, so a section never claims "faq" (the FAQ chapter's id) even when its title slips past FAQ_HEADING.
+// A title that slugifies to nothing ("???") falls back to its positional id, "section-<n>", because the planner
+// rejects empty ids and id="" would render a dead "#" anchor.
+function uniqueId(taken: Set<string>, title: string, position: number): string {
+  const base = slugify(title) || `section-${position}`;
   let id = base;
   for (let n = 2; taken.has(id); n += 1) id = `${base}-${n}`;
   taken.add(id);
@@ -110,11 +117,11 @@ function bodySections(slug: string, content: string): CaseStudySection[] {
   assertNoBanned(slug, "body", content, BANNED);
   const [, ...parts] = splitSections(content);
   if (parts.length < 2) throw invalid(slug, "body", "needs at least two H2 sections");
-  const taken = new Set<string>();
-  return parts.map((part) => {
+  const taken = new Set<string>(FIXED_IDS);
+  return parts.map((part, index) => {
     const source = part.lines.join("\n");
     if (!source.trim()) throw invalid(slug, "body", `section "${part.title}" has no text`);
-    return { id: uniqueId(taken, part.title), title: part.title, html: toHtml(source) };
+    return { id: uniqueId(taken, part.title, index + 1), title: part.title, html: toHtml(source) };
   });
 }
 
