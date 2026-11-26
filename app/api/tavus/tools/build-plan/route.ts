@@ -1,3 +1,4 @@
+import { canonicalPlanId } from "@/convex/lib/draft";
 import { lookupPlan } from "@/lib/ming-plans";
 import { authorised, loadTool, readToolRequest, speak, toolSecret, toolText, unauthorised } from "@/lib/tavus-tool-body";
 
@@ -9,7 +10,9 @@ export async function POST(request: Request) {
   const body = await readToolRequest(request);
   if (!body.ok) return speak({ ok: false, reason: "too_large" }, 413);
   const { conversationId, args } = body;
-  const plan = toolText(args.plan) || toolText(args.planId);
+  // The PAL may still emit pre-rename ids; unknown ids stay raw and 404 below.
+  const rawPlan = toolText(args.plan) || toolText(args.planId);
+  const plan = canonicalPlanId(rawPlan) ?? rawPlan;
   const data = lookupPlan(plan);
   if (!data) return Response.json({ error: "unknown_plan" }, { status: 404 });
 

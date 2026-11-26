@@ -42,6 +42,11 @@ describe("buildPlanScene", () => {
     expect(buildPlanScene("")).toBeNull();
   });
 
+  it("canonicalises legacy pre-rename plan ids", () => {
+    expect(buildPlanScene("agent-swarm")?.planId).toBe("swarm");
+    expect(buildPlanScene("agent-substrate")?.planId).toBe("substrate");
+  });
+
   it("marks only the chosen shape, and none when no choice is stored", () => {
     const picked = buildPlanScene("video-intake", { planId: "video-intake", shapeChoice: "b" });
     expect(picked!.alternatives[0].chosen).toBe(false);

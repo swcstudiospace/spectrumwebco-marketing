@@ -1,4 +1,4 @@
-import { BANNED, isShapeChoice } from "@/convex/lib/draft";
+import { BANNED, canonicalPlanId, isShapeChoice } from "@/convex/lib/draft";
 import type { DraftCard } from "@/convex/lib/draft";
 import { flowFor } from "@/lib/ming-plan-flows";
 import { lookupPlan, type PlanId } from "@/lib/ming-plans";
@@ -78,82 +78,84 @@ export function isBuildPlanSceneBlocked(scene: BuildPlanScene): boolean {
 }
 
 export function buildPlanScene(planId: string, draft?: DraftCard): BuildPlanScene | null {
-  try {
-    const plan = lookupPlan(planId);
-    if (!plan) return null;
-    // A plan with no flow has no scene; lib/ming-plan-flows.test.ts pins every build plan to one.
-    const flow = flowFor(plan.id);
-    if (!flow) return null;
+  // Expected-empty cases (unknown plan, missing flow, BANNED-blocked scene)
+  // return null below; anything else that throws is a programmer error and
+  // surfaces loudly instead of being swallowed as an empty scene (WR-04).
+  const plan = lookupPlan(canonicalPlanId(planId) ?? planId);
+  if (!plan) return null;
+  // A plan with no flow has no scene; lib/ming-plan-flows.test.ts pins every build plan to one.
+  const flow = flowFor(plan.id);
+  if (!flow) return null;
 
-    const nodes: SceneNode[] = flow.map((step, index) => ({
-      id: `${plan.id}-n${index}`,
-      label: step.step,
-      role: step.role,
-      detail: step.desc,
-    }));
-    const edges: SceneEdge[] = nodes.slice(1).map((node, index) => ({
-      from: must(nodes[index], "scene node").id,
-      to: node.id,
-      label: "then",
-    }));
+  const nodes: SceneNode[] = flow.map((step, index) => ({
+    id: `${plan.id}-n${index}`,
+    label: step.step,
+    role: step.role,
+    detail: step.desc,
+  }));
+  const edges: SceneEdge[] = nodes.slice(1).map((node, index) => ({
+    from: must(nodes[index], "scene node").id,
+    to: node.id,
+    label: "then",
+  }));
 
-    // Stored-field plan binding: the visitor's call notes (goal, constraints,
-    // candidate architecture, first slice, seen on screen) are plan-agnostic
-    // and travel with the draft card across plans; the chosen shape, the
-    // stored confirmation text and the stored open question belong to the
-    // plan they were captured for, so they apply only on a planId match. The
-    // stored planId itself is a catalogue slug, never visitor content, so it
-    // stays out of the draft lines entirely.
-    const samePlan = draft?.planId === plan.id;
-    const choice = draft && samePlan && isShapeChoice(draft.shapeChoice ?? "") ? draft.shapeChoice : null;
-    const alternatives: [SceneAlternative, SceneAlternative] = [
-      { id: "a", label: plan.shapes[0].label, spoken: plan.shapes[0].spoken, chosen: choice === "a" },
-      { id: "b", label: plan.shapes[1].label, spoken: plan.shapes[1].spoken, chosen: choice === "b" },
-    ];
+  // Stored-field plan binding: the visitor's call notes (goal, constraints,
+  // candidate architecture, first slice, seen on screen) are plan-agnostic
+  // and travel with the draft card across plans; the chosen shape, the
+  // stored confirmation text and the stored open question belong to the
+  // plan they were captured for, so they apply only on a planId match. The
+  // stored planId itself is a catalogue slug, never visitor content, so it
+  // stays out of the draft lines entirely.
+  // The stored id may be a pre-rename legacy id; canonicalise it before the
+  // plan-bound comparison so shape/confirmations/open question survive the
+  // phase 59 rename (WR-04).
+  const samePlan = (canonicalPlanId(draft?.planId) ?? draft?.planId) === plan.id;
+  const choice = draft && samePlan && isShapeChoice(draft.shapeChoice ?? "") ? draft.shapeChoice : null;
+  const alternatives: [SceneAlternative, SceneAlternative] = [
+    { id: "a", label: plan.shapes[0].label, spoken: plan.shapes[0].spoken, chosen: choice === "a" },
+    { id: "b", label: plan.shapes[1].label, spoken: plan.shapes[1].spoken, chosen: choice === "b" },
+  ];
 
-    const openQuestions: string[] = [...plan.openQuestions];
-    if (draft && samePlan && present(draft.openQuestion)) openQuestions.push(draft.openQuestion);
+  const openQuestions: string[] = [...plan.openQuestions];
+  if (draft && samePlan && present(draft.openQuestion)) openQuestions.push(draft.openQuestion);
 
-    // Plan-bound like the choice above: the visitor's stored confirmation
-    // text ("What you confirmed") belongs to the confirmed plan only.
-    const confirmations: string[] =
-      draft && samePlan && present(draft.confirmed)
-        ? draft.confirmed
-            .split(". ")
-            .map((line) => line.trim())
-            .filter((line) => line.length > 0)
-        : [];
+  // Plan-bound like the choice above: the visitor's stored confirmation
+  // text ("What you confirmed") belongs to the confirmed plan only.
+  const confirmations: string[] =
+    draft && samePlan && present(draft.confirmed)
+      ? draft.confirmed
+          .split(". ")
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0)
+      : [];
 
-    const draftBeats: { id: string; text: string }[] = [];
-    if (draft) {
-      const fields = [
-        ["goal", draft.goal],
-        ["constraints", draft.constraints],
-        ["candidateArchitecture", draft.candidateArchitecture],
-        ["firstSlice", draft.firstSlice],
-        ["observedOnScreen", draft.observedOnScreen],
-      ] as const;
-      for (const [field, beat] of fields) {
-        if (present(beat)) draftBeats.push({ id: `beat:${field}`, text: beat });
-      }
+  const draftBeats: { id: string; text: string }[] = [];
+  if (draft) {
+    const fields = [
+      ["goal", draft.goal],
+      ["constraints", draft.constraints],
+      ["candidateArchitecture", draft.candidateArchitecture],
+      ["firstSlice", draft.firstSlice],
+      ["observedOnScreen", draft.observedOnScreen],
+    ] as const;
+    for (const [field, beat] of fields) {
+      if (present(beat)) draftBeats.push({ id: `beat:${field}`, text: beat });
     }
-    const draftLines = draftBeats.map((beat) => beat.text);
-
-    const scene: BuildPlanScene = {
-      planId: plan.id,
-      title: plan.title,
-      nodes,
-      edges,
-      patterns: [...PLAN_PATTERNS[plan.id as PlanId]],
-      alternatives,
-      openQuestions,
-      confirmations,
-      draftLines,
-      draftBeats,
-    };
-    if (isBuildPlanSceneBlocked(scene)) return null;
-    return scene;
-  } catch {
-    return null;
   }
+  const draftLines = draftBeats.map((beat) => beat.text);
+
+  const scene: BuildPlanScene = {
+    planId: plan.id,
+    title: plan.title,
+    nodes,
+    edges,
+    patterns: [...PLAN_PATTERNS[plan.id as PlanId]],
+    alternatives,
+    openQuestions,
+    confirmations,
+    draftLines,
+    draftBeats,
+  };
+  if (isBuildPlanSceneBlocked(scene)) return null;
+  return scene;
 }

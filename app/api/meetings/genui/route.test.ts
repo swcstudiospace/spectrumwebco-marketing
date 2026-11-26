@@ -164,6 +164,18 @@ describe("POST /api/meetings/genui", () => {
     expect(refine).not.toHaveBeenCalled();
   });
 
+  it("resolves legacy agent-swarm/agent-substrate plan ids like their renamed plans", async () => {
+    call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
+    const res = await POST(request({ token: TOKEN, planId: "agent-swarm" }));
+    expect(res.status).toBe(200);
+    expect((await res.json()).planId).toBe("swarm");
+    // A stored card carrying a pre-rename id resolves the same way.
+    call.mockResolvedValue({ planId: "agent-substrate", goal: "One recap lands" });
+    const stored = await POST(request({ token: TOKEN }));
+    expect(stored.status).toBe(200);
+    expect((await stored.json()).planId).toBe("substrate");
+  });
+
   it("calls the model exactly once for a real card past the interval", async () => {
     call.mockResolvedValue({ planId: "video-intake", goal: "One recap lands", shapeChoice: "a" });
     const res = await POST(request({ token: TOKEN }));

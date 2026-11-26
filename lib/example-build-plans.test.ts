@@ -101,4 +101,19 @@ describe("example build plans", () => {
     const text = EXAMPLE_BUILD_PLANS.flatMap(visitorText).join("\n");
     if (text.includes("no licence file")) expect(repoForTool("swarm")?.license).toBeNull();
   });
+
+  it("pins one owner per catalogue key", () => {
+    const owners = new Map<string, string>();
+    for (const plan of EXAMPLE_BUILD_PLANS) {
+      for (const key of [plan.id, ...plan.catalogueIds]) {
+        const owner = owners.get(key);
+        expect(owner === undefined || owner === plan.id, `key ${key} claimed by ${owner} and ${plan.id}`).toBe(true);
+        owners.set(key, plan.id);
+        expect(exampleBuildPlan(key)?.id).toBe(plan.id);
+      }
+    }
+    // Every id and catalogue id resolves, and each distinct key has one owner.
+    const keys = EXAMPLE_BUILD_PLANS.flatMap((plan) => [plan.id, ...plan.catalogueIds]);
+    expect(owners.size).toBe(new Set(keys).size);
+  });
 });

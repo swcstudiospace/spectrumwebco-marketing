@@ -1,5 +1,6 @@
 import { readBoundedBytes } from "@/lib/auth/core/body";
 import { createLimiter } from "@/lib/auth/core/rate-limit";
+import { canonicalPlanId } from "@/convex/lib/draft";
 import { convexCall } from "@/lib/convex/server";
 import { buildCallScene, callSceneCardSignature, sceneIsSafe, type CallScene } from "@/lib/call-scene";
 import { refineCallScene } from "@/lib/call-scene-ai";
@@ -120,8 +121,11 @@ export async function POST(request: Request) {
     card = null;
   }
 
-  const requested = lookupPlan(text(body?.planId));
-  const stored = card?.planId ? lookupPlan(card.planId) : null;
+  // The client may still stage pre-rename ids (and stored cards may carry
+  // them); unknown ids stay raw and fall through to no plan below.
+  const requestedId = text(body?.planId);
+  const requested = lookupPlan(canonicalPlanId(requestedId) ?? requestedId);
+  const stored = card?.planId ? lookupPlan(canonicalPlanId(card.planId) ?? card.planId) : null;
   const plan = requested ?? stored;
   // Scene identity: a plan or chapter switch is a new scene, so the
   // throttle, in-flight set and scene cache all key on it, never the token
