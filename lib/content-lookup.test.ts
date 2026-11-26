@@ -23,21 +23,21 @@ describe("per-slug lookups against the content directories", () => {
     expect(stories.length).toBeGreaterThan(0);
     for (const story of stories) expect(getNewsItem(story.slug), story.slug).toStrictEqual(story);
     for (const slug of UNRESOLVABLE) expect(getNewsItem(slug), slug).toBeUndefined();
-  });
+  }, 60_000); // content-dir rescan per slug; ~5s solo, suite CPU contention
 
   it("returns the same post as the full list for every slug, and nothing for an unresolvable slug", () => {
     const posts = getPosts();
     expect(posts.length).toBeGreaterThan(0);
     for (const post of posts) expect(getPost(post.slug), post.slug).toStrictEqual(post);
     for (const slug of UNRESOLVABLE) expect(getPost(slug), slug).toBeUndefined();
-  });
+  }, 60_000); // content-dir rescan per slug; ~5s solo, suite CPU contention
 
   it("returns the same case study as the published lookup for every slug, unpublished ones included as null", () => {
     const records = loadProductCaseStudies(path.join(process.cwd(), "content", "case-studies"));
     expect(records.length).toBeGreaterThan(0);
     for (const record of records) expect(getProductCaseStudy(record.slug), record.slug).toStrictEqual(findPublishedBySlug(records, record.slug));
     for (const slug of UNRESOLVABLE) expect(getProductCaseStudy(slug), slug).toBeNull();
-  });
+  }, 60_000); // content-dir rescan per slug; ~5s solo, suite CPU contention
 });
 
 const STORY = `title: "Acme releases Orbit 2, an agent runtime that starts in milliseconds and runs on any laptop"

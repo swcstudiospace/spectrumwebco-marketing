@@ -442,7 +442,7 @@ export function useFloatingBoard(input: {
     beats: input.beats,
     changed,
   });
-  const projection = project(input.changed);
+  const projection = project(input.changed === true);
   useLayoutEffect(() => {
     // Capture the projection as it would read without the transient
     // change:notice (recomputed with changed:false so grouping also matches),
