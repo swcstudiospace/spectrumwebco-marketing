@@ -5,6 +5,7 @@ import type { AuthFailure } from "@/lib/auth/core/types";
 import { callbackFailure, loginRedirect, readCallbackParams } from "@/lib/auth/oauth/errors";
 import { origin, safeNext } from "@/lib/http";
 import { ensureMember } from "@/lib/members";
+import { supabaseReady } from "@/lib/supabase/config";
 import { serverSupabase } from "@/lib/supabase/server";
 
 const NO_STORE = "private, no-store";
@@ -27,15 +28,15 @@ export async function GET(request: Request) {
   const uaClass = userAgentClass(request.headers);
   const sink = new Headers();
 
-  const redirect = (location: string) => {
-    const response = NextResponse.redirect(location);
+  const redirect = (location: string, status = 307) => {
+    const response = NextResponse.redirect(location, status);
     sink.forEach((value, name) => response.headers.set(name, value));
     response.headers.set("Cache-Control", NO_STORE);
     return response;
   };
   const refuse = (failed: AuthFailure) => {
-    authLog({ event: "callback", ...(method ? { method } : {}), outcome: failed.code === "cancelled" ? "cancel" : "failure", code: failed.code, uaClass, ref: failed.ref, status: 307 });
-    return redirect(loginRedirect(base, failed, next));
+    authLog({ event: "callback", ...(method ? { method } : {}), outcome: failed.code === "cancelled" ? "cancel" : "failure", code: failed.code, uaClass, ref: failed.ref, status: 303 });
+    return redirect(loginRedirect(base, failed, next), 303);
   };
 
   const reported = await callbackFailure(params);
@@ -43,15 +44,20 @@ export async function GET(request: Request) {
   const { code } = params;
   if (!code) return refuse(failure("callback_invalid", method));
 
-  const supabase = await serverSupabase(sink);
-  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-  let user = error ? null : data.user;
-  // A reload or a duplicate delivery of this URL arrives after the first request already signed the visitor in. Only
-  // that lost-verifier shape may fall back to the session: any other refusal is reported even if someone is signed in.
-  if (!user && isDuplicateDelivery(error)) user = (await supabase.auth.getUser()).data.user;
-  if (!user) return refuse(await fromSupabaseError(error, { method }));
+  if (!supabaseReady) return refuse(failure("not_configured", method));
+  try {
+    const supabase = await serverSupabase(sink);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    let user = error ? null : data.user;
+    // A reload or a duplicate delivery of this URL arrives after the first request already signed the visitor in. Only
+    // that lost-verifier shape may fall back to the session: any other refusal is reported even if someone is signed in.
+    if (!user && isDuplicateDelivery(error)) user = (await supabase.auth.getUser()).data.user;
+    if (!user) return refuse(await fromSupabaseError(error, { method }));
 
-  await ensureMember(supabase, user);
-  authLog({ event: "callback", ...(method ? { method } : {}), outcome: "success", uaClass, status: 307 });
-  return redirect(`${base}${next}`);
+    await ensureMember(supabase, user);
+    authLog({ event: "callback", ...(method ? { method } : {}), outcome: "success", uaClass, status: 307 });
+    return redirect(`${base}${next}`);
+  } catch (thrown) {
+    return refuse(await fromSupabaseError(thrown, { method }));
+  }
 }

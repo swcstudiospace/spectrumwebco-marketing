@@ -7,6 +7,14 @@ import { GET } from "./route";
 
 vi.mock("@/lib/supabase/server", () => ({ serverSupabase: vi.fn() }));
 vi.mock("@/lib/members", () => ({ ensureMember: vi.fn() }));
+const config = vi.hoisted(() => ({ ready: true }));
+vi.mock("@/lib/supabase/config", () => ({
+  supabaseUrl: "https://project.test",
+  supabaseKey: "dummy-publishable-key",
+  get supabaseReady() {
+    return config.ready;
+  },
+}));
 vi.mock("@/lib/auth/core/log", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/auth/core/log")>()), authLog: vi.fn() }));
 
 const CODE = "pkce-auth-code-0123456789abcdef-secret";
@@ -26,6 +34,7 @@ const logged = () => vi.mocked(authLog).mock.calls.map(([event]) => event);
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+  config.ready = true;
   vi.clearAllMocks();
   vi.mocked(serverSupabase).mockResolvedValue(client as never);
   client.auth.exchangeCodeForSession.mockResolvedValue({ data: { user: USER, session: {} }, error: null });
@@ -178,5 +187,53 @@ describe("GET /auth/callback: logging", () => {
     const text = JSON.stringify(vi.mocked(authLog).mock.calls);
     expect(text).not.toContain(CODE);
     expect(text).not.toMatch(/eyJ|person@example/);
+  });
+});
+
+describe("GET /auth/callback: unconfigured and thrown errors", () => {
+  it("redirects to /login with not_configured when Supabase is not configured", async () => {
+    config.ready = false;
+    const res = await call(`code=${CODE}&provider=google&next=%2Fguides`);
+    expect(res.status).toBe(303);
+    const login = loginOf(res);
+    expect(login.pathname).toBe("/login");
+    expect(login.searchParams.get("error")).toBe("not_configured");
+    expect(login.searchParams.get("ref")).toMatch(/^[a-z0-9]{6,16}$/);
+    expect(login.searchParams.get("next")).toBe("/guides");
+    expect(serverSupabase).not.toHaveBeenCalled();
+    expect(client.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(ensureMember).not.toHaveBeenCalled();
+    expect(logged()).toEqual([expect.objectContaining({ event: "callback", method: "google", outcome: "failure", code: "not_configured", ref: login.searchParams.get("ref") })]);
+  });
+
+  it("redirects to /login with unexpected when the Supabase client throws", async () => {
+    vi.mocked(serverSupabase).mockRejectedValue(new Error("private details of the failure"));
+    const res = await call(`code=${CODE}&provider=google&next=%2Fguides`);
+    expect(res.status).toBe(303);
+    const location = res.headers.get("location") ?? "";
+    expect(location).not.toContain("private");
+    expect(location).not.toContain(CODE);
+    const login = new URL(location);
+    expect(login.pathname).toBe("/login");
+    expect(login.searchParams.get("error")).toBe("unexpected");
+    expect(login.searchParams.get("ref")).toMatch(/^[a-z0-9]{6,16}$/);
+    expect(login.searchParams.get("next")).toBe("/guides");
+    expect(ensureMember).not.toHaveBeenCalled();
+    expect(logged()).toEqual([expect.objectContaining({ event: "callback", method: "google", outcome: "failure", code: "unexpected", ref: login.searchParams.get("ref") })]);
+  });
+
+  it("redirects to /login with unexpected when the code exchange throws", async () => {
+    client.auth.exchangeCodeForSession.mockRejectedValue(new Error("private details of the failure"));
+    const res = await call(`code=${CODE}&provider=google&next=%2Fguides`);
+    expect(res.status).toBe(303);
+    const location = res.headers.get("location") ?? "";
+    expect(location).not.toContain("private");
+    expect(location).not.toContain(CODE);
+    const login = new URL(location);
+    expect(login.pathname).toBe("/login");
+    expect(login.searchParams.get("error")).toBe("unexpected");
+    expect(login.searchParams.get("ref")).toMatch(/^[a-z0-9]{6,16}$/);
+    expect(ensureMember).not.toHaveBeenCalled();
+    expect(logged()).toEqual([expect.objectContaining({ event: "callback", method: "google", outcome: "failure", code: "unexpected", ref: login.searchParams.get("ref") })]);
   });
 });
