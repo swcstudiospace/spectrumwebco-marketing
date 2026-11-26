@@ -26,13 +26,15 @@ const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
 
 // Where focus goes after a failure: the failed method's primary action, else its first control, else its key.
 // The OAuth keys live in AuthKeys, so only the in-app notice is looked up by class; the panel keys are the last three.
-function focusTarget(root: HTMLElement, method: AuthMethod): HTMLElement | null {
+// Exported for its unit test: the key set follows the settings, so the fallback index must clamp to what rendered.
+export function focusTarget(root: HTMLElement, method: AuthMethod): HTMLElement | null {
   if (method === "recovery") return root.querySelector<HTMLElement>(".auth__trouble");
   const container = method === "google" || method === "x" ? root.querySelector<HTMLElement>(".oauth-notice") : root.querySelector<HTMLElement>(`[data-auth-slot="${method}"]`);
   const inside = container?.querySelector<HTMLElement>("[data-auth-primary]") ?? container?.querySelector<HTMLElement>("button[type=submit]") ?? container?.querySelector<HTMLElement>(FOCUSABLE);
   if (inside) return inside;
   const keys = root.querySelectorAll<HTMLElement>(".auth__keys .auth-key");
-  return keys[(KEY_ORDER as readonly string[]).indexOf(method) - (KEY_ORDER.length - keys.length)] ?? null;
+  const index = (KEY_ORDER as readonly string[]).indexOf(method) - (KEY_ORDER.length - keys.length);
+  return keys[Math.min(Math.max(index, 0), keys.length - 1)] ?? null;
 }
 
 export function SignIn({ next, methods, failure, openWallet = false, walletLinks }: { next: string; methods: AuthMethods; failure?: AuthFailure; openWallet?: boolean; walletLinks?: ReactNode }) {
