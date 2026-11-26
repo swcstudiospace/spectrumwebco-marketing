@@ -169,6 +169,7 @@ describe("tavus-pal.mjs CR-01 / WR-01 / WR-06 stub runs", () => {
     });
     try {
       const result = await runScript(["--apply"], {
+        NODE_ENV: "test",
         TAVUS_API_BASE: stub.url,
         SITE_URL: stub.url,
         TAVUS_API_KEY: "test",
@@ -201,6 +202,7 @@ describe("tavus-pal.mjs CR-01 / WR-01 / WR-06 stub runs", () => {
     try {
       // TAVUS_CONNECTORS deliberately unset: config names no layers.mcp.
       const result = await runScript(["--apply", "--skip-documents"], {
+        NODE_ENV: "test",
         TAVUS_API_BASE: stub.url,
         SITE_URL: stub.url,
         TAVUS_API_KEY: "test",
@@ -243,6 +245,7 @@ describe("tavus-pal.mjs CR-01 / WR-01 / WR-06 stub runs", () => {
     });
     try {
       const result = await runScript(["--apply", "--skip-documents"], {
+        NODE_ENV: "test",
         TAVUS_API_BASE: stub.url,
         SITE_URL: stub.url,
         TAVUS_API_KEY: "test",
