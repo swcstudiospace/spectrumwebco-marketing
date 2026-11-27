@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import "@/app/listing.css";
@@ -77,9 +78,10 @@ export function NewsFeed({ src, basePath, leadSlug, first, pages, total, topTags
   const live = useFeedLive();
   const rootRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const requestRef = useRef<AbortController | null>(null);
-  const [stories, setStories] = useState<FeedStory[] | null>(null);
-  const [status, setStatus] = useState<Status>("idle");
+  // ADR: keep HTML/Server-render flow untouched; Query only for the client-side feed fetch (/news/feed.json).
+  // The first window (`first`) still renders on the server for first paint; useQuery fetches the full feed
+  // client-side after hydration/idle, gated by `enabled: shouldFetch` (the flag) to preserve the pre-Query timing.
+  const [shouldFetch, setShouldFetch] = useState(false);
   // The reader reached the end of the server window before the feed arrived: show skeletons until it does.
   const [waiting, setWaiting] = useState(false);
   const search = useSyncExternalStore(
@@ -93,42 +95,39 @@ export function NewsFeed({ src, basePath, leadSlug, first, pages, total, topTags
   const [shownFor, setShownFor] = useState({ key: "", count: 1 });
   const shown = shownFor.key === filterKey ? shownFor.count : 1;
 
+  const feedQuery = useQuery({
+    queryKey: ["news-feed", src],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(src, { signal, credentials: "same-origin" });
+      if (!response.ok) throw new Error(`News feed request failed with ${response.status}`);
+      const data: unknown = await response.json();
+      if (!Array.isArray(data)) throw new Error("News feed is not a list");
+      return data as FeedStory[];
+    },
+    enabled: shouldFetch,
+    retry: false,
+  });
+  const stories = feedQuery.data ?? null;
+  const status: Status = !shouldFetch ? "idle" : feedQuery.isError ? "error" : feedQuery.data ? "ready" : "loading";
+  const startFetch = useCallback(() => setShouldFetch(true), []);
+  const { isError: feedIsError, refetch: refetchFeed } = feedQuery;
+  // Explicit retry: after an error the next load refetches; otherwise it just arms the one-time fetch.
   const load = useCallback(() => {
-    if (requestRef.current) return;
-    const controller = new AbortController();
-    requestRef.current = controller;
-    setStatus("loading");
-    fetch(src, { signal: controller.signal, credentials: "same-origin" })
-      .then((response) => {
-        if (!response.ok) throw new Error(`News feed request failed with ${response.status}`);
-        return response.json() as Promise<unknown>;
-      })
-      .then((data) => {
-        if (!Array.isArray(data)) throw new Error("News feed is not a list");
-        setStories(data as FeedStory[]);
-        setStatus("ready");
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        // Cleared so Try again can request it once more.
-        requestRef.current = null;
-        setStatus("error");
-      });
-  }, [src]);
+    if (feedIsError) void refetchFeed();
+    else startFetch();
+  }, [feedIsError, refetchFeed, startFetch]);
 
   // The feed loads when the browser is idle after hydration, or sooner on the first touch of a control or the sentinel.
   // A shared filtered link needs it to show anything, so it loads straight away.
   useEffect(() => {
     const now = isFiltered(readFilter(window.location.search, desks));
-    const idle = !now && typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(load, { timeout: 2000 }) : null;
-    const timer = idle === null ? window.setTimeout(load, now ? 0 : 300) : 0;
+    const idle = !now && typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(startFetch, { timeout: 2000 }) : null;
+    const timer = idle === null ? window.setTimeout(startFetch, now ? 0 : 300) : 0;
     return () => {
       if (idle !== null) window.cancelIdleCallback(idle);
       window.clearTimeout(timer);
-      requestRef.current?.abort();
-      requestRef.current = null;
     };
-  }, [desks, load]);
+  }, [desks, startFetch]);
 
   // Matching text is folded once per load, so a search only scans prepared strings.
   const entries = useMemo(() => stories?.map(searchEntry) ?? null, [stories]);

@@ -3,6 +3,7 @@ import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryProvider, queryClient } from "@/components/QueryProvider";
 import { NewsFeed } from "@/components/news/NewsFeed";
 import type { FeedStory } from "@/lib/news-filter";
 
@@ -24,6 +25,7 @@ function story(slug: string): FeedStory {
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  queryClient.clear();
 });
 
 afterEach(() => {
@@ -49,19 +51,23 @@ describe("NewsFeed listing windows (TanStack Virtual parity)", () => {
     root = created;
     act(() =>
       created.render(
-        createElement(NewsFeed, {
-          src: "/news/feed.json",
-          basePath: "/news",
-          leadSlug: null,
-          first: stories.slice(0, 9),
-          pages: 2,
-          total: 18,
-          topTags: [{ key: "agents", label: "Agents", count: 18 }],
-          desks: ["Tech"],
-          scene: "listing",
-          chapter: "News",
-          cta: "Read",
-        }),
+        createElement(
+          QueryProvider,
+          null,
+          createElement(NewsFeed, {
+            src: "/news/feed.json",
+            basePath: "/news",
+            leadSlug: null,
+            first: stories.slice(0, 9),
+            pages: 2,
+            total: 18,
+            topTags: [{ key: "agents", label: "Agents", count: 18 }],
+            desks: ["Tech"],
+            scene: "listing",
+            chapter: "News",
+            cta: "Read",
+          }),
+        ),
       ),
     );
     // happy-dom has no layout, so the virtualizer never measures: the

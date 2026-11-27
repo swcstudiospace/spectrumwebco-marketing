@@ -63,6 +63,16 @@ Package graph (source size before minify/tree-shaking — **not** output size):
 - Two orphan split chunks (`n.fc6270665e.js`, `r.cdcd983ed8.js`) carry `lib/content.ts` + `lib/repos.ts` — included in totals (they duplicate slim shells' data, but that duplication is counted). `dist/.rsdoctor/` totals reflect this.
 
 
+## Post-TanStack re-run — 2026-11-27 (same 27 entries, `RSDOCTOR=true npx rsbuild build`, exit 0)
+
+Method: same manual `RsdoctorRspackPlugin` (`@rsdoctor/core` 2.0.4) via `RSDOCTOR=true npx rsbuild build` (Node 24.22.3). Re-measured `dist/` by walking `dist/static/js/`, `dist/static/css/`, `dist/*.html` (raw bytes + `zlib` gzip) and comparing chunk hashes to the 2026-11-26 run above. **Result: byte-identical output — delta 0.** No unexplained growth.
+
+- **JS: 440,786 B raw / 150,674 B gzip** across 30 files — identical to 2026-11-26 (gzip-9 recompress 150,502). **CSS: 119,106 / 36,322** across 26 files — identical. **HTML: 11,561 / 7,304** across 27 files — raw identical; the +23 B gzip vs the prior Rsdoctor-reported 7,281 is compressor-method noise (this run measured with `zlib` level-6 vs Rsdoctor's report), not content change.
+- **Content total: 571,453 B raw / 194,300 B gzip** (gzip-9 194,024). Rsbuild printed total: **571.5 kB / 194.3 kB — matches.** The prior section's "Grand total: 572,662 B" included the 1,209 B `lib-react.*.js.LICENSE.txt`; with that file the total is again 572,662 B — delta 0 either way.
+- **Largest contributors unchanged, hash-identical:** `lib-react.b88f0e387e.js` 188,962 B, `deck.7c295d6a6c.js` 90,312 B, `n.fc6270665e.js` 42,882 B, `products.90569d8cd7.js` 34,880 B. Same 27 HTML pages, same 26 duplicate CSS copies (`92f338d3aa`, 4,581 B each).
+- **TanStack in this bundle: 0 bytes.** Rsbuild entries import only `react` + `lib/content` (+ `lib/deck` for the deck shell) — no TanStack import reaches any entry, so the adopted Store/Form/Virtual/Pacer packages (wired in the Next `app/`/`components/` layer) contribute nothing here. Verified by string search over all 30 JS files: `tanstack`, `QueryClient`, `useVirtualizer`, `useDebouncedValue`, `createStore`, `WebGLRenderer`, `convex` all absent (the two look-alikes: `supabase` occurs once in `deck.*.js` as marketing copy "auth on Supabase"; `useForm` ×7 in `lib-react.*.js` is React's built-in `useFormState`). Query is lesson-only at this point (`docs/lessons/query.md`); no Query runtime in the Rsbuild output regardless of the in-flight Next-layer wiring.
+- Next baseline above still stands for the Next build; this re-run only re-baselines the **Rsbuild output**, which is unchanged. No new build issues: exit 0, duplicate-CSS structure unchanged.
+
 ## Duality
 
 `@rsbuild/core` 2.3.3 (root) vs 1.3.22 (nested under `rspress@1.47.2`); `@rsbuild/plugin-less@1.2.5` invalid (wants 1.x). Rspress build still exit 0 (verified). Unify to single 2.x on Rspress v2 upgrade. `@rsdoctor/core 2.0.4` (not `@rsdoctor/rspack-plugin 1.6.5` — v1 API; guide requires `@rsdoctor/core` for Rsbuild v2.2.6+).

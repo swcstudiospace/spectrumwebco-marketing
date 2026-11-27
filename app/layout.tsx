@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ToastLazy } from "@/components/ToastLazy";
 import { Anybody } from "next/font/google";
+import { QueryProvider } from "@/components/QueryProvider";
 import { ConvexClientProvider } from "@/components/ConvexProvider";
 import { Hud } from "@/components/Hud";
 import { JsonLd } from "@/components/JsonLd";
@@ -74,20 +75,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </noscript>
       </head>
       <body suppressHydrationWarning>
-        <ConvexClientProvider>
-          <JsonLd data={siteSchema()} />
-          <a className="skip-link" href="#main">
-            Skip to content
-          </a>
-          <SiteHeader />
-          {children}
-          <SiteFooter />
-          <Hud />
-          <div className="veil" data-veil aria-hidden="true" />
-          <MotionRuntime />
-          <Telemetry />
-          <ToastLazy />
-        </ConvexClientProvider>
+        <QueryProvider>
+          <ConvexClientProvider>
+            <JsonLd data={siteSchema()} />
+            <a className="skip-link" href="#main">
+              Skip to content
+            </a>
+            <SiteHeader />
+            {children}
+            <SiteFooter />
+            <Hud />
+            <div className="veil" data-veil aria-hidden="true" />
+            <MotionRuntime />
+            <Telemetry />
+            <ToastLazy />
+          </ConvexClientProvider>
+        </QueryProvider>
       </body>
     </html>
   );
