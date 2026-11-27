@@ -1,5 +1,8 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import NewsArticlePage from "@/app/news/[slug]/page";
 import { renderToStaticMarkup } from "react-dom/server";
+import NewsPage from "@/app/news/page";
 import type { XDraft } from "@/lib/x-draft";
 
 // lib/news resolves its content directory when it loads, so point it at the e2e fixtures first.
@@ -27,8 +30,7 @@ vi.mock("@/lib/news", async (importOriginal) => {
   };
 });
 
-import NewsArticlePage from "@/app/news/[slug]/page";
-import NewsPage from "@/app/news/page";
+import { QueryProvider } from "@/components/QueryProvider";
 import { news } from "@/lib/content";
 import { must } from "@/lib/must";
 
@@ -52,7 +54,7 @@ async function article(slug: string): Promise<string> {
 
 describe("/news", () => {
   it("keeps the Newswire ground station and lights the lead story's desk", async () => {
-    const html = renderToStaticMarkup(await NewsPage());
+  const html = renderToStaticMarkup(createElement(QueryProvider, null, await NewsPage()));
     expect(html).toContain('data-rig="wire"');
     // The lead card sits in the latest chapter, which opens with the lead's desk key before its link.
     const lead = html.indexOf('href="/news/e2e-lead-story"');
@@ -63,7 +65,7 @@ describe("/news", () => {
   it("renders the index empty state when the wire has no stories (EC-43 / REG-42)", async () => {
     support.emptyWire = true;
     try {
-      const html = renderToStaticMarkup(await NewsPage());
+      const html = renderToStaticMarkup(createElement(QueryProvider, null, await NewsPage()));
       expect(html).toContain('data-rig="wire"');
       expect(html).toContain('data-scene="empty"');
       expect(html).toContain(news.empty.title);
