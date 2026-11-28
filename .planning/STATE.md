@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 milestone: v2.2
 milestone_name: Live Launch
-status: in_progress_gaps_found
+status: Awaiting next milestone
 stopped_at: "2026-11-21 Unit 6E audit (SPE-35597): verdict gaps_found; owner-live/human-needed rows stay blocked with resume commands; no hosting claim"
-last_updated: "2026-11-21T00:00:00.000Z"
-last_activity: 2026-11-21
-last_activity_desc: "Unit 6E milestone audit recorded (.planning/milestone-audit.md, gaps_found); orchestrator gates 4891/4891 + build exit 0 on Node 24.22.3 (see orchestrator gates below); REG 3/43 last-passing per audit, EC-16 lacks a REG row (G-1); closeout blocked per 2026-10-14 owner decision"
-state_head: a834633e5e8b94bd591afe488d6de8e1f2919383
+last_updated: "2026-11-28T15:57:47.563Z"
+last_activity: 2026-11-28
+last_activity_desc: Milestone v2.2 completed and archived
+state_head: cfb2b14fb31a2af057c5be2617a53f9621fa763e
 progress:
-  total_phases: 25
+  total_phases: 31
   completed_phases: 18
-  total_plans: 52
+  total_plans: 1
   completed_plans: 44
-  percent: 72
+  percent: 58
 progress_basis: historical_execution_bookkeeping_not_current_verification
 current_refresh_phase: 34
 current_refresh_status: gaps_found
@@ -32,10 +32,10 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 ## Current Position
 
-Phase: v2.2 closeout. Merged and deployed: PR #263 (a5ea4cf, code and quality fixes), #262 (a7f9337, Next 16.4.6), #264 (35dd8bc, dependency advisories), #265 (1c5da69, closeout records, Realm v0.6.x, owner D-14 share previews). Phases 62 and 63 merged in PR #261 (3f3e5ff); 47 and 53 verified passed 2026-11-18.
-Plan: re-verification of every open phase (34, 38-42, 44, 45, 47, 51-57); Linear SPE-34645 with sub-issues SPE-34646..SPE-34661; Notion task 41cbc1a0c7ae81b89fa2d7b6369d7be1.
-Status: Code side closed. Ming republished 2026-11-18/19: 48 swc-ming documents ready, both PALs `--check` 0 drift (meet p3d4964b89c3 102 ok, voice p59f24f7ac73 101 ok), TAVUS_CHAPTER_DOCUMENTS (11 chapters) on Sydney; the three Realm documents were recrawled after #265. Phase 52 is 4/4 (final contrast run 2026-11-19: 6,008 cards, all flags false positives). human_needed, owner items only: 34 (4/4, harness QA approval), 38 (4/5, speech on the live call), 44 (8/9, greeting grade), 51 (5/5, Ming's speech), 52 (4/4, UAT 11 visual checks), 54, 55 (8/8), 56, 57 (11/12). Phases 39-42 and 45 are owner live steps in docs/OWNER-ACTIONS-v2.2.md.
-Last activity: 2026-11-19. Owner decisions 2026-11-19: D-14 soften (share previews and titles name Ming; disclosures unchanged); guide line 21 kept. Realm moved upstream to v0.6.8 (line 0.6.x, host ids muse-code, prime-agent, grok-build); the registry and /tools/realm follow. Earlier, 2026-11-18: relay/CAPTCHA flags stay removed; one 'text sign-in unavailable' message; repo facts from the registry via {{repo:}} tokens; npm advisories upgraded where fixed, with a dated exception; Next 16.4.6; BANNED widened 'broad'. Gates for #265 on Node 24.22.3: tsc, eslint, 11 targeted Vitest files 360/360. GitHub Actions does not start (account billing); merges go on Vercel, Vercel Agent Review and local gates (owner rule). The reveal settler was removed (2f175f5); below about 2 fps a reveal can rest part-way until the next scroll (pre-existing).
+Phase: Milestone v2.2 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-11-28 — Milestone v2.2 completed and archived
 
 ### Phase 34 evidence refresh — no transition
 
@@ -551,3 +551,7 @@ Closeout (audit → complete → cleanup): STILL BLOCKED per owner 2026-10-14 de
 HITL answers applied (open-pr / local-gates-green / maximum / queue-tracking). Local gates at HEAD `42e8b9f` all green: LINT exit 0 (0 errors, 1 pre-existing warning), TYPES exit 0, Vitest targeted 21/21 (NewsFeed, forms, ContactForm, news-pages), Rstest full 5007/5007 with 0 failed files/tests (listing-index provider gap found and fixed in-run: QueryProvider wrap, verified under both runners), BUILD exit 0 at same code. PR #268 opened (`rc/main-2026-11-28` → `main`, 41 commits, Greptile skipped per owner).
 Maximum-scope Convex meeting-agent check (MingRoom 1705 lines, 59 state hooks; LiveCompanionDraft; ConvexProvider): no qualifying slices. Store already wired where it fits (LiveCompanionDraft picked state); Convex `useQuery`/`useAction` is the reactive server layer so TanStack Query would duplicate it; no debounce need (only fixed-delay timeouts); transcript virtualization would break scroll restoration + live-region announcements (rejected on a11y); no meeting forms. Prior Adopt/Defer/Reject ledger stands unchanged — maximum within zero-frontend-change is already reached.
 Linear/Notion sync for PR #268: PENDING (no MCP tools mounted; `ultrathink-sync` skipped per its own rule). Tracking debt queued here.
+
+## Tracking Sync 2026-11-28 — PR #268 Merge Evidence (STATE Record)
+
+Linear: merge-evidence comments posted to SPE-32674, SPE-32671, SPE-32673, SPE-33572, SPE-33569, SPE-33570 (59/61/62/63 refs) + SPE-34648/34649/34650/34651 (39-42 family) — 10/10 accepted with comment IDs. Notion: evidence comment posted to graph task row 426bc1a0c7ae817190a5f0b8e92de195 (no new rows). No statuses flipped (live rows stay open pending owner session). Prior wave comments for these issues stand; this entry records the merge, not a re-verdict.

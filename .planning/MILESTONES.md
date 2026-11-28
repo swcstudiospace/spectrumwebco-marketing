@@ -1,5 +1,14 @@
 # Milestones
 
+## v2.2 v2.2 (Shipped: 2026-11-28)
+
+**Phases completed:** 6 phases, 1 plans, 0 tasks
+
+**Key accomplishments:**
+- (none recorded)
+
+---
+
 ## v2.2 v2.2 (Shipped: 2026-11-12)
 
 **Phases completed:** 25 phases, 52 plans, 69 tasks

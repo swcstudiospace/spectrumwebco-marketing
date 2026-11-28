@@ -31,7 +31,7 @@
     {
       "number": "38",
       "name": "PAL Re-provisioning and Knowledge Base",
-      "status": "in_progress"
+      "status": "pending"
     },
     {
       "number": "39",
@@ -139,5 +139,5 @@
     "label": "Show progress",
     "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-11-16T12:13:57.770Z"
+  "updated_at": "2026-11-28T15:57:47.608Z"
 }
