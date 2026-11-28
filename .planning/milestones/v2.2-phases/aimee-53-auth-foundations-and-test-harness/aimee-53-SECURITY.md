@@ -1,58 +1,71 @@
 ---
 phase: aimee-53-auth-foundations-and-test-harness
-audited: 2026-10-28
-status: no critical or high finding; one low finding fixed; residual risks listed
+audited: 2026-11-26
+refreshed: 2026-11-26T00:00:00Z
+refreshed_head: 928ea76
+asvs_level: 1
+block_on: high
+threats_total: 13
+threats_closed: 12
+threats_open: 0
+verdict: OPEN_THREATS
 ---
 
-# Phase 53: Security
+## OPEN_THREATS
 
-Sources: `review-security.md` (checklist items 5 and 8), `hardening-a-1.1.md`, `review-lenses-1.1.md`, and the code opened for this document: `app/api/auth/event/route.ts`, `lib/auth/core/{log,pending,methods,body,rate-limit}.ts`.
+**Phase:** aimee-53 — Auth Foundations and Test Harness (AUF-01..06)
+**Closed:** 12/13 | **Open (non-blocking):** 1/13 (T-53-13, low, below `block_on: high`) | **Open (blocking):** 0/13
+**ASVS Level:** 1
 
-## Trust boundary
+Secure-phase retro verification at HEAD `928ea76` against the two plan threat registers (`aimee-53-01-PLAN.md` `<threat_model>` T-53-01..08, `aimee-53-02-PLAN.md` `<threat_model>` T-53-09..13), plus the prior review record (`aimee-53-SECURITY.md` 2026-10-28). Mitigations were verified in implementation code, not in summaries. Threat severities: critical > high > medium > low; `threats_open` counts only OPEN threats at or above `block_on: high`, so the single low open threat below does not count.
 
-1. `POST /api/auth/event`: public, unauthenticated telemetry sink. Anyone can post.
-2. Log redaction (`authLog`, `redact`): every string that reaches the log line.
-3. Pending-flow record `auth.flow.v1` in browser storage.
-4. Availability model: server-side fetches of `/auth/v1/settings`, `/auth/v1/authorize?provider=x` and `/auth/v1/token?grant_type=web3` using the publishable key.
+### Closed
 
-## Assets
+| Threat ID | Category | Severity | Disposition | Evidence |
+|-----------|----------|----------|-------------|----------|
+| T-53-01 | Information disclosure | high | mitigate | `lib/auth/core/log.ts:42-49` `redact()` (JWT/email/hex-address/hex-run/opaque/phone); `log.ts:67,71-77` closed `LOG_KEYS`, every string redacted; `lib/auth/core/rate-limit.ts:24` salted `createHash` for the limiter key, address never logged |
+| T-53-02 | Denial of service | medium | mitigate | `app/api/auth/event/route.ts:10` `MAX_BODY_BYTES = 1024`, `:24` `.strict()`, `:29` limiter before body read (429), `:31-32` `readBoundedText` → 413, `:39,42` empty 400, `:45` 204; `lib/auth/core/body.ts:39` bounded streaming read |
+| T-53-03 | Tampering, spoofing | medium | mitigate | `lib/auth/core/login-failure.ts:3,26` `REF_PATTERN` gate; `lib/auth/core/errors.ts:13` `unexpected` fallback code; hostile-input test `lib/auth/core/errors.test.ts:232-235` (`<script>`/`ref` `<img>` rejected, `ref` matches `REF_PATTERN`) |
+| T-53-04 | Information disclosure | medium | mitigate | `lib/auth/core/pending.ts:9` `PENDING_TTL_MS = 600_000`; `:15,50` `RECORD_KEYS` whitelist; `:58` `returnTo` must equal its own `safeReturnPath`; `:161,172` corrupt/expired record removed from the holding store |
+| T-53-05 | Spoofing | low | mitigate | `app/api/auth/event/route.ts:24` `.strict()` rejects body `uaClass`; `:44` `uaClass` derived from the request header via `userAgentClass(request.headers)` |
+| T-53-06 | Repudiation | low | mitigate | `lib/auth/core/report.ts:8` `ReportableEvent` carries optional `ref`; `report.ts` best-effort beacon/fetch send capped at 1024 chars, never throws; `lib/auth/core/login-failure.ts:26` failure carries validated `ref`; logged server-side via `authLog` at `route.ts:44` |
+| T-53-07 | Elevation of privilege | low | accept | Accepted risk documented in `aimee-53-01-PLAN.md` D-12 row and prior `aimee-53-SECURITY.md` row 13; probe failures degrade to email only (`lib/auth/core/methods.ts:89,102`); Supabase enforces providers server-side |
+| T-53-08 | Denial of service | low | accept | Accepted risk documented in `aimee-53-01-PLAN.md` D-12 + T-53-08 row; fallback-only probe (`lib/auth/core/methods.ts:56-58` comment + `methods.ts:97`), unchanged from before |
+| T-53-09 | Tampering | high | mitigate | Fake URL only via `build:e2e`/`build.mjs` and Playwright env (`package.json:18`, `playwright.config.ts:25-39`, `e2e/support/env.mjs`); prod `build`/`start`/`dev` and `vercel.json`/`.env.example` name no fake host (rg clean); fake binds `127.0.0.1` (`e2e/support/fake-supabase.mjs:333`) |
+| T-53-10 | Information disclosure | medium | mitigate | `e2e/support/login.ts:95-107` `guardHermetic()` allow-list `127.0.0.1` app+fake and aborts any URL naming the live ref; `e2e/login.spec.ts:27,32-34` leak + unhandled-request assertions after every test; `e2e/support/login.ts:64-66` fake `__control/requests` proves the server's target |
+| T-53-11 | Information disclosure | low | mitigate | `e2e/support/fake-supabase.mjs:63` `alg: "none"` tokens generated at run time, rejected by any real GoTrue; `e2e/support/env.mjs:12,29` dummy `sb_publishable_e2e_dummy_key`; wallet/IdP values are fake (`fake-auth-code`, `fake-state`) |
+| T-53-12 | Denial of service | low | accept | Accepted risk documented in `aimee-53-02-PLAN.md` T-53-12 row; loopback only (`fake-supabase.mjs:333`), 64 KB body cap (`fake-supabase.mjs:30,104`), lives only for the Playwright run (`playwright.config.ts:26`) |
 
-Members' privacy (emails, phone numbers, wallet addresses, signatures, tokens); log integrity; the shared Supabase project's rate limits; availability of the login screen.
+### Open (non-blocking — severity below block_on threshold)
 
-## Threat table
+| Threat ID | Category | Severity | Mitigation Expected | Files Searched |
+|-----------|----------|----------|---------------------|----------------|
+| T-53-13 | Repudiation | low | Task-4 mutation check (break a behaviour, see a test fail). The second half of the mitigation IS present — per-test leak/unhandled assertions at `e2e/login.spec.ts:32-34` — but no mutation run exists: `aimee-53-02-SUMMARY.md:59` records the mutation check was not run and no later mutation evidence was found. Suite-green alone does not prove the suite can fail. | `e2e/login.spec.ts`, `e2e/support/login.ts`, `aimee-53-02-SUMMARY.md` |
 
-| # | Boundary | Threat (STRIDE) | Mitigation | Evidence | Residual |
-|---|---|---|---|---|---|
-| 1 | Event route | Spoofing: fake but well-formed events | None possible without auth; fields are enums and a pattern, so no data is injected | `route.ts:15-24` strict schema | Metric noise; accepted by owner of the log |
-| 2 | Event route | Tampering: client forces the user-agent class | `uaClass` derived from the header, never the body; a body `uaClass` is rejected by `.strict()` | `route.ts:62`; test "rejects a uaClass sent by the client" | None |
-| 3 | Event route | Tampering: log injection by newline or hostile code | `JSON.stringify` of a closed key list; `code` is an enum | `log.ts:72-81`; test "never logs the client address or a hostile code" | None |
-| 4 | Event route | DoS: oversize or chunked body | 1024-byte cap via `readBoundedText` (stream, cancel past limit); 413 no body | `route.ts:10,32-33`, `body.ts:7`; SEC-03 fixed `da4e80c` | None known |
-| 5 | Event route | DoS: request flood | 30 per minute per salted-hash client key, 5000-key map with oldest-first eviction, checked before the body is read; 429 no body | `route.ts:11-13,27-28` | Per instance only; off Vercel a spoofed `x-forwarded-for` could rotate keys and evict counters [UNVERIFIED that Vercel overwrites the header] |
-| 6 | Event route | Information disclosure: client address in logs | Address is not logged; limiter keys are salted hashes | `rate-limit.ts` (createHash) | None known |
-| 7 | Logging | Information disclosure: PII or credential in a log line | Redaction of JWT, email, `0x` + 40 hex, 64-hex runs, 32+ char opaque runs, then phone-like digit runs; `note` redacted then cut to 48; call sites pass reason codes | `log.ts:33-49,52,72-81`; `log.test.ts` | 6-digit codes and short numbers are not redacted; no call site passes one. Free text exists only as `profile <pgrst code>` and masked phone steps (review-security.md, checklist 5) |
-| 8 | Pending record | Information disclosure: tokens, signatures, nonces, addresses, phone numbers in storage | Shape, not a blocklist: keys limited to `chain wallet step provider attempt`; values boolean, integer 0-1000 or `^[a-z][a-z0-9_-]{0,23}$`; unknown keys reject the record | `pending.ts:10-12,31-48` | XSS on the origin could still read routing facts |
-| 9 | Pending record | Tampering: edited record redirects after sign-in | `returnTo` must equal its own `safeReturnPath`; unexpected keys, bad TTL (`end <= start` or longer than 600 000 ms) reject | `pending.ts:1,54-57` (`returnTo` check per review-security.md, checklist 8) | Same-origin script can still write a valid record |
-| 10 | Pending record | Repudiation/staleness: old record resurrects a flow | TTL 10 minutes validated on read and write; corrupt or expired record removed from the store that held it | `pending.ts:148-162` | None known |
-| 11 | Availability | Information disclosure: publishable key | The key is public by design (`apikey` header, already in the client); used server-side in probes | `methods.ts:41,57,81` | None; service-role key is not used by this model |
-| 12 | Availability | DoS/abuse: the web3 probe spends the Supabase `rate_limit_web3` | Runs only when settings omit `web3*` keys; 3xx counts as live only with an absolute `Location` without `error` | `methods.ts:55`; plan 53-01 threat row (accept), D-12 | Unchanged from before; accepted in the plan |
-| 13 | Availability | Spoofing/fail-open: a settings parse error flips methods | Failure branches fall back to email only [INFERENCE from the 46e4b51 report; branch tests in `methods.test.ts`] | `methods.test.ts` | Misreporting costs a wrong key state, not data |
+*Only blocking-open threats count toward `threats_open` in SECURITY.md frontmatter (`threats_open: 0`). T-53-13 (low) is tracked here and does not block ship.*
 
-## Security-review checklist (items that apply)
+Next: run the Task-4 mutation check (break one `lib/auth` behaviour, see an e2e/unit test fail, restore) or document as an accepted risk, then re-run secure-phase.
 
-| # | Item | Result | Notes |
-|---|---|---|---|
-| 5 | Telemetry endpoint and redaction | FINDING, fixed | SEC-03 (low), fixed in `da4e80c`. Schema is strict, `uaClass` header-only, output is a closed-key JSON line, limiter bounded |
-| 8 | Client storage | CLEAN | `auth.flow.v1` verdict as rows 8-10; SEC-14 (WalletConnect leftovers) is phase 55 code, closed in `0c870d0` and `3d52053` with a residual for a killed tab never signed out from that browser (`aimee-55-SECURITY.md`, T-55-09) |
-| 9 | Secrets exposure | CLEAN | SEC-15 hygiene: untracked `.claude/`, `.vitest/json/output.json`, `convex/_generated/`; no secret-shaped text found; do not `git add -A` |
+### Accepted risks (owner-recorded)
 
-## Not verified
+- T-53-07/T-53-08 (plan 53-01, D-12) and T-53-12 (plan 53-02): probe budget, disabled-keys degrade, and loopback-only fake control endpoints — residuals carried from the 2026-10-28 review rows 1, 5, 7, 12, accepted by the project owner of record. `x-forwarded-for` handling on Vercel remains unverified (noted 2026-10-28, still unverified at this refresh; mitigation is per-instance best-effort).
 
-- Vercel's `x-forwarded-for` handling [UNVERIFIED in the review session].
-- No production log inspection; no real-device or real-network test of the endpoint.
-- The redaction patterns were reviewed and unit-tested; no fuzzing or adversarial corpus run.
-- `npm audit` could not run in the review (no network); not specific to this phase.
-- Behaviour of the availability probes against the live project beyond the settings payload cited in the X regression report.
+### Unregistered Flags
 
-## Acceptance
+None. Neither `aimee-53-01-SUMMARY.md` nor `aimee-53-02-SUMMARY.md` contains a `## Threat Flags` section, and no new attack surface beyond the two plan threat registers was observed in the verified files.
 
-Residual risks in rows 1, 5, 7 and 12 are accepted by the project owner as recorded by the security review; none was escalated as a blocker. [INFERENCE: the review's verdict lists owner decisions for CAPTCHA, phone provider and wallet disclosures; none of them is in this phase]
+### Not verified (external / human)
+
+- Real-device and in-app-browser runs (UAT 12) and hosted X availability (UAT 13) — human checks recorded in `aimee-53-VERIFICATION.md` (status `passed`, `human_needed` items listed); live providers were not pursued per assignment constraints.
+- Production log inspection; live availability-probe behaviour against the real Supabase project; adversarial/fuzz corpus for `redact()` — unchanged from the 2026-10-28 record.
+
+Record-only retro verification: no code, dependency, or configuration change was made here.
+
+---
+
+## Verification refresh log
+
+| Date | Head | Threats total | Closed | Open (blocking) | Open (non-blocking) | Verdict | ASVS / block_on | Auditor |
+|------|------|---------------|--------|-----------------|---------------------|---------|-----------------|---------|
+| 2026-10-28 | (review) | 13 | 12 | 0 | 1 (historical rows; SEC-03 fixed `da4e80c`) | no critical/high finding | n/a | security review (`review-security.md` checklist 5/8) |
+| 2026-11-26 | 928ea76 | 13 | 12 | 0 | 1 (T-53-13 low mutation) | OPEN_THREATS (`threats_open: 0`) | 1 / high | gsd-security-auditor (secure-phase retro, HEAD code grep) |

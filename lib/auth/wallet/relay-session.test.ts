@@ -250,6 +250,29 @@ describe("relay session", () => {
       expect(events.at(-1)).toEqual({ type: "failed", code: "signature_invalid" });
       expect(relay.clearCalls).toBe(1);
     });
+
+    it("fails immediately when rebuilding the message at tap 2 throws synchronously, instead of wedging on signing", async () => {
+      const { relay } = fakeRelay();
+      let clock = 1_000_000;
+      let nonceCalls = 0;
+      const random = {
+        getRandomValues: (buffer: Uint8Array) => {
+          nonceCalls += 1;
+          if (nonceCalls > 1) throw new WalletFlowError("wallet_env_unsupported");
+          return buffer.fill(0);
+        },
+      } as Pick<Crypto, "getRandomValues">;
+      const { session, events } = setup(relay, { now: () => clock, random });
+      await session.start();
+      // Tap 2 rebuilds the aged message synchronously, outside any promise: the throw used to escape the tap
+      // and leave the sheet on "signing" until the 90 s timeout.
+      clock += PREPARED_MESSAGE_MAX_AGE_MS + 1;
+      expect(() => session.sign()).not.toThrow();
+      await settle();
+      expect(events.at(-1)).toEqual({ type: "failed", code: "wallet_env_unsupported" });
+      expect(events.some((event) => event.type === "signing")).toBe(false);
+      expect(relay.clearCalls).toBe(1);
+    });
   });
 
   describe("cancel and clear", () => {

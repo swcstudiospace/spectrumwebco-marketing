@@ -96,6 +96,34 @@ describe("POST /api/tavus/tools/compare-shapes", () => {
     expect(callTool).not.toHaveBeenCalled();
   });
 
+  it("AC-2 resolves legacy agent-swarm to swarm shapes", async () => {
+    const response = await POST(call({ plan: "agent-swarm" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      ok: true,
+      plan: "swarm",
+      title: BUILD_PLANS["swarm"].title,
+      shapes: BUILD_PLANS["swarm"].shapes,
+      say: SAY.compareIntro,
+    });
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("AC-2 stores the canonical plan id for a legacy choice", async () => {
+    callTool.mockResolvedValueOnce({ ok: true });
+    const response = await POST(call({ conversation_id: "conv1", plan: "agent-substrate", choice: "a" }));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.ok).toBe(true);
+    expect(body.plan).toBe("substrate");
+    expect(callTool).toHaveBeenCalledWith("mutation", "draft:chooseShape", {
+      secret: "route-test-secret",
+      conversationId: "conv1",
+      planId: "substrate",
+      choice: "a",
+    });
+  });
+
   it.each([
     { ok: false, reason: "missing" },
     { ok: false, reason: "plan" },

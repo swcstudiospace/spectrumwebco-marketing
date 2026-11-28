@@ -1,6 +1,6 @@
 ---
 phase: aimee-35-hindsight-call-memory-writer
-reviewed: 2026-10-13T00:00:00Z
+reviewed: 2026-11-26T00:00:00Z
 depth: deep
 files_reviewed: 16
 files_reviewed_list:
@@ -21,88 +21,200 @@ files_reviewed_list:
   - docs/ming/09-tools-slides-and-voice.md
   - scripts/convex-env.mjs
 findings:
-  critical: 0
-  warning: 1
+  critical: 1
+  warning: 3
   info: 2
-  total: 3
+  total: 6
 status: issues_found
 ---
 
 # Phase 35: Code Review Report
 
-**Reviewed:** 2026-10-13
+**Reviewed:** 2026-11-26
 **Depth:** deep
-**Files Reviewed:** 16 (phase diff `13aef89..5a458c2`, commits `ee98001`, `5a458c2`; the two `aimee-35-*-SUMMARY.md` planning files in the range are excluded as non-source)
-**Status:** issues_found (0 CRITICAL, 1 WARNING, 2 INFO)
-
-**Scope:** the Hindsight call-memory writer end to end — `convex/lib/hindsight.ts` plus its tests, `convex/memory.ts` plus its convex-test round trip, the `tavusEvent` schedule and `ref` entry, `draft:visitorTag` `{ tag, id }` with the memory gate, `memoryOff`, the recall route on `recallNotes` with failure logging, env sync (`.env.example`, `scripts/convex-env.mjs`) and both doc surfaces — read in full with cross-module call-chain tracing (`tavusEvent` ↔ `memory:remember` ↔ `memory:notes`, recall route ↔ `visitorTag` ↔ `recallNotes`) and greps for log hygiene, stale importers and env consistency.
+**Files Reviewed:** 16 (phase 35 source changes at HEAD, against
+`aimee-35-01-PLAN.md` / `aimee-35-02-PLAN.md` and their SUMMARYs;
+the pre-existing `aimee-35-REVIEW.md` / `aimee-35-VERIFICATION.md` were
+treated as stale inputs, not authority — every claim below was re-verified
+against the current source)
+**Status:** issues_found (1 CRITICAL, 3 WARNING, 2 INFO)
 
 ## Summary
 
-Reviewed against the five assignment dimensions. Verified clean (no findings) in each:
+Reviewed the Hindsight call-memory writer end to end at HEAD:
+`convex/lib/hindsight.ts` (shared helper) and its tests, `convex/memory.ts`
+(scheduled writer) and its convex-test round trip, the `tavusEvent` schedule
+in `convex/meetings.ts`, `draft:visitorTag` in `convex/draft.ts`, `memoryOff`
+in `convex/lib/tavus.ts`, the recall route on `recallNotes`, env sync
+(`.env.example`, `scripts/convex-env.mjs`) and both doc surfaces. Cross-module
+call chains were traced (`tavusEvent` ↔ `memory:remember` ↔ `memory:notes`;
+recall route ↔ `visitorTag` ↔ `recallNotes` ↔ `cleanBeat`).
 
-**Privacy.** The email never leaves Convex: `memory:notes` derives the tag with `participantTag` inside the query and the action's args/logs carry only the meeting id. Both log lines emit exactly `{ id, reason }` (`convex/memory.ts:50`, `route.ts:26`) with `reason` drawn from the closed `HindsightFailure` set; `failureReason` never reads `res.text()`, so a Hindsight 422 echo of the input cannot reach the logs. The EMAIL-drop check runs on the raw beat before `cleanBeat` and fails closed on substrings (`convex/lib/hindsight.ts:69`); dormant config and `memoryOff()` both return before any `fetch` with no log. The `document_id` (`call-<meetingId>`) and static `context` carry no PII, and the round-trip test asserts the serialised retain body contains no `@`, no surname and no excluded-beat markers.
+Verified sound at HEAD (no findings): the prior stale-review findings are all
+fixed in the current source — `recallNotes` rejects non-array `results` and
+null items as `bad_response` (`convex/lib/hindsight.ts:140-141`),
+MEETINGS-SETUP.md now says `timestamp: "unset"`, `recallNotes` takes the
+narrow `HindsightBank` with the `isHindsightBank` predicate at the route call
+site (`app/api/tavus/tools/recall-hindsight/route.ts:14`), and the
+obfuscated-address (`<>`) email-drop runs on both raw and cleaned text
+(`convex/lib/hindsight.ts:78`). Log hygiene holds: both failure logs emit
+exactly `{ id, reason }` from the closed set, `failureReason` never reads
+`res.text()`, the tag is computed inside `memory:notes` so the email never
+leaves Convex, and dormant config / `memoryOff()` return before any `fetch`.
+Isolation holds: retain sends exactly one tag per bank and recall re-checks
+every result's `tags` fail-closed. The `draft` schema is strict (all string
+fields, `convex/schema.ts:134-151`), so `callNotes` cannot be fed a
+non-string beat through the database. `loadTool` catches internally
+(`lib/tavus-tool-body.ts`), so the recall route's un-guarded await is safe.
 
-**Isolation.** Retain sends exactly one tag (`tags: [tag]`) per bank with no meeting/session tag and no `observation_scopes`. Recall sends `tags_match: "any_strict"` and re-checks every result's `tags` array, dropping untagged results fail-closed (`hindsight.ts:132-133`); the stranger-tag test returns `{ ok: true, text: null }` and the wrong-tag/untagged route tests answer FAIL with no log.
+## Critical Issues
 
-**Reliability.** The schedule sits inside `if (!meeting.transcript)` on the meet branch only (`convex/meetings.ts:653`), after the voice early-return, so duplicates and the voice branch schedule nothing (both covered by tests); the mutation returns its recap decision before any Hindsight fetch. The retry is `attempt === 0`-gated, transient-only (`timeout`, `network`, 408/429/5xx; 401/404/422/`bad_response` excluded, each covered), and idempotent through the per-bank `document_id` upsert. `retainNotes`/`recallNotes` catch everything they can throw; `remember` never patches the meeting.
+### CR-01 (BLOCKER): Whitespace-split email addresses escape the D-03/D-04 drop and are retained
 
-**Correctness.** `HINDSIGHT_BANKS` is byte-for-byte the old `BANKS` tuple; `memoryOff()` preserves the exact `=== "off"` semantics at both `participant_tags` sites (diff confirms pure refactor); `visitorTag`'s only production caller (the recall route) consumes both new fields and no stale `{ tag }`-only importer remains (grepped `app`, `convex`, `lib`, `scripts`, `components`); `scripts/convex-env.mjs` KEYS and `.env.example` names agree and satisfy `lib/env-example.test.ts`'s static scan; both doc additions match the code except IN-01. The old exported `recallHindsight` helper has no remaining importer.
-
-**Tests.** Behavioural throughout: stubbed-`fetch` unit coverage (headers, body shape, caps, reason mapping), convex-test schedule/retry/dormancy coverage, and a fake-Hindsight Ada/Grace/stranger round trip asserting `any_strict` on every recall. No source-text scans.
-
-The 3 findings below are 1 WARNING and 2 INFO — no ship-blocking defect was found.
+**File:** `convex/lib/hindsight.ts:40`, `convex/lib/hindsight.ts:78`
+**Issue:** The email drop tests `EMAIL =
+/[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}/i` against the raw beat and the cleaned
+beat. `cleanBeat` (`convex/lib/draft.ts`) collapses every whitespace run to
+a single space before the test runs, so any address whose characters are
+split by whitespace in the stored beat becomes `ada@ example.com` (or
+`ada @example.com`) after cleaning — and neither form matches `EMAIL`,
+because the pattern requires the local part, `@`, and domain to be
+contiguous non-space characters. The beat survives and is retained to
+Hindsight, directly violating D-03 ("Never written: … email") and the
+summary's own "no address ever leaves Convex" claim. The `<>` variant of
+this bypass was already treated as a security fix in plan 02; the
+whitespace variant is the same class of escape and remains open. A
+full-width `@` (`ada＠example.com`) is a second variant of the same hole.
+**Fix:**
+```ts
+// Test a normalised copy: remove whitespace and fold full-width separators,
+// so a split address cannot survive cleaning in a reconstructable form.
+const EMAIL_PROBE = (text: string) =>
+  EMAIL.test(text.replace(/\s+/g, "").replace(/＠/g, "@"));
+if (EMAIL_PROBE(raw) || EMAIL_PROBE(cleaned.text)) continue;
+```
+Removing all whitespace can only add drops (fail-closed), never retain
+more. Add unit cases: `reach ada@\nexample.com`, `ada @example.com`,
+`ada＠example.com` all drop whole, with the retained content asserted to
+contain no `@`.
 
 ## Warnings
 
-### WR-01: Valid-JSON-but-wrong-shape recall bodies misclassify as `network` instead of `bad_response`
+### WR-01: The single retry re-POSTs banks that already succeeded and re-logs failures that were already final
 
-**File:** `convex/lib/hindsight.ts:127-133`
-**Issue:** Only a syntactic `res.json()` failure maps to `bad_response`. A 200 whose body parses but has the wrong shape — `null`, `{"results": {}}`, `{"results": "x"}`, `{"results": [null]}` — throws a `TypeError` at the `data.results` access, the `.filter` call, or the `item.tags` read. That throw lands in the outer `catch` and `failureReason` maps any non-timeout `Error` to `"network"`. The visitor still hears FAIL either way, but the operator log (the FIX-06/IN-05 signal this phase exists to provide) records a transport problem for what is actually a server-shape problem, misdirecting the exact debugging the log line was built for. (`{"results": null}` is the benign sibling: `?? []` treats it as empty success with no log, which is acceptable.)
-**Fix:** Validate the parsed shape before touching it:
+**File:** `convex/memory.ts:47-57`
+**Issue:** `remember` folds all per-bank outcomes into one `retry` boolean
+(`retry = retry || isTransientHindsightFailure(out.reason)`), then on a
+transient failure re-runs the whole action, re-POSTing every bank —
+including banks whose retain just succeeded (idempotent via `document_id`,
+so no duplicate data) and banks whose failure was non-transient. Consequences:
+a bank that succeeded on attempt 0 gets a second `hindsight retain failed`
+log line if its retry POST then fails, misattributing a failure to a call
+that was in fact retained; and a coexisting non-transient failure (e.g.
+`status_401`) is logged twice while the retry is caused only by the other
+bank's transient failure. FIX-06's log fidelity ("logs every failed retain
+with { id, reason }") is degraded into per-call noise that an operator
+cannot trust. The mixed outcome (one bank succeeds, one transient-fails)
+is not covered by any test — `convex/memory.test.ts:182` seeds a
+single-beat draft (one bank only), so the re-POST path is unexercised.
+**Fix:** Track per-bank outcomes and, on retry, retain only the failed
+banks; or pass the failed bank set through the retry args
+(`{ id, attempt, banks: [...] }`) and skip banks already retained.
 ```ts
-let data: unknown;
-try {
-  data = await res.json();
-} catch {
-  return { ok: false, reason: "bad_response" };
+const failed: { bank: HindsightBank; reason: HindsightFailure }[] = [];
+for (const item of found.items) {
+  const out = await retainNotes(config, item.bank, found.tag, `call-${id}`, item.content);
+  if (!out.ok) {
+    console.error("hindsight retain failed", { id, reason: out.reason });
+    failed.push({ bank: item.bank, reason: out.reason });
+  }
 }
-const results = (data as { results?: unknown } | null)?.results;
-if (!Array.isArray(results)) return { ok: false, reason: "bad_response" };
-const text = results
-  .filter((item): item is { text?: unknown; tags?: unknown } => typeof item === "object" && item !== null)
-  .filter((item) => Array.isArray(item.tags) && (item.tags as unknown[]).includes(tag))
-  .map((item) => (typeof item.text === "string" ? item.text.trim() : ""))
-  .filter(Boolean)
-  .slice(0, 2)
-  .join(" ");
+const retry = failed.some((f) => isTransientHindsightFailure(f.reason));
+if (retry && attempt === 0) {
+  await ctx.scheduler.runAfter(RETAIN_RETRY_MS, ref.remember, { id, attempt: 1 });
+}
 ```
-Add a test posting `Response.json({ results: {} })` and `Response.json(null)` and expecting `bad_response`.
+with the retry path retaining only banks in `failed`.
+
+### WR-02: `hindsightConfig` strips exactly one trailing slash and accepts a plain-http base, sending the bearer key in cleartext
+
+**File:** `convex/lib/hindsight.ts:17`
+**Issue:** `process.env.HINDSIGHT_API_URL?.trim().replace(/\/$/, "")`
+strips one trailing slash, not all. A value copied with a doubled slash
+(`https://hindsight.example.test//`) normalises to
+`https://hindsight.example.test/`, and every request goes to
+`//v1/default/banks/...`, which answers `status_404`. That failure is the
+worst possible kind: MEETINGS-SETUP.md documents a 404 as "expected until
+the first call is retained", so a misconfigured URL presents as expected
+dormancy-then-something and is easily misread as healthy. Separately, no
+scheme is enforced: `HINDSIGHT_API_URL=http://...` is accepted and the
+`Authorization: Bearer <key>` header is then sent over cleartext HTTP, with
+no warning at config time. There is no test for either case.
+**Fix:**
+```ts
+const rawBase = process.env.HINDSIGHT_API_URL?.trim();
+const base = rawBase?.replace(/\/+$/, "");
+const key = process.env.HINDSIGHT_API_KEY?.trim();
+if (!base || !key || !base.startsWith("https://")) return null;
+```
+Add `hindsightConfig` unit cases for `//` suffix and `http://` base.
+
+### WR-03: Beats captured after the first `transcription_ready` are never retained — no re-read after the writer runs
+
+**File:** `convex/meetings.ts:656`, `convex/memory.ts:31-41`
+**Issue:** The writer runs once per call, scheduled on the first
+`transcription_ready` that stores a transcript (`if (store)`), and reads
+the draft as it stands at action-run time. Draft beats are written by
+`captureBeat` tool calls during the conversation; a tool call already in
+flight when the call ends (or any late `confirmCard`/shape edit) can land
+after the writer has read the draft. That beat is then silently never
+retained: a duplicate `transcription_ready` does not reschedule
+(`store` is false once a non-empty transcript exists), `notes` returns
+null on an empty draft without scheduling any retry, and nothing re-reads
+the draft after `remember` runs. The stored bank copy is frozen at a
+possibly-incomplete snapshot while FIX-05's truth promises "that call's
+draft-card beats … are POSTed". D-01 chose first-arrival-only, so this is
+accepted by design — but it is a real data-loss path with no compensating
+mechanism (no post-call sweep leg, no draft-change reschedule), and it
+should be dispositioned explicitly rather than left implicit.
+**Fix (one of):** on `captureBeat`/`confirmCard`/`setPlan`/`chooseShape`
+mutations for a meeting whose transcript already exists, schedule
+`ref.remember` again (upsert makes it cheap); or accept and document the
+snapshot semantics in MEETINGS-SETUP.md ("beats captured after the
+transcript lands are not retained") with a follow-up ticket.
 
 ## Info
 
-### IN-01: Setup doc says "no timestamp" but the request carries `timestamp: "unset"`
+### IN-01: The `memory:remember` function reference is defined twice
 
-**File:** `MEETINGS-SETUP.md:123`
-**Issue:** The Hindsight section states every write carries the tag "with document id `call-<meetingId>` and no timestamp", but `retainNotes` (`convex/lib/hindsight.ts:92-98`) always sends a `timestamp` key with the literal value `"unset"`. The intent (no event date reaches extraction) is correct and the code matches D-05; only the doc sentence is imprecise, and an auditor grepping for `timestamp` will find one where the doc says there is none.
-**Fix:** Reword the clause to: "with document id `call-<meetingId>` and `timestamp: "unset"` (no event date), so a retry …".
+**File:** `convex/meetings.ts:53`, `convex/memory.ts:20`
+**Issue:** Both modules define `remember: makeFunctionReference<"action",
+{ id: Id; attempt?: number }, null>("memory:remember")` independently.
+Renaming the action or changing its args requires editing both, and a
+missed site fails only at scheduler runtime, not at compile time.
+**Fix:** Export the ref from `convex/memory.ts` and import it in
+`convex/meetings.ts` (or accept as-is, since the duplication is two
+identically-typed lines and already drifted once).
 
-### IN-02: `recallNotes` widens `bank` past the route's allowlist at the type level
+### IN-02: Array items pass the recall shape check, then vanish without a `bad_response`
 
-**File:** `convex/lib/hindsight.ts:112`, `app/api/tavus/tools/recall-hindsight/route.ts:15`
-**Issue:** The `bank` parameter is typed `HindsightBank | string` and interpolated directly into the request path (`hindsight.ts:119`). Today this is safe — the route's `HINDSIGHT_BANKS.includes(bank)` guard runs before the call — but the type invites a future caller to pass unvalidated, user-influenced text straight into a URL path. `retainNotes` already takes the narrow `HindsightBank`.
-**Fix:** Narrow the parameter to `bank: HindsightBank` and convert once at the validated call site with a type predicate:
+**File:** `convex/lib/hindsight.ts:141`
+**Issue:** `results.some((item) => typeof item !== "object" || item === null)`
+rejects nulls and scalars but not arrays (`typeof [] === "object"`). An
+array item then survives the `bad_response` gate and is silently dropped by
+`isTagged` (no `"tags"` key), yielding `text: null` instead of the
+`bad_response` the comment at line 139-140 promises for "any shape
+problem". Fail-closed either way, so this is a consistency defect only.
+**Fix:**
 ```ts
-const isHindsightBank = (value: string): value is HindsightBank =>
-  (HINDSIGHT_BANKS as readonly string[]).includes(value);
-if (!conversationId || !query || !isHindsightBank(bank)) {
-  return speak({ ok: false, reason: "missing", say: FAIL });
+if (results.some((item: unknown) => typeof item !== "object" || item === null || Array.isArray(item))) {
+  return { ok: false, reason: "bad_response" };
 }
 ```
 
 ---
 
-_Reviewed: 2026-10-13_
+_Reviewed: 2026-11-26_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: deep_
-_Scope: phase-35 diff `13aef89..5a458c2` (commits `ee98001`, `5a458c2`)_
+_Scope: phase-35 source changes at HEAD, re-verified against current source (stale REVIEW/VERIFICATION treated as inputs only)_

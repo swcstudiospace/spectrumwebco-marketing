@@ -57,6 +57,11 @@ const MEDIA_WEIGHT = 60;
 
 export type ReadingSection = { id: string; title: string; html: string };
 
+// Ids the case study page owns (app/case-studies/[slug]/page.tsx): the FAQ chapter, the contents heading and the
+// PDF heading. A section claiming one would duplicate a page id, so the planner rejects it instead of emitting a
+// colliding anchor.
+const FIXED_SECTION_IDS: Record<string, true> = { faq: true, "case-study-toc-heading": true, "case-study-pdf-heading": true };
+
 export type ReadingCard = {
   kind: "card";
   sectionIndex: number;
@@ -441,11 +446,15 @@ export function chunkSection(html: string, options?: ReadingOptions): string[] {
  * Plans the flat sequence of cards and breathers for the sections of one page. Every section yields at least
  * one card, even an empty one, because the lead card carries the H2 and the anchor the contents link to.
  * Continuation cards derive their id from the section id (`-part-N`), bumped on a clash, so ids stay unique.
+ * An empty (or whitespace-only) id or an id the page already owns is a programming error and throws, rather
+ * than emitting `id=""` with a dead `href="#"` anchor or a duplicate page id.
  */
 export function planReading(sections: readonly ReadingSection[], options?: ReadingOptions): ReadingItem[] {
   const resolved = resolve(options);
   const taken = new Set<string>();
   for (const { id } of sections) {
+    if (!id.trim()) throw new RangeError("Section id must not be empty");
+    if (Object.hasOwn(FIXED_SECTION_IDS, id)) throw new Error(`Section id "${id}" collides with a fixed page id`);
     if (taken.has(id)) throw new Error(`Duplicate section id "${id}"`);
     taken.add(id);
   }

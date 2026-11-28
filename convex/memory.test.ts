@@ -37,7 +37,9 @@ let recalls: { url: string; body: Record<string, unknown> }[];
 // Failure injection for retain/recall URLs: a status fails closed, an error
 // name is thrown from the stub.
 let failNext: { status: number } | { error: string } | null;
-
+// Per-bank failure injection: fails one bank's retain `times` times, then
+// lets it succeed (mixed per-bank outcomes for the retry scope test).
+let failForBank: { bank: string; status: number; times: number } | null;
 const HINDSIGHT_URL = "https://hindsight.example.test";
 
 const hindsightCalls = () => calls.filter((c) => c.url.includes("/v1/default/banks/"));
@@ -48,12 +50,17 @@ function installFetch() {
   stored = [];
   recalls = [];
   failNext = null;
+  failForBank = null;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url: String(url), init });
       const u = String(url);
       if (u.includes("/v1/default/banks/")) {
+        if (failForBank && failForBank.times > 0 && u.includes(`/banks/${failForBank.bank}/`)) {
+          failForBank.times -= 1;
+          return new Response("stubbed failure", { status: failForBank.status });
+        }
         if (failNext && "error" in failNext) {
           const err = new Error("stubbed transport failure");
           err.name = failNext.error;
@@ -235,6 +242,30 @@ describe("memory writer", () => {
       expect(denied).toHaveBeenCalledTimes(1);
     } finally {
       denied.mockRestore();
+    }
+  });
+
+  it("retries only the bank that failed transiently, never re-posting a retained bank", async () => {
+    const { t } = await seedMeeting();
+    failForBank = { bank: "swc-solutions-architect", status: 503, times: 1 };
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await t.mutation(tavusEvent, { ...ready, transcript: [{ role: "user", content: "Hello" }] });
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      const posts = retainCalls();
+      // Two banks on attempt 0, then a single retry POST for the one
+      // transiently-failed bank only (the retained bank is not re-POSTed).
+      expect(posts).toHaveLength(3);
+      expect(posts.map((p) => p.url.split("/banks/")[1].split("/")[0]).sort()).toEqual([
+        "swc-customer-communication",
+        "swc-solutions-architect",
+        "swc-solutions-architect",
+      ]);
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith("hindsight retain failed", expect.objectContaining({ reason: "status_503" }));
+      expect(stored.map((s) => s.bank).sort()).toEqual(["swc-customer-communication", "swc-solutions-architect"]);
+    } finally {
+      logged.mockRestore();
     }
   });
 

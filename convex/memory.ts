@@ -17,7 +17,7 @@ const ref = {
     { id: Id },
     { tag: string; items: { bank: HindsightBank; content: string }[] } | null
   >("memory:notes"),
-  remember: makeFunctionReference<"action", { id: Id; attempt?: number }, null>("memory:remember"),
+  remember: makeFunctionReference<"action", { id: Id; attempt?: number; banks?: HindsightBank[] }, null>("memory:remember"),
 };
 
 export const notes = internalQuery({
@@ -34,7 +34,7 @@ export const notes = internalQuery({
 });
 
 export const remember = internalAction({
-  args: { id: v.id("meetings"), attempt: v.optional(v.number()) },
+  args: { id: v.id("meetings"), attempt: v.optional(v.number()), banks: v.optional(v.array(v.string())) },
   handler: async (ctx, args) => {
     const { id } = args;
     const attempt = args.attempt ?? 0;
@@ -44,17 +44,23 @@ export const remember = internalAction({
     if (!config) return null;
     const found = await ctx.runQuery(ref.notes, { id });
     if (!found) return null;
-    let retry = false;
+    // On the single retry, retain only the banks that failed transiently:
+    // a bank already retained must not be re-POSTed (a second failure log
+    // would misattribute a failed retain to a call that was retained), and
+    // a non-transient failure must not be re-logged by another bank's retry.
+    const failed: HindsightBank[] = [];
     for (const item of found.items) {
+      if (args.banks && !args.banks.includes(item.bank)) continue;
       const out = await retainNotes(config, item.bank, found.tag, `call-${id}`, item.content);
       if (!out.ok) {
         console.error("hindsight retain failed", { id, reason: out.reason });
-        retry = retry || isTransientHindsightFailure(out.reason);
+        if (isTransientHindsightFailure(out.reason)) failed.push(item.bank);
       }
     }
     // D-11: at most one retry per call, transient reasons only. The
     // document_id upsert makes the rewrite idempotent.
-    if (retry && attempt === 0) await ctx.scheduler.runAfter(RETAIN_RETRY_MS, ref.remember, { id, attempt: 1 });
+    if (failed.length && attempt === 0)
+      await ctx.scheduler.runAfter(RETAIN_RETRY_MS, ref.remember, { id, attempt: 1, banks: failed });
     // D-12: never throws, never patches the meeting.
     return null;
   },

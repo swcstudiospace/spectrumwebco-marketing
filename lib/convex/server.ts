@@ -68,6 +68,15 @@ export class ConvexTimeout extends Error {
     this.name = "ConvexTimeout";
   }
 }
+// Error-name helper for server logs: instanceof is authoritative because
+// ConvexUnavailable does not set Error.name. Returns a name token only,
+// never a message, so logs stay PII-free.
+export function convexErrorName(err: unknown): string {
+  if (err instanceof ConvexTimeout) return "ConvexTimeout";
+  if (err instanceof ConvexUnavailable) return "ConvexUnavailable";
+  if (err instanceof Error) return err.name;
+  return "Unknown";
+}
 
 export type ConvexCallOptions = { timeoutMs?: number };
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BUILD_PLANS } from "@/lib/ming-plans";
+import { BUILD_PLANS, lookupPlan } from "@/lib/ming-plans";
 import { siteKey } from "@/lib/tavus";
 
 vi.mock("@/lib/convex/server", () => ({ convexCall: vi.fn() }));
@@ -79,6 +79,30 @@ describe("POST /api/tavus/tools/build-plan", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(BUILD_PLANS["convex-and-supabase"]);
     expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it.each([["agent-substrate", "substrate"], ["agent-swarm", "swarm"]])("resolves legacy plan id %s to %s", async (legacy, canonical) => {
+    const res = await POST(call({ plan: legacy }, siteKey("tavus")));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(lookupPlan(canonical));
+    expect(callTool).not.toHaveBeenCalled();
+  });
+
+  it("persists the canonical id for a legacy plan", async () => {
+    callTool.mockResolvedValueOnce({ ok: true });
+    const res = await POST(
+      call(
+        { conversation_id: "conv-123", plan: "agent-swarm" },
+        siteKey("tavus"),
+      ),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(BUILD_PLANS["swarm"]);
+    expect(callTool).toHaveBeenCalledWith("mutation", "draft:setPlan", {
+      secret: "route-test-secret",
+      conversationId: "conv-123",
+      planId: "swarm",
+    });
   });
 
   it("persists plan to Convex when conversation_id is provided", async () => {

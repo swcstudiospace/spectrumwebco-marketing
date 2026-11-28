@@ -642,4 +642,12 @@ describe("rig surfaces", () => {
     expect(rigs.paper.surface).toBeCloseTo(deckTop(rigs.paper), 6);
     for (const page of ["book", "library", "catalogue"] as const) expect(rigs[page].surface, page).toBeCloseTo(landing.surface, 6);
   });
+  it("keeps the ping frame untransformed, so surface is read in the same frame live.ts draws in", () => {
+    for (const page of ["wire", "paper"] as const) {
+      const root = rigs[page].root;
+      expect(root.position.toArray(), `${page} root position`).toEqual([0, 0, 0]);
+      expect(root.scale.toArray(), `${page} root scale`).toEqual([1, 1, 1]);
+      expect(root.rotation.toArray(), `${page} root rotation`).toEqual([0, 0, 0, "XYZ"]);
+    }
+  });
 });

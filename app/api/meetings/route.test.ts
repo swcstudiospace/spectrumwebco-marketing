@@ -1,9 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/convex/server", () => ({
-  convexCall: vi.fn(),
-  ConvexUnavailable: class ConvexUnavailable extends Error {},
-}));
+vi.mock("@/lib/convex/server", () => {
+  class ConvexUnavailable extends Error {
+    constructor(message = "convex_unavailable") {
+      super(message);
+    }
+  }
+  class ConvexTimeout extends Error {
+    constructor(message = "convex_timeout") {
+      super(message);
+      this.name = "ConvexTimeout";
+    }
+  }
+  function convexErrorName(err: unknown): string {
+    if (err instanceof ConvexTimeout) return "ConvexTimeout";
+    if (err instanceof ConvexUnavailable) return "ConvexUnavailable";
+    if (err instanceof Error) return err.name;
+    return "Unknown";
+  }
+  return { convexCall: vi.fn(), ConvexUnavailable, ConvexTimeout, convexErrorName };
+});
 vi.mock("@/lib/mailers", () => ({ mailMeeting: vi.fn() }));
 vi.mock("@/lib/meetings", () => ({
   serverSecret: () => "meetings-test-secret",
@@ -11,8 +27,7 @@ vi.mock("@/lib/meetings", () => ({
   bookingStatus: vi.fn(async () => ({ db: true, now: true })),
   openSlots: vi.fn(async () => []),
 }));
-
-import { convexCall } from "@/lib/convex/server";
+import { convexCall, convexErrorName, ConvexTimeout, ConvexUnavailable } from "@/lib/convex/server";
 import { booking, site } from "@/lib/content";
 import { bookingStatus, openSlots } from "@/lib/meetings";
 import { mailMeeting } from "@/lib/mailers";
@@ -46,7 +61,7 @@ function installCalls(opts: { existing?: boolean; requestOptinFails?: boolean; e
       };
     }
     if (name === "sms:requestOptin") {
-      if (opts.requestOptinFails) throw new Error("convex down");
+      if (opts.requestOptinFails) throw new ConvexUnavailable();
       return { action: "request" };
     }
     return { ok: true };
@@ -134,7 +149,7 @@ describe("POST /api/meetings sms opt-in", () => {
       expect(body).toEqual(await clean.json());
       expect(logged).toHaveBeenCalledWith(
         "sms optin request failed",
-        expect.objectContaining({ hop: "sms-optin", id: "m1" }),
+        { hop: "sms-optin", id: "m1", error: convexErrorName(new ConvexUnavailable()) },
       );
       expect(JSON.stringify(logged.mock.calls)).not.toContain("0412");
       expect(JSON.stringify(logged.mock.calls)).not.toContain("61412345678");
@@ -276,7 +291,7 @@ describe("POST /api/meetings scheduled availability", () => {
   const scheduled = { ...base, mode: "scheduled", starts_at: start.toISOString(), smsOptIn: true };
 
   it("returns recoverable 503 without booking, email or opt-in effects after failed inventory", async () => {
-    slots.mockRejectedValueOnce(new Error("private occupancy provider details"));
+    slots.mockRejectedValueOnce(new ConvexUnavailable());
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const res = await POST(request(scheduled));
@@ -284,8 +299,8 @@ describe("POST /api/meetings scheduled availability", () => {
       expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
       expect(call).not.toHaveBeenCalled();
       expect(mail).not.toHaveBeenCalled();
-      // The cause stays server-side: reason string only, never the response.
-      expect(logged).toHaveBeenCalledWith("meetings slots failed", { reason: "private occupancy provider details" });
+      // The cause stays server-side: error name only, never the response.
+      expect(logged).toHaveBeenCalledWith("meetings slots failed", { hop: "convex", error: "ConvexUnavailable" });
     } finally {
       logged.mockRestore();
     }
@@ -334,12 +349,20 @@ describe("POST /api/meetings scheduled availability", () => {
 
   it("retains the unconfigured database failure before inventory or booking effects", async () => {
     status.mockResolvedValueOnce({ db: false, now: false, tavus: false, voice: false });
-    const res = await POST(request(scheduled));
-    expect(res.status).toBe(503);
-    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
-    expect(slots).not.toHaveBeenCalled();
-    expect(call).not.toHaveBeenCalled();
-    expect(mail).not.toHaveBeenCalled();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await POST(request(scheduled));
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+      expect(slots).not.toHaveBeenCalled();
+      expect(call).not.toHaveBeenCalled();
+      expect(mail).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledWith("meetings booking status unavailable", { hop: "convex", error: "ConvexUnavailable" });
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("priya@example.com");
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("0412");
+    } finally {
+      logged.mockRestore();
+    }
   });
 });
 
@@ -561,5 +584,131 @@ describe("POST /api/meetings canonical invitations (AC-2/AC-3)", () => {
     expect(ics).not.toContain(EMAIL_KEY);
     expect(JSON.stringify(owner)).not.toContain(EMAIL_KEY);
     expect(JSON.stringify([body, call.mock.calls, mail.mock.calls])).not.toContain("attacker.example");
+  });
+});
+
+describe("POST /api/meetings validation (EC-04/REG-04)", () => {
+  function expectNoBookingWork() {
+    expect(status).not.toHaveBeenCalled();
+    expect(slots).not.toHaveBeenCalled();
+    expect(call).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+  }
+
+  it("rejects a missing email at 422 before any booking work", async () => {
+    const res = await POST(request({ ...base, email: "" }));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expectNoBookingWork();
+  });
+
+  it("rejects a malformed email at 422 before any booking work", async () => {
+    const res = await POST(request({ ...base, email: "not-an-email" }));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expectNoBookingWork();
+  });
+
+  it("rejects a malformed phone, when one is supplied, at 422 before any booking work", async () => {
+    const res = await POST(request({ ...base, phone: "call me maybe" }));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+    expectNoBookingWork();
+  });
+
+  it("books with no phone: the field is optional", async () => {
+    const res = await POST(request({ ...base, phone: "" }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true });
+    expect(call.mock.calls.find(([, name]) => name === "meetings:book")?.[2]).not.toHaveProperty("phone");
+    expect(mail).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs only hop plus error name, with no email or phone, on a validation failure", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await POST(request({ ...base, email: "not-an-email" }));
+      expect(res.status).toBe(422);
+      expect(logged).toHaveBeenCalledWith("meetings validation failed", { hop: "meetings-validate", error: "ValidationError" });
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("priya@example.com");
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("0412");
+    } finally {
+      logged.mockRestore();
+    }
+  });
+});
+
+describe("POST /api/meetings convex availability (EC-19/20, REG-18/19)", () => {
+  it("maps ConvexUnavailable to 503 with a name-only log and no mail", async () => {
+    call.mockRejectedValueOnce(new ConvexUnavailable());
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await POST(request(base));
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+      expect(logged).toHaveBeenCalledWith("meeting book failed", { hop: "convex", error: "ConvexUnavailable" });
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("priya@example.com");
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("0412");
+      expect(mail).not.toHaveBeenCalled();
+      expect(names()).toEqual(["meetings:book"]);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("maps ConvexTimeout to 503 with a name-only log and no mail", async () => {
+    call.mockRejectedValueOnce(new ConvexTimeout());
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await POST(request(base));
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+      expect(logged).toHaveBeenCalledWith("meeting book failed", { hop: "convex", error: "ConvexTimeout" });
+      expect(mail).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("maps an ordinary Convex failure to 500 with the error name only", async () => {
+    call.mockRejectedValueOnce(new Error("private provider detail"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await POST(request(base));
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ ok: false, message: booking.states.failed });
+      expect(logged).toHaveBeenCalledWith("meeting book failed", { hop: "convex", error: "Error" });
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("private provider detail");
+      expect(mail).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+});
+
+describe("POST /api/meetings mail failure (EC-23/REG-22)", () => {
+  it("persists the booking and reports emailed:false when the visitor mail fails, with no email-sent claim", async () => {
+    mail.mockResolvedValue([true, false]);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await POST(request(base));
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).toMatchObject({ ok: true, emailed: false, cardUrl: `https://www.spectrumweb.co/meeting/${CARD_TOKEN}` });
+      expect(String(body.message)).not.toMatch(/emailed|sent/i);
+      expect(call.mock.calls.find(([, n]) => n === "meetings:book")?.[2]).toMatchObject({ email: "priya@example.com" });
+      expect(logged).toHaveBeenCalledWith("meeting mail failed", { hop: "mail", error: "MailSendFailed" });
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("priya@example.com");
+      expect(JSON.stringify(logged.mock.calls)).not.toContain("0412");
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("reports emailed:true when both mail legs succeed", async () => {
+    mail.mockResolvedValue([true, true]);
+    const res = await POST(request(base));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, emailed: true });
   });
 });

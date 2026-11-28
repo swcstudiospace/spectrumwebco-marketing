@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCreateStore, useSelector } from "@tanstack/react-store";
 import { useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import { useConvexReady } from "@/components/ConvexProvider";
@@ -367,15 +368,21 @@ function LiveSubscriber({ token, initialCard, emailKey }: { token: string; initi
   // The room registers a way to talk to Ming while a call is open; the plan examples use it to offer their buttons.
   const [ask, setAsk] = useState<AskMing | null>(null);
   const [showChapter, setShowChapter] = useState<ShowChapter | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  // Store (alpha 0.11.4) for the browsed plan pick: synchronous reads shared
+  // by the notes and the orbit panels without prop drilling. Alpha churn
+  // note: if blocked by policy, fall back to useState (only this read/write
+  // pair changes; LiveContent keeps its picked/onPick props either way).
+  const pickedStore = useCreateStore<string | null>(null);
+  const picked = useSelector(pickedStore, (state) => state);
+  const setPicked = useCallback((id: string) => { pickedStore.setState(() => id); }, [pickedStore]);
   const register = useCallback((next: AskMing | null) => setAsk(() => next), []);
   const registerShow = useCallback((next: ShowChapter | null) => setShowChapter(() => next), []);
   // Manual picks only: MingRoom reports chapter opens from stage chips and
   // Ask-Ming buttons here. Automatic tool cues move the stage without
   // touching `picked`, so the notes keep following `card.planId`.
   const onChapter = useCallback((slug: string) => {
-    if (lookupPlan(slug)) setPicked(slug);
-  }, []);
+    if (lookupPlan(slug)) pickedStore.setState(() => slug);
+  }, [pickedStore]);
   // Orbit panels follow the same pick as the notes: a manual pick wins, the
   // card's plan otherwise. The shape marker only applies while the orbit
   // follows the card's own plan, never a browsed one.
@@ -412,6 +419,8 @@ export function LiveCompanionDraft({ token, initialCard }: { token: string; init
 }
 
 function OfflineDraft({ card }: { card: CardData }) {
-  const [picked, setPicked] = useState<string | null>(null);
+  const pickedStore = useCreateStore<string | null>(null);
+  const picked = useSelector(pickedStore, (state) => state);
+  const setPicked = useCallback((id: string) => { pickedStore.setState(() => id); }, [pickedStore]);
   return <LiveContent card={card} isLive={false} room={null} ask={null} showChapter={null} picked={picked} onPick={setPicked} />;
 }

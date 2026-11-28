@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { convexCall } from "@/lib/convex/server";
 import { auMobile } from "@/lib/phone";
-import { isStopMessage, smsConfig, smsInboundUrl, twilioSignature, yesCode } from "@/lib/sms";
+import { isStopMessage, smsConfig, twilioSignature, yesCode } from "@/lib/sms";
 import { toolSecret, unauthorised } from "@/lib/tavus-tool-body";
 
 export const runtime = "nodejs";
@@ -52,10 +52,19 @@ export async function POST(request: Request) {
   const raw = new TextDecoder("utf-8").decode(Buffer.concat(chunks));
   const params = formParams(raw);
   const signature = request.headers.get("x-twilio-signature") ?? "";
-  const expected = twilioSignature(smsInboundUrl(), params, token);
+  // Twilio signs the URL it POSTed to, query string included (the standard
+  // Twilio pattern). Binding to the request URL keeps a drifted site.url
+  // from silently dropping every reply. An attacker still cannot forge a
+  // signature without the token, so an attacker-chosen host gains nothing.
+  const expected = twilioSignature(request.url, params, token);
   const actual = Buffer.from(signature, "utf8");
   const wanted = Buffer.from(expected, "utf8");
-  if (actual.length !== wanted.length || !timingSafeEqual(actual, wanted)) return unauthorised();
+  if (actual.length !== wanted.length || !timingSafeEqual(actual, wanted)) {
+    // No number or text in the log. A mismatch right after an env change
+    // is almost always a webhook-URL misconfiguration, not a forged request.
+    console.error("sms inbound signature mismatch", { route: "/api/sms/inbound" });
+    return unauthorised();
+  }
   const from = params.From ?? "";
   const body = params.Body ?? "";
   const optOut = (params.OptOutType ?? "").toUpperCase();

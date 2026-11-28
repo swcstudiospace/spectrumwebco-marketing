@@ -1,8 +1,8 @@
 ---
 phase: aimee-50-seo-aeo-news-blog-case-studies
-reviewed: 2026-10-26T00:00:00Z
+reviewed: 2026-11-26T00:00:00Z
 depth: deep
-files_reviewed: 12
+files_reviewed: 21
 files_reviewed_list:
   - lib/seo-text.ts
   - lib/news.ts
@@ -16,122 +16,173 @@ files_reviewed_list:
   - app/md/[collection]/[slug]/route.ts
   - app/news-sitemap.xml/route.ts
   - scripts/sync-case-study-seo.ts
+  - lib/seo.ts
+  - lib/article-seo.ts
+  - lib/related.ts
+  - lib/xml-check.ts
+  - lib/case-study-seo-artifacts.ts
+  - lib/listing-pages.ts
+  - app/sitemap.ts
+  - components/seo/Breadcrumbs.tsx
+  - components/seo/RelatedLinks.tsx
 findings:
   critical: 0
-  high: 0
-  medium: 2
-  low: 3
-  info: 6
-  total: 11
-status: resolved
+  warning: 3
+  info: 5
+  total: 8
+status: issues_found
 ---
 
 # Phase 50: Code Review Report
 
-**Reviewed:** 2026-10-26
+**Reviewed:** 2026-11-26 (refresh at HEAD `9214d5d`)
 **Depth:** deep
-**Files Reviewed:** 12 (the files of this phase that the two reviews touch)
-**Status:** resolved
+**Files Reviewed:** 21 (phase 50 key files and their direct wiring)
+**Status:** issues_found
 
 ## Summary
 
-Two read-only reviewers covered the whole branch `feat/case-study-3d-redesign` against HEAD `1338ff1`: a correctness and maintainability review (`/tmp/swc-orch/review-correctness.md`, 7 findings proven by probes) and a security review (`/tmp/swc-orch/review-security.md`, 3 low and 6 info). This report keeps the findings that fall on phase 50 files, mapped by file path, and not the other phases' findings (listed at the end). Every finding was addressed by a hardening wave (H1 and H3) or accepted with a reason. After the wave the orchestrator re-ran `tsc` (0 errors) and lint (0 errors); the agents verified their changes with vitest.
+This refreshes the 2026-10-26 review (HEAD `1338ff1`) against current HEAD. The phase's
+prior findings were re-verified at HEAD and still hold (see
+`aimee-50-REVIEW-DISPOSITION.md`): CR-01 and CR-02 (SEO title/description derivation
+bounds) are fixed in `lib/seo-text.ts` with `deriveValidSeoTitle` /
+`deriveValidSeoDescription` enforced by `resolveSeoFields` in `lib/news.ts:127` and
+`lib/blog.ts:158`; CR-03 (duplicate H2 title) is fixed by `uniqueId` in
+`lib/product-case-studies.ts`; CR-04 (feed absolutizing) is fixed in `lib/feed.ts`;
+SR-03 (unescaped XML interpolation) and IN-01 are fixed (`escapeXml` /
+`xmlUrl` / `utcDate` in `lib/feed.ts`, `lib/blog.ts` `toStamp`).
 
-No critical or high finding. Two medium findings (a derived title and a derived description could exceed the limits their own validator enforces) shipped no bad page on the current corpus, but would have fired on the first long-token headline or spaceless summary.
+No critical finding. Three new warnings were found at HEAD: a latent sitemap
+off-by-one for paged listings (WR-01), a missing description lower bound for case
+studies (WR-02), and a dangling-word gap in the short-title path (WR-03). Five
+info items record accepted/known behaviour or minor hardening notes. No source
+files were modified.
 
-## Medium
+## Warnings
 
-### CR-01: `deriveSeoTitle` could return more than 60 characters
+### WR-01: Paged listings are computed from `items.slice(1)`, dropping the last page when the count is 1 mod page size
 
-**File:** `lib/seo-text.ts` (word-trimming loop)
-**Evidence:** the reviewer's probe `deriveSeoTitle("supercalifragilisticexpialidocious".repeat(3))` returned 102 characters and `seoTitleIssue` rejected it; the loop stopped at one word and returned it uncut. A second probe returned a lone `"a"`, a dangling article the module otherwise refuses. The loaders used the derived value without validation, so it would have shipped in `<title>`.
-**Resolution:** fixed (H1). `deriveSeoTitle` now ends in `hardCut(text, SEO_TITLE_MAX)` (surrogate-safe, ends with `…`) when one word remains and it is too short, too long or not `clean`; the word loop only looks at the first 61 characters, so it is O(1) in headline length. `deriveValidSeoTitle` wraps it and makes the loaders throw `News story "<slug>": derived seo_title …` (and the blog equivalent) when the postcondition ever breaks (`lib/news.ts`, `lib/blog.ts`). Tests: single over-long token, surrogate pairs at the cut, and a seeded property test over 3000 strings (`lib/seo-text.test.ts`).
+**File:** `app/sitemap.ts:19-20,40-46`
+**Issue:** `pagedListing` computes its page count with `pageSlice(items.slice(1), 1).pages`
+for blog, news and guides, i.e. `ceil((n - 1) / 9)`, where `9` is `PAGE_SIZE`
+(`lib/listing-pages.ts:4`). The true page count over the full collection is
+`ceil(n / 9)`. When a collection has `n ≡ 1 (mod 9)` items (10, 19, 28, …) the
+final listing page (e.g. `/news/page/2` at 10 stories) is missing from the sitemap,
+even though the route exists. Case studies avoids this only because it passes the
+un-sliced list (`app/sitemap.ts:46`), making the three other calls inconsistent with
+it. Current corpora do not sit on that boundary, so this is latent, not a live
+omission. `app/sitemap.test.ts` asserts article entries, lastmod dates and duplicate
+freedom, but never asserts the `page/2` entries, so the gap has no test.
+**Fix:** compute page counts over the full collection in `pagedListing` (take the
+unsliced list and generate `/page/2..pages`), and add a test that asserts a 10-item
+collection yields a `/page/2` entry.
 
-### CR-02: `deriveSeoDescription` returned about 300 characters for a spaceless summary
+### WR-02: Case study `seoDescription` enforces the ceiling but not the 120-character floor
 
-**File:** `lib/seo-text.ts` (`ellipsize`)
-**Evidence:** `deriveSeoDescription("x".repeat(300))` returned 300 characters ending `xx…`; `lastIndexOf(" ")` gave `-1` and `slice(0, -1)` dropped one character instead of cutting to the maximum. Derived descriptions bypassed validation in `lib/news.ts`.
-**Resolution:** fixed (H1). `ellipsize` now uses `Math.max(end, 0)` and falls back to `hardCut` when a word-boundary cut would be under 120 characters. `deriveValidSeoDescription` enforces 120-160 for any summary of at least 120 characters and the 160 ceiling for a shorter one (`derivedDescriptionIssue`). Tests: spaceless summary yields exactly 160 ending in `…`; surrogate pairs; property corpus.
+**File:** `lib/product-case-studies.ts:73`
+**Issue:** `seoDescription: text.max(160, …)` bounds only the top end, while news and
+blog enforce the full `120–160` window (`seoDescriptionIssue`,
+`lib/seo-text.ts`; explicit overrides go through `resolveSeoFields`). A case study
+with a 20-character description loads, ships its metadata, and is recorded in
+`docs/case-studies/seo/metadata-sheet.csv` with no failure. All nine current
+descriptions are 135+ characters, so nothing shipped is wrong today; the validator
+gap means the first short description would ship silently and the sheet would show
+the violation without anything failing. SEO-01's truth text names news stories, so
+this is outside the verified requirement, but the inconsistency is in one file and
+one line.
+**Fix:** add `.min(120, …)` (with the same message shape as
+`seoDescriptionIssue`) to `seoDescription` in `frontmatterSchema`, or document the
+case study bound as 160-only in one comment so the intent is explicit.
 
-## Low
+### WR-03: `deriveSeoTitle` returns short headlines verbatim and can ship a dangling ending
 
-### CR-03: a duplicate H2 title failed the whole case study build
-
-**File:** `lib/product-case-studies.ts` (`bodySections`)
-**Evidence:** `slugify` lowercases and strips punctuation, so `"FAQ"` and `"FAQ?"` collide; `planReading` (phase 49) throws `Duplicate section id` during static render, pointing at the planner, not at the content file.
-**Resolution:** fixed (H3). `uniqueId` keeps the first id plain and suffixes later ones `-2`, `-3`, so existing anchors stay stable. Test: `lib/product-case-studies.test.ts` expects `["faq", "faq-2", "faq-3"]` and that `planReading` does not throw.
-
-### CR-04: feed `absolutizeHtml` left `srcset` and single-quoted attributes relative
-
-**File:** `lib/feed.ts`
-**Evidence:** the old regex only rewrote double-quoted `href="/…"` and `src="/…"`; probe showed `srcset="/a.png 1x, /b.png 2x"` and single-quoted attributes unchanged, which feed readers resolve against the feed URL. Conditional: `toHtml` emits neither today.
-**Resolution:** fixed (H3). `absolutizeHtml` rewrites `href` and `src` in both quote styles and every `srcset` candidate, leaving protocol-relative (`//host`) and absolute candidates alone, and only matches after whitespace so `data-src` is not touched. Test: `lib/feed.test.ts` single-quote and `srcset` case.
-
-### SR-03: slugs and dates were interpolated unescaped into XML
-
-**Files:** `lib/feed.ts`, `app/news-sitemap.xml/route.ts`, `lib/blog.ts` (`toStamp`)
-**Evidence:** `new URL("/news/a&b", site).toString()` keeps `&` and `'`; a content file named `x&y.md` would make `/news/rss.xml` and `/news-sitemap.xml` malformed. `toStamp` returned the raw string for an unparseable date, giving `<pubDate>Invalid Date</pubDate>`. Repo-authored content, so robustness, not attack; all five live feeds parsed.
-**Resolution:** fixed (H3). `xmlUrl()` (`escapeXml(absUrl(path))`) is used for every `<link>`, `<guid>`, channel link, `atom:link` and sitemap `<loc>`; `escapeXml` wraps `publication_date`. `toStamp(value, owner)` throws `Content file "<file>": date … is not a valid date` and news throws `News story "<slug>": …`; the feed's `utcDate` throws for an unparseable stamp. Tests: `app/news-sitemap.xml/route.escaping.test.ts` (slug `fish&chips's` stays well-formed), `lib/feed.test.ts`, `lib/content-dates.test.ts`.
+**File:** `lib/seo-text.ts:42`
+**Issue:** when the squashed headline is 60 characters or fewer, `deriveSeoTitle`
+returns it immediately, without the `clean()` check (balanced, non-dangling) that
+the clause and word paths apply. A short headline ending in a dangling word (e.g.
+`All you need to know about AI in the`) becomes the story's `seoTitle`, passes
+`seoTitleIssue` (length only), and ships in `<title>`. The module's own comments
+state that a dangling ending "reads as cut off", but the one path a short headline
+takes skips that rule. Affects derived titles only; explicit `seo_title` overrides
+are author intent and correctly not `clean`-checked.
+**Fix:** in `deriveSeoTitle`, return the original text only when it is `clean(text)`;
+otherwise fall through to the word path (which already handles this via
+`words.join(" ")` + `clean`).
 
 ## Info
 
-### IN-01: `ANCHOR` in `lib/entities.ts` missed single-quoted `href`
+### IN-01: News sources accept `http://`, so citations can cite non-https URLs
 
-**Evidence:** by inspection; no live miss (authored markdown renders double quotes).
-**Resolution:** fixed (H3). The pattern is `href=["']([^"']*)["']`; test `lib/entities.test.ts` counts `<a href='/tools/ultrathink'>`.
+**File:** `lib/news.ts` (`toSources`: `/^https?:\/\//`)
+**Issue:** case study `sources.url` is https-only (zod `^https:\/\/`, threat T-50-02),
+but news `toSources` accepts `http://` too. `lib/schema.ts` then emits those URLs as
+`citation` nodes, so a structured-data citation can be a plaintext-HTTP link. Editorial
+links, not a security boundary; recorded for consistency. The phase threat register's
+"the loader accepts https URLs only" sentence covers case studies, so this does not
+violate T-50-02.
+**Fix:** accept only `^https://` in `toSources`, or state in a comment that news
+sources deliberately allow HTTP.
 
-### IN-02: `abs` in `lib/schema.ts` and `absUrl` in `lib/feed.ts` are byte-identical
+### IN-02: RSS namespace prefixes and URIs are interpolated without escaping
 
-**Resolution:** accepted. Both are one-line `new URL(path, site.url).toString()`; importing `feed.ts` into `schema.ts` would couple two unrelated modules for no behaviour change. The reviewer rated it zero-risk either way.
+**File:** `lib/feed.ts` (`rssResponse`, xmlns declaration)
+**Issue:** `xmlns:${prefix}="${uri}"` injects `prefix` and `uri` raw. The only caller
+namespaces today is `app/news/rss.xml/route.ts` with a static Media RSS URI, so there
+is no path from content to this string; recorded as a hardening note for any future
+caller.
+**Fix:** `escapeXml` the URI (and validate the prefix as a name), or keep namespaces
+closed to a fixed enum.
 
-### IN-03: markdown twin route behaviour
+### IN-03: Markdown structure can be broken by front matter in llms/twin output
 
-**File:** `app/md/[collection]/[slug]/route.ts`, `next.config.ts`
-**Evidence:** `/md/case-studies/ompos` returns the same 200 body as `/case-studies/ompos.md`, and the rewrite is case-insensitive (`.MD`); both carry `x-robots-tag: noindex, follow` and the canonical `Link`. POST, PUT, DELETE and OPTIONS return 200 (while `POST /llms.txt` returns 405). The handler's own `Not found` branch was unreachable: unknown slugs 404 through Next's HTML not-found page. Cache is `s-maxage=31536000` with redeploy refresh; the twin reads only the filesystem.
-**Resolution:** the unreachable branch is fixed (H3): the handler now `throw`s `No markdown twin for <collection>/<slug>` so a `generateStaticParams`/loader mismatch fails the prerender instead of caching a 404, and it exports `GET` only (test: handlers equal `["GET"]`). Duplicate URLs accepted: noindex plus canonical remove any indexing risk. Non-GET 200 accepted: Next answers prerendered `force-static` routes from the response cache before method resolution (also true for any route with `generateStaticParams`), the content is read-only and public, and no app-level fix exists.
+**File:** `lib/llms.ts` (`faqBlock`, news Sources lines), `lib/markdown-twin.ts`
+**Issue:** FAQ questions become `#### ${item.q}` and news sources render `[${source.title}](url)`.
+`toFaq` (`lib/blog.ts:123-131`) trims the question but does not collapse internal
+newlines, and nothing sanitises `]` / `(` in a source title. A question containing a
+newline or a title containing a bracket breaks the markdown structure of
+`/llms.txt`, `/llms-full.txt` and twins. All content is authored in-repo, so this is
+robustness, not a vulnerability.
+**Fix:** collapse whitespace in `toFaq` questions, take the first line, and
+bracket-escape source titles before emitting markdown links.
 
-### IN-04: markdown rendered without a sanitizer (pre-existing), re-emitted by feeds and twins
+### IN-04: Rendered `<title>` can be 61–62 characters (`MAX_TITLE = 62` vs `SEO_TITLE_MAX = 60`)
 
-**File:** `lib/blog.ts` (`Marked` with `gfm`, custom `link` renderer)
-**Evidence:** `<script>`, `<img onerror>` and `javascript:` links pass through `toHtml` (measured by the reviewer); consumers are the existing `dangerouslySetInnerHTML` pages and, new in this phase, `content:encoded` and the twin. Built output has 0 of `<script`, `<iframe`, `javascript:`, `onerror=` in the feeds and sitemaps. CDATA `]]>` handling is correct.
-**Resolution:** accepted. The sink is unchanged from HEAD; content is committed by the team. Risk exists only if news content becomes machine-generated from third-party text without review [INFERENCE: depends on how `content/news/*.md` is produced]. See `aimee-50-SECURITY.md` T-50-05.
+**File:** `lib/seo.ts:4-5,53-55`
+**Issue:** `fullTitle` appends the brand suffix when the total is within
+`MAX_TITLE = 62`, so a valid 60-character `seoTitle` renders a 61–62 character
+`<title>`. Already recorded as N2 in `aimee-50-VERIFICATION.md` and accepted; kept
+here so the two constants are not "reconciled" by surprise. No action required.
 
-### IN-05: private-repository file paths in `llms-full.txt`, the case study feed and the twin
+### IN-05: `hardCut` bypasses the `balanced()` check its siblings apply
 
-**Files:** `lib/llms.ts`, `lib/markdown-twin.ts`
-**Evidence:** sources without a `url` print `title (path)` such as `faceless-desk, crates/faceless-core/src/transition.rs`. `app/case-studies/[slug]/page.tsx` already printed `source.path` on main; JSON-LD cites only sources with a `url`; no private-repository GitHub URL is emitted.
-**Resolution:** accepted. The path was public on the page before this phase; the new surfaces repeat it. Treat the `path` field as public in future source edits. See `aimee-50-SECURITY.md` T-50-02.
+**File:** `lib/seo-text.ts:34-36,55`
+**Issue:** when one over-long token remains (no usable word break), `deriveSeoTitle`
+returns `hardCut(text, max)`, which is not passed through `clean()`/`balanced()`.
+A token containing `(` (e.g. one long URL-ish slug) can produce an unbalanced
+title. Length is guaranteed by `seoTitleIssue` + `deriveValidSeoTitle`; this is a
+cosmetic gap in the module's own `clean` promise. Low frequency, editorial sources.
+**Fix:** after `hardCut`, if `!balanced(title)`, drop the offending bracket or fall
+back to the trimmed word piece.
 
-### IN-06: `scripts/sync-case-study-seo.ts` is cwd-relative
+## Prior findings — re-verified at HEAD
 
-**Evidence:** `SEO_ARTIFACT_DIR` is `path.join("docs", "case-studies", "seo")`; deletions are non-recursive and limited to names matching `^(metadata-sheet\.csv|schema-.+\.jsonld)$` from `readdirSync`, so nothing outside that directory can be removed. Run from another directory, the loader returns no studies and the script would delete every `schema-*.jsonld` in that cwd's `docs/case-studies/seo` and create the tree.
-**Resolution:** accepted. The header comment says to run from the repo root and the script is a manual maintenance command; `lib/case-study-seo-artifacts.test.ts` fails on any drift in the committed directory.
+See `aimee-50-REVIEW-DISPOSITION.md`, rows P-01 to P-05. CR-01, CR-02, CR-03, CR-04
+and SR-03/IN-01 resolutions from 2026-10-26 were checked against the current source
+and still hold; no regression was observed. Verification notes N-a, N1, N2, N3, N11
+and the `ompos` source-URL owner item from `aimee-50-VERIFICATION.md` are
+outcomes/owner decisions, not code defects, and are not re-raised here.
 
-## Verified clean (no finding)
+## Scope note
 
-- **Derived copy contract:** title at most 60, description 120-160 for summaries of at least 120 characters, prefix and word-boundary properties hold over the seeded 3000-string corpus; explicit overrides are validated and fail the load naming story and field.
-- **Twin route allow-list:** `collection` is checked against the three names; `slug` is used in a path only after the loader's own published list contains it, so `../`, `%2e%2e%2f`, `_template`, `%00` and CRLF slugs 404 (11 variants by curl); unpublished `openflow` has no twin.
-- **XML:** titles, descriptions, creators, categories and `media:content` values go through `escapeXml`; namespaces are correct; all five endpoints parse (`/news/rss.xml`, `/blog/rss.xml`, `/case-studies/rss.xml`, `/news-sitemap.xml`, `/sitemap.xml`).
-- **JSON-LD:** `components/JsonLd.tsx` is unchanged and escapes `<`; `articleNode` omits `mentions` and `citation` when empty and cites case study sources only when they have a `url`; speakable selectors exist in the page HTML.
-- **`entities` and `related`:** common-noun `Realm`, another company's agent swarm, external links, code blocks and lowercase spellings are rejected; related results exclude the item itself, break ties by slug and do not depend on input order.
-- **`llms.txt` and `llms-full.txt`:** deterministic (no time or random), `Repository:` only where the registry can produce a link.
-- **Tests pin behaviour:** `lib/seo-aeo.test.ts` asserts length bounds and prefix derivation, the contracts CR-01 and CR-02 violated.
-
-## Findings on other phases (not repeated here)
-
-Correctness findings 3 and 4 (loop handles and `InstancedMesh` disposal in `lib/rigs/casestudy.ts` and `lib/rigs/kit.ts`) belong to phase 48; security findings 1 and 2 (private repository identifier in the client bundle and on `/docs`) to phase 51; security finding 8 (`lib/case-study-reading.ts` tokenizer cost) to phase 49; security finding 9 (untracked `.claude/` and `.vitest/json/output.json` not in `.gitignore`) is a commit-hygiene note carried in the SUMMARY follow-ups.
-
-## Resolution
-
-Resolved 2026-10-26. Counts above are unchanged.
-
-- **CR-01, CR-02:** fixed in H1 (`lib/seo-text.ts`, `lib/news.ts`, `lib/blog.ts` and tests); the loaders now fail the build when a derived value is out of bounds.
-- **CR-03, CR-04, SR-03, IN-01:** fixed in H3 (`lib/product-case-studies.ts`, `lib/feed.ts`, `app/news-sitemap.xml/route.ts`, `lib/blog.ts`, `lib/entities.ts` and tests).
-- **IN-03:** unreachable branch fixed in H3 (throw, `GET` only); duplicate URLs and non-GET 200 accepted (noindex and canonical; Next static-route behaviour, documented).
-- **IN-02, IN-04, IN-05, IN-06:** accepted for the reasons stated above.
+In-scope per the plan's `files_modified`: all 21 files above, spanning
+`lib/seo-text.ts`, the loaders, `lib/feed.ts`, the schema builders, twin/llms
+routes, the sitemap and Breadcrumbs wiring (verified: visible breadcrumbs and
+BreadcrumbList share `sectionTrail` / `articleTrail` from `lib/seo.ts`). Test files
+were used only as evidence, not reviewed. Nothing outside the phase list was
+reviewed.
 
 ---
 
-_Reviewed: 2026-10-26_
-_Reviewer: read-only correctness and security reviewers, resolutions written by the orchestrator's scribe_
+_Reviewed: 2026-11-26_
+_Reviewer: Claude (gsd-code-reviewer)_
 _Depth: deep_

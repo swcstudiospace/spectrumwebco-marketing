@@ -1,94 +1,112 @@
 ---
 phase: aimee-51-ussr-stack-product-pages
-reviewed: 2026-10-26T00:00:00Z
-depth: deep
-files_reviewed: 12
+reviewed: 2026-11-26T00:00:00Z
+depth: standard
+files_reviewed: 14
 files_reviewed_list:
   - lib/repos.ts
   - lib/content.ts
   - app/tools/[slug]/page.tsx
   - app/tools/page.tsx
   - app/docs/page.tsx
+  - lib/rigs/realm.ts
+  - lib/rigs/states/realm.ts
+  - lib/rigs/tools.ts
+  - lib/schema.ts
+  - app/sitemap.ts
+  - lib/llms.ts
   - lib/deck.ts
   - lib/example-build-plans.ts
-  - lib/rigs/realm.ts
-  - lib/rigs/tools.ts
-  - lib/rigs/kit.ts
   - scripts/tavus-pal.mjs
-  - README.md
 findings:
   critical: 0
-  warning: 2
-  info: 1
-  total: 3
-status: resolved
+  warning: 4
+  info: 3
+  total: 7
+status: issues_found
 ---
 
 # Phase 51: Code Review Report
 
-**Reviewed:** 2026-10-26
-**Depth:** deep
-**Files Reviewed:** 12
+**Reviewed:** 2026-11-26
+**Depth:** standard
+**Files Reviewed:** 14
 **Status:** issues_found
+**HEAD:** `9214d5d`
 
 ## Summary
 
-Two read-only reviewers covered the whole branch against HEAD `1338ff1`: a correctness and maintainability review (7 findings, proven by `tsx` probes) and a security review (0 critical/high/medium, 3 low, 6 info). Findings are mapped to this phase by file path. Two security findings (both low) touch the registry and the docs page; one correctness finding (the idle-loop and instance-buffer leak) applies to the rig kit that the Realm rig mounts on. The reviewers' severity "low" is reported here as a warning. Neither report found a github.com URL for the private repository. No finding changed the user-visible copy.
+Refresh of the stale 2026-10-26 review at HEAD `9214d5d` (code moved since `1338ff1`). Scope is phase 51's own surface: the repository registry (`lib/repos.ts`), the product pages (`app/tools/[slug]/page.tsx`, `app/tools/page.tsx`), the Realm rig (`lib/rigs/realm.ts`, `lib/rigs/states/realm.ts`, Toolbench station in `lib/rigs/tools.ts`), structured data and feeds (`lib/schema.ts`, `app/sitemap.ts`, `lib/llms.ts`), plus the downstream copy consumers (`lib/deck.ts`, `lib/example-build-plans.ts`, `scripts/tavus-pal.mjs`) that the phase SUMMARY lists as changed. Fix45's `canonicalPlanId` work (`lib/ming-plans.ts`, build-plan routes) is **not** re-litigated here; it is noted only where phase-51 files intersect it.
+
+What holds at HEAD: the private-repository guard from the old review is still sound. `PrivateRepo` carries no `github` / `greptileName` (`lib/repos.ts:57`), `repoUrl`/`repoPath` return `null` for private entries (`lib/repos.ts:176-183`), and the docs page still narrows on `isPublicRepo` so a private repo is named without a path or documents (`app/docs/page.tsx:41`). Copy still derives every count, licence and version from the registry (`lib/content.ts:1714-1721`), and no `github.com` literal survives in tool copy (pinned by `lib/tools.test.ts`).
+
+### Rename-era assessment (agent-swarm/agent-substrate → swarm/substrate)
+
+The registry and every phase-51 page now use the new ids: `RepoId` is `"swarm" | "substrate"` (`lib/repos.ts:12`), tools carry `repoId: "swarm" | "substrate"` (`lib/content.ts:1752,1824`), and `repoById("swarm")` is the only Swarm lookup (`app/tools/[slug]/page.tsx:33`). A grep for `agent-swarm` / `agent-substrate` over `lib/repos.ts`, `lib/content.ts`, `app/tools/**`, `lib/schema.ts`, `lib/llms.ts`, `app/sitemap.ts`, `lib/deck.ts`, `lib/example-build-plans.ts`, `lib/rigs/realm.ts`, `lib/rigs/tools.ts` and `scripts/tavus-pal.mjs` returns exactly one hit: `formerNames: ["agent-swarm"]` (`lib/repos.ts:109`), which is the intentional GitHub-redirect record, never linked (the `repo-tokens.test.ts` / `example-build-plans.test.ts` guards assert former names are excluded from links). No phase-51 file still references `agent-swarm` / `agent-substrate` as a live id, slug, or URL. The only other old-id occurrences in the tree are Fix45's canonicalisation shim and its test (`lib/ming-build-plan-scene.test.ts:46-58`, `app/meeting/[token]/plan.pdf/route.test.ts:67` mock) — adjacent scope, correctly excluded from this review.
+
+Four warnings and three info items below; none is a crash, a secret leak, or a wrong public URL.
 
 ## Warnings
 
-### WR-01: The repository registry, including the private `substrate` entry, shipped in a public client chunk
+### WR-01: Structured data advertises a `softwareVersion` for repositories that have published no GitHub release
 
-**File:** `lib/repos.ts:67-84` (the substrate entry at review time), reached from `lib/content.ts:2` and `lib/example-build-plans.ts:7`
-**Source:** security review, finding 1 (low)
-**Issue:** `components/SiteHeader.tsx` is a client component that imports `@/lib/content`, which imports `./repos` and calls `repoById("swarm")`. `components/draft/ExampleBuildPlans.tsx` reaches the registry through `lib/example-build-plans.ts`. The reviewer fetched `/_next/static/chunks/2p0vp0b-8i3bq.js` (HTTP 200, `cache-control: public, max-age=31536000, immutable`, referenced by every page) and found `{id:"substrate", ... github:{repo:"substrate", formerNames:["agent-substrate"]}, visibility:"private", ... greptileName:"substrate", ... sources:["GitHub API repos/swcstudiospace/substrate (visibility)", ...]}`. No github.com URL was produced, but the private repository's canonical name, former name and provenance notes were downloadable and permanently cached. The guard tests inspected only rendered HTML, feeds and JSON-LD, not client bundles.
-**Resolution:** Fixed in the hardening wave (H4), by a different route than the reviewer's minimal fix (no `server-only` import):
-- `RepoFact` is now `PublicRepo | PrivateRepo` (`lib/repos.ts:42-52`). `PrivateRepo` is `RepoBase & { visibility: "private" }`, so `github`, `greptileName` and any repository-naming source cannot be written on it; reading them only compiles after narrowing with `isPublicRepo`.
-- The substrate entry (`lib/repos.ts:76-92`) carries `visibility`, `status`, `statusNote` and `sources: ["GitHub API repository visibility"]` only.
-- `lib/repos.test.ts:14-22` asserts that no private entry has a `github` or `greptileName` property, that its JSON never contains `GITHUB_OWNER`, and that `publicRepoById` throws for it.
-- Consumers were migrated: `lib/content.ts` reads Ultrathink through `publicRepoById("ultrathink")` (`lib/content.ts:1549`, which throws for a private entry); `scripts/tavus-pal.mjs` and the tool pages go through `repoUrl`/`repoPath`.
-- Observed by the orchestrator on the built output: `swcstudiospace/substrate` and `swcstudiospace/agent-substrate` occur 0 times in `.next/static` and `.next/server/app`.
-- Not done: the registry module still reaches client bundles. The public entries' `sources`, `verifiedAt`, `statusNote` and `docsUrl` ship in the chunk; all of it is public information already on the site or on GitHub (accepted, see `aimee-51-SECURITY.md` T-51-10).
+**File:** `lib/schema.ts:290-292`
+**Issue:** `toolSchema` emits `softwareVersion: repo.version.value` whenever `repo.version && !repo.releaseLine`. Swarm (`lib/repos.ts:112`, `version: 1.0.0`, `release: null`) and Omega Prime (`lib/repos.ts:157`, `version: 0.1.0`, `release: null`) therefore advertise `softwareVersion`, while the copy for both says "it has no GitHub release" (`lib/content.ts:1777`). `softwareVersion` in `SoftwareSourceCode` / `SoftwareApplication` strongly implies a released version a consumer can fetch; asserting one for an unreleased repo is misleading structured data, and the existing release-line guard (which correctly suppresses Realm) does not catch the no-release case.
+**Fix:**
+```ts
+// lib/schema.ts, toolSchema
+...(repo.version && !repo.releaseLine && repo.release ? { softwareVersion: repo.version.value } : {}),
+```
+Or, if the manifest version is intentionally published, add an explicit `versionIsRelease: boolean` to the registry so the rule is data, not inference.
 
-### WR-02: `/docs` printed the private repository as `swcstudiospace/substrate` with its document paths
+### WR-02: Sitemap `lastModified` for every `/tools/*` page is frozen at `site.updated` (2026-10-08), older than the facts it describes
 
-**File:** `app/docs/page.tsx:29` (at review time)
-**Source:** security review, finding 2 (low)
-**Issue:** The `otherKnowledge` row was built as `` `${GITHUB_OWNER}/${repoById("substrate").greptileName}` `` with paths `index.md`, `docs/audit-policy-and-records.md`, `docs/audit.md`. `curl /docs` showed `<li>swcstudiospace/substrate<ul><li>index.md</li>...`. It is not a link, but it is an owner/repo path plus the file layout of the private repository, and the only place in the built site where that string appeared as page content. `main` printed the former name `swcstudiospace/agent-substrate`; the diff had replaced it with the current canonical name.
-**Resolution:** Fixed in H4. `app/docs/page.tsx:41-50` builds the registry-derived rows from `repos`: a non-public entry returns `[{ label: `${repo.name} (private)`, paths: [] }]` (rendered as `Agent Substrate (private)`), a public entry returns `${GITHUB_OWNER}/${repo.greptileName}` with `toolKnowledge[repo.id]` paths. The hard-coded substrate row is gone. The built-output grep above (0 occurrences in `.next/server/app`) covers the page, its `.rsc` and its segments.
+**File:** `app/sitemap.ts:55` (fed by `lib/content.ts:24`)
+**Issue:** All tool pages get `{ path: \`/tools/${t.slug}\`, modified: site.updated }`, and `site.updated` is `"2026-10-08"`. The registry facts those pages render were verified later — Swarm on 2026-10-31 (`lib/repos.ts:123`, including volatile counts) and Realm on 2026-11-19 (`lib/repos.ts:146`). Crawlers see a `lastmod` that predates the current content, which weakens recrawl priority for the pages phase 51 exists to publish, and contradicts the per-repo `verifiedAt` the registry itself records.
+**Fix:**
+```ts
+// app/sitemap.ts
+...tools.items.map((t): Entry => ({ path: `/tools/${t.slug}`, modified: repoById(t.repoId).verifiedAt })),
+```
+
+### WR-03: Module-init agent-count arithmetic (`agents - 1`, `coreAgents - 1`) has no guard against degenerate registry counts
+
+**File:** `app/tools/[slug]/page.tsx:33`, `lib/content.ts:1753,1761`
+**Issue:** The Swarm rig label computes `${repoCount(repoById("swarm"), "agents") - 1} specialist agents` at module scope, and `lib/content.ts` derives `${swarmCoreCount - 1}` core specialists and `${swarmAgentCount - swarmCoreCount}` extension specialists. The only invariant pinned is `agents > coreAgents` (`lib/repos.test.ts:76-79`). If a future registry edit set `agents: 1` or `coreAgents: 1`, the page would render "0 specialist agents" / "0 of them are core" — nonsense, not a build failure. Because the computation runs at import time, the degenerate case throws nothing; it silently publishes.
+**Fix:** promote the existing test to also assert `agents > 1` and `coreAgents > 1` (or assert in `lib/repos.ts` that the Swarm entry satisfies `agents > coreAgents > 1` on construction), so a regressed count fails the build instead of rendering.
+
+### WR-04: The tool-rig map is typed `Record<string, …>`, so a missing rig entry only fails at render time
+
+**File:** `app/tools/[slug]/page.tsx:28,109`
+**Issue:** `rigs` is `Record<string, { rig; mode; labels }>` and is dereferenced via `must(rigs[tool.slug], "tool rig")`. `Tool["slug"]` is an open `string`, so adding a tool without adding its rig entry compiles cleanly and throws only when that slug is first rendered (the same class of failure the `must` helper was meant to make loud at build time). The exhaustive check — every `tools.items` slug has a rig and every rig key is a live slug — is currently only exercised by render, not by the type system.
+**Fix:**
+```ts
+const rigs: Record<Tool["slug"], { rig: RigName; mode: string; labels: StageLabel[] }> = { ... };
+```
+(or `Record<RepoId, …>` keyed by `repoId` if slugs and ids are kept distinct), so an orphaned tool is a compile error.
 
 ## Info
 
-### IN-01: Idle loop handles and instance buffers on the rigs this phase touched
+### IN-01: Greptile doc paths in the docs page are hard-coded strings outside the registry
 
-**File:** `lib/rigs/realm.ts:332-337`, `lib/rigs/tools.ts:217-224`, `lib/rigs/kit.ts:270-285`
-**Source:** correctness review, findings 3 and 4 (reported against `lib/rigs/casestudy.ts` and `lib/rigs/kit.ts`); mapping to these two rigs is this scribe's reading of the same pattern, not a reported finding.
-**Issue:** `animate(..., { loop: true })` keeps ticking on the global engine after unmount unless its handle is cancelled, and `kit.dispose()` did not call `swarm.dispose()` on the `InstancedMesh`. The new Realm rig and the edited Toolbench rig both build on the kit.
-**Resolution:**
-- Fixed for the kit and the Realm rig (H2): `kit.loop(animation)` records the handle and `dispose()` cancels recorded loops first, then calls `swarm?.dispose()` (`lib/rigs/kit.ts:241-245`, `270-274`). Every idle starter in `lib/rigs/realm.ts:332-337` wraps its animation in `k.loop`, and the two `k.ripple` rings go through it inside the kit (`lib/rigs/kit.ts:234-235`). `lib/rigs/kit-dispose.test.ts` is the phase 48 proof.
-- Accepted for `lib/rigs/tools.ts`: its idle starters still return bare `animate(...)` handles, as the other older rigs do. The change is additive and those rigs can adopt `k.loop` later; recorded as a follow-up in `aimee-51-01-SUMMARY.md`. The Toolbench ripple (`lib/rigs/tools.ts:32`) is covered because it goes through the kit.
+**File:** `app/docs/page.tsx:24-30`
+**Issue:** `toolKnowledge` maps `RepoId → readonly string[]` (e.g. `realm: ["index.md", "docs/acp-agent-stdio.md", "docs/agent-protocol-surfaces.md"]`) with no expiry or verification hook beyond the 2026-10-26 comment. If Realm renames a doc, `/docs` silently lists a dead path; nothing in the registry — the single source phase 51 established — would even notice.
+**Fix:** add a `docsPaths` field to the public registry entries (or a `verifiedAt` beside the map, checked by a test that fails when the entry is older than the repo's `verifiedAt`).
 
-## Verified clean (no finding)
+### IN-02: Realm's `docsUrl` uses a different host pattern than every other tool
 
-- **Private repository, rendered output:** the security reviewer grepped the non-ignored repo and `.next/server/app` plus `.next/static` for a github.com, `.git` or raw URL for substrate and found none. `curl` of `/tools/agent-substrate`, `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`, `/products/kanbanos`, `/tools`, `/deck` and all feeds returned 0 hits. Former names are printed only for public repositories. The only hits were WR-01 and WR-02, now closed.
-- **`scripts/tavus-pal.mjs`:** the diff adds only `load("../lib/repos.ts")` and `toolCode()` (`scripts/tavus-pal.mjs:5`, `124-128`); no new env var, fetch or write; the `--dry-run` path is unchanged; the API key goes only into the `x-api-key` header and is not logged. `toolCode` returns "Not public yet." when `repoUrl` is null.
-- **Link attributes:** every `target="_blank"` on the tool and docs pages carries `rel="noopener noreferrer"` (`app/tools/[slug]/page.tsx:224`, `ButtonLink external`; `app/docs/page.tsx:146`, `175`).
-- **Throwing getters:** `repoVersion`, `repoSpdx` and `repoCount` name the repository and the fact in their message (`Agent Swarm records no "x" count`); every call site in `lib/content.ts` passes a fact that is recorded, so the failure is fail-fast and not confusing (correctness review, "What was checked and found sound").
-- **No new env, secret or third-party call** in the new files; secret-pattern scan over the changed trees found no match.
-- **Registry as single source:** `lib/tools.test.ts` fails if tool copy contains `github.com` or `swcstudiospace/substrate|agent-substrate`; `lib/example-build-plans.test.ts` fails if a private or retired name is linked.
+**File:** `lib/repos.ts:135`
+**Issue:** Realm points at `https://swcstudiospace.github.io/realm/` while Ultrathink, Swarm and Omega Prime point at `https://github.com/${GITHUB_OWNER}/<repo>/tree/main/docs`. Not wrong (the Pages site is the published docs), but the single exception is invisible, and the "Read the docs" button (`app/tools/[slug]/page.tsx:234`) silently serves two different kinds of URL.
+**Fix:** no code change required; add a one-line comment on the entry stating the Pages site is intentional, so a future registry pass does not "fix" it into a 404.
 
-## Resolution
+### IN-03: The former repo name `agent-swarm` ships in the client bundle
 
-Resolved 2026-10-26. Counts above are unchanged.
-
-- **WR-01:** fixed (H4). The private registry entry holds no repository identifier; guarded by `lib/repos.test.ts` and verified on built output (0 occurrences).
-- **WR-02:** fixed (H4). `/docs` renders `Agent Substrate (private)` with no path or documents; the registry-derived rows narrow on `isPublicRepo`.
-- **IN-01:** kit and Realm rig fixed (H2); the Toolbench and other older rigs accepted, additive follow-up.
-
-Not a code finding, still open for the owner: the hard-coded `otherKnowledge` list in `app/docs/page.tsx:28-39` still names other private repositories as plain text (agent-skills, grok-cloud-sessions, ship-desk, spectrumwebco-marketing, ultrathink-ship-smoke). It is outside the reviewed finding and listed under Follow-ups in `aimee-51-01-SUMMARY.md`.
+**File:** `lib/repos.ts:109`
+**Issue:** `formerNames: ["agent-swarm"]` on the public Swarm entry is embedded in every client chunk that reaches the registry through `lib/content.ts` (the same route documented in the old WR-01). The name is public (GitHub redirects it), and the link guards correctly exclude it, so this is not a privacy leak — but it is the one deliberate exception to "old ids are gone", and it ships permanently (`cache-control: immutable`).
+**Fix:** accept as-is; this note exists so the exception is a recorded decision. If the redirect is ever dropped upstream, delete the entry rather than leaving the stale name.
 
 ---
 
-_Reviewed: 2026-10-26_
-_Reviewer: read-only branch reviewers (correctness, security); findings mapped by the phase scribe_
-_Depth: deep_
+_Reviewed: 2026-11-26_
+_Reviewer: gsd-code-reviewer (Review51)_
+_Depth: standard_

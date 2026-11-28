@@ -55,22 +55,26 @@ function sentenceList(items: readonly string[], conjunction: "and" | "or"): stri
   return `${items.slice(0, -1).join(", ")} ${conjunction} ${items[items.length - 1]}`;
 }
 
-const SWARM = publicRepo("swarm");
-const OMEGA = publicRepo("omega");
-const ULTRATHINK = publicRepo("ultrathink");
-const SWARM_AGENTS = required(SWARM.repo.counts.agents, "Swarm agent count");
-// publicRepo() refuses a private entry, so "public on GitHub" holds by construction; the licence clause follows the registry.
-const SWARM_LICENCE_CLAUSE = repoLicenceClause(SWARM.repo);
-const SWARM_RUNTIMES = sentenceList(SWARM.repo.hosts, "or");
-const OMEGA_FORMER_NAMES = OMEGA.repo.github.formerNames.join(", ");
-const ULTRATHINK_FORMER_NAMES = ULTRATHINK.repo.github.formerNames.join(", ");
-const ULTRATHINK_VERSION = required(ULTRATHINK.repo.version, "Ultrathink version").value;
-const ULTRATHINK_LICENCE = required(ULTRATHINK.repo.license, "Ultrathink licence").spdx;
-const ULTRATHINK_RELEASE = required(ULTRATHINK.repo.release, "Ultrathink release");
-const ULTRATHINK_HOSTS = sentenceList(ULTRATHINK.repo.hosts, "or");
-const ULTRATHINK_PLATFORMS = sentenceList(ULTRATHINK.repo.platforms, "and");
+// Every registry lookup lives inside buildExamplePlans(), never at module
+// scope, so importing this module cannot throw on registry drift (WR-02).
+// The first data access fails loudly instead.
+function buildExamplePlans(): readonly ExampleBuildPlan[] {
+  const SWARM = publicRepo("swarm");
+  const OMEGA = publicRepo("omega");
+  const ULTRATHINK = publicRepo("ultrathink");
+  const SWARM_AGENTS = required(SWARM.repo.counts.agents, "Swarm agent count");
+  // publicRepo() refuses a private entry, so "public on GitHub" holds by construction; the licence clause follows the registry.
+  const SWARM_LICENCE_CLAUSE = repoLicenceClause(SWARM.repo);
+  const SWARM_RUNTIMES = sentenceList(SWARM.repo.hosts, "or");
+  const OMEGA_FORMER_NAMES = OMEGA.repo.github.formerNames.join(", ");
+  const ULTRATHINK_FORMER_NAMES = ULTRATHINK.repo.github.formerNames.join(", ");
+  const ULTRATHINK_VERSION = required(ULTRATHINK.repo.version, "Ultrathink version").value;
+  const ULTRATHINK_LICENCE = required(ULTRATHINK.repo.license, "Ultrathink licence").spdx;
+  const ULTRATHINK_RELEASE = required(ULTRATHINK.repo.release, "Ultrathink release");
+  const ULTRATHINK_HOSTS = sentenceList(ULTRATHINK.repo.hosts, "or");
+  const ULTRATHINK_PLATFORMS = sentenceList(ULTRATHINK.repo.platforms, "and");
 
-export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
+  return [
   {
     id: "kanbanos",
     name: "KanbanOS",
@@ -619,14 +623,52 @@ export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = [
       "A practice example only. Purple Team has no public product page. The example is done when the ledger exists and the target is unchanged.",
     sources: [CATALOGUE, FLOWS, "docs/ming/07-sample-build-plans.md"],
   },
-];
+  ];
+}
 
-const BY_KEY = new Map<string, ExampleBuildPlan>();
-for (const plan of EXAMPLE_BUILD_PLANS) {
-  BY_KEY.set(plan.id, plan);
-  for (const catalogueId of plan.catalogueIds) BY_KEY.set(catalogueId, plan);
+let builtPlans: readonly ExampleBuildPlan[] | null = null;
+
+function builtPlanList(): readonly ExampleBuildPlan[] {
+  builtPlans ??= buildExamplePlans();
+  return builtPlans;
+}
+
+// The plan array itself, not a plain const: its contents build lazily on
+// first use, so every existing importer (including the client component)
+// keeps working while module import stays total. Registry drift still fails
+// loudly, at the moment the plans are actually read.
+export const EXAMPLE_BUILD_PLANS: readonly ExampleBuildPlan[] = new Proxy(
+  [] as readonly ExampleBuildPlan[],
+  {
+    get(_target, property) {
+      const plans = builtPlanList();
+      const value = Reflect.get(plans, property);
+      return typeof value === "function" ? value.bind(plans) : value;
+    },
+  },
+);
+
+let byKey: Map<string, ExampleBuildPlan> | null = null;
+
+function buildByKey(): Map<string, ExampleBuildPlan> {
+  const map = new Map<string, ExampleBuildPlan>();
+  const claim = (plan: ExampleBuildPlan, key: string): void => {
+    // A key re-claimed by the same plan is an idempotent self-alias (omega
+    // maps to itself); only a collision between different plans must fail.
+    const owner = map.get(key);
+    if (owner !== undefined && owner !== plan) {
+      throw new Error(`lib/example-build-plans.ts duplicate catalogue id ${key} for ${plan.id} (already ${owner.id})`);
+    }
+    map.set(key, plan);
+  };
+  for (const plan of builtPlanList()) {
+    claim(plan, plan.id);
+    for (const catalogueId of plan.catalogueIds) claim(plan, catalogueId);
+  }
+  return map;
 }
 
 export function exampleBuildPlan(id: string): ExampleBuildPlan | null {
-  return BY_KEY.get(id) ?? null;
+  byKey ??= buildByKey();
+  return byKey.get(id) ?? null;
 }

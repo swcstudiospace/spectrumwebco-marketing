@@ -18,7 +18,7 @@ vi.mock("convex/server", () => ({
   makeFunctionReference: (name: string) => ({ name }),
 }));
 
-import { CONVEX_CALL_TIMEOUT_MS, ConvexTimeout, convexCall, recordIntake, runMutation } from "@/lib/convex/server";
+import { CONVEX_CALL_TIMEOUT_MS, ConvexTimeout, ConvexUnavailable, convexCall, convexErrorName, recordIntake, runMutation } from "@/lib/convex/server";
 
 // Records settlement without changing the outcome, so a test can check whether a call has finished.
 function track(call: Promise<unknown>) {
@@ -133,5 +133,23 @@ describe("recordIntake", () => {
     vi.stubEnv("SITE_SERVER_SECRET", "test-secret");
     recordIntake("newsletter", { email: "alice@example.com" });
     expect(fake.mutation).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("convexErrorName", () => {
+  it("returns the timeout name for ConvexTimeout", () => {
+    expect(convexErrorName(new ConvexTimeout())).toBe("ConvexTimeout");
+  });
+  it("returns the unavailable name for ConvexUnavailable via instanceof", () => {
+    expect(new ConvexUnavailable().name).toBe("Error");
+    expect(convexErrorName(new ConvexUnavailable())).toBe("ConvexUnavailable");
+  });
+  it("returns the built-in name for a plain Error", () => {
+    expect(convexErrorName(new Error("private detail"))).toBe("Error");
+  });
+  it("returns Unknown for a non-Error without echoing content", () => {
+    expect(convexErrorName("secret detail")).toBe("Unknown");
+    expect(convexErrorName(undefined)).toBe("Unknown");
+    expect(convexErrorName(null)).toBe("Unknown");
   });
 });

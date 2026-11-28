@@ -329,3 +329,7 @@ Current SECURITY is **draft / ASVS1 / block high / OPEN1** for unresolved whole-
 
 All **89 dispositions** stay 4 shipped / 9 concrete / 26 duplicate-refuted / 49 optional deferred / 1 external provider-blocked query-key migration; no new milestone or invented requirement IDs. CAPTCHA off, wallets/Reown build gating, site-wide 3D, owner-deferred intake and four-video/one-audio allocation remain unchanged. Final docs are a truthful gap rollup: phase 34 remains the first blocking route, phase 35 HOLD, no phase completion, archive or human auto-approval.
 
+
+## Wave 2 Unit 2A Addendum (2026-11-21, SPE-34646 / SPE-35597)
+
+No new plan work was needed on this tree: per-criterion checks against the four ROADMAP Success Criteria and EC-01/EC-02 found the room-side behaviours already implemented and unit-pinned in `lib/camera-deck.ts`, `lib/room-events.ts`, and `components/draft/MingRoom.tsx` (file+line evidence in `aimee-34-04-SUMMARY.md` Unit 2A addendum, whose verifying commands the orchestrator runs). The only code change under this unit is inside the Unit 2A owned files: the PII-safe hop log in `app/api/tavus/webhook/route.ts` and `lib/tavus-tool-body.ts` now logs `err.name` only, plus two regression tests in their `*.test.ts`. Live remainder stays blocked: CALL04 (recording a real presentation payload), DEV-01..07, and live acceptance — the phase is not marked passed.

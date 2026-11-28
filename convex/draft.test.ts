@@ -322,6 +322,19 @@ describe("draft card", () => {
     expect(await t.run((ctx) => ctx.db.query("meetings").collect())).toEqual(before);
   });
 
+  it("admits the invite text key so it counts against the per-call SMS budget", async () => {
+    const t = await seed();
+    expect(await t.mutation(markResourceSent, { secret: SECRET, conversationId: "conv1", plan: "sms:invite" })).toEqual({
+      ok: true,
+    });
+    const contact = await t.query(contactForResource, { secret: SECRET, conversationId: "conv1" });
+    expect(contact).toMatchObject({ resourcesSent: ["sms:invite"] });
+    // The budget checks count every sms: entry, so the recorded invite
+    // occupies one of the SMS_MAX_PER_CALL slots.
+    const smsSent = (contact!.resourcesSent as string[]).filter((entry) => entry.startsWith("sms:"));
+    expect(smsSent).toEqual(["sms:invite"]);
+  });
+
   it("never grows a legacy-filled ledger past its bound", async () => {
     const t = await seed();
     const legacy = Array.from({ length: 23 }, (_, i) => `sms:legacy-${i}`);

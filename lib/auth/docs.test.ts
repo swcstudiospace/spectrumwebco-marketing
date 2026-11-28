@@ -48,12 +48,22 @@ describe("auth environment names", () => {
       if (match) declared.add(must(match[1], "env name"));
     }
     const missing = new Map<string, string[]>();
+    const check = (name: string, file: string) => {
+      if (PLATFORM.test(name) || declared.has(name)) return;
+      missing.set(name, [...(missing.get(name) ?? []), file]);
+    };
     for (const file of SOURCES.flatMap(walk)) {
       if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
-      for (const match of read(file).matchAll(/\b(?:process\.)?env\.([A-Z][A-Z0-9_]{2,})/g)) {
-        const name = must(match[1], "env name");
-        if (PLATFORM.test(name) || declared.has(name)) continue;
-        missing.set(name, [...(missing.get(name) ?? []), file]);
+      const text = read(file);
+      for (const match of text.matchAll(/\b(?:process\.)?env\.([A-Z][A-Z0-9_]{2,})/g)) check(must(match[1], "env name"), file);
+      // Destructured reads (`const { FOO } = process.env`, `const { FOO: f } = env`) are invisible to the dot pattern
+      // above: every destructured name must also be declared, so the guard cannot be bypassed by renaming the read shape.
+      for (const match of text.matchAll(/\{([^}]*)\}\s*=(?!=)\s*(?:process\.)?env\b/g)) {
+        const body = must(match[1], "destructured env names");
+        for (const part of body.split(",")) {
+          const name = part.trim().match(/^([A-Z][A-Z0-9_]{2,})\b/)?.[1];
+          if (name) check(name, file);
+        }
       }
     }
     expect([...missing].map(([name, files]) => `${name} (read in ${[...new Set(files)].join(", ")})`)).toEqual([]);

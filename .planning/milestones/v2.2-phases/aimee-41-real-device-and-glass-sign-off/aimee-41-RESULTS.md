@@ -15,3 +15,11 @@ Evidence rule per D-02: screenshot files stay outside the repo or masked. Only e
 | DEV-07 | pending |  |  |  |  |  | Covered by a later plan |
 
 Verdict values: pass, fail, gap, change request, or pending (unrecorded).
+
+## Hermetic leg (Wave 3 Unit 3C, 2026-11-21) — owner verdicts unchanged
+
+Hermetic asserts live in `e2e/room-hermetic.spec.ts` (fake harness, Convex
+offline) and their command/exit/count results are recorded in
+`aimee-41-SUMMARY.md`. The device rows above stay `pending`: real-device,
+glass sign-off, DPR-3 and screen-reader verdicts are owner-run per the
+runbook and are marked blocked, not passed, until this pass happens.

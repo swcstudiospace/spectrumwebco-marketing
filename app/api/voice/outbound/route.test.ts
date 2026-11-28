@@ -222,7 +222,7 @@ describe("outbound dial route", () => {
     expect(call).toHaveBeenLastCalledWith("mutation", "voice:settleOutboundClaim", { secret: "test-secret", meetingId: "k1", claimId: "claim-1", outcome: { status: "definitely_failed" }, opMac: expect.any(String), opTs: expect.any(Number), opNonce: expect.any(String) });
   });
 
-  it.each([401, 403, 404, 422, 429])("releases the claim for Twilio's documented refusal %i", async (status) => {
+  it.each([401, 402, 403, 404, 422, 429])("releases the claim for Twilio's documented refusal %i", async (status) => {
     call.mockResolvedValueOnce(CLAIM);
     call.mockResolvedValue({ ok: true });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ message: "refused" }, { status })));

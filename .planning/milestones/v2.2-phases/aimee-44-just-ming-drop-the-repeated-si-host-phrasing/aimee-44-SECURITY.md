@@ -1,42 +1,75 @@
+---
+phase: "44"
+slug: "just-ming-drop-the-repeated-si-host-phrasing"
+status: gaps_found
+# threats_open = count of OPEN threats at or above workflow.security_block_on severity (the blocking gate)
+threats_open: 3
+threats_open_note: "T-44-12..14 OPEN: plan 06 provider controls verified only against the 2026-10-14 restricted run record; live PAL/KB state not re-verified at HEAD. Fresh authorisation required before any re-provision/recrawl --apply; --apply not run by this audit."
+refreshed: 2026-11-26T15:47:07Z
+refreshed_head: 220ce92
+asvs_level: 2
+block_on: high
+register_authored_at_plan_time: true
+scope: "WORD-01..03 (plans 01-06)"
+---
+
 # Phase 44 Security Audit: Just Ming, drop the repeated SI host phrasing
 
-**Verdict:** SECURED (plans 01 to 05; plan 06 / T-44-12..14 out of scope, not yet executed)
-**ASVS level:** 2 (not given; assumed). **block_on:** high (default). **threats_open:** 0
-**Method:** read-only `git diff HEAD -U0 -- . ':!.planning'`, `git show HEAD:<path>`, `git grep`, offline `node scripts/tavus-pal.mjs --dry-run --skip-documents [--outbound]`. No provider call, no `.env*`.
+**Verdict:** OPEN_THREATS (plans 01 to 05 CLOSED at HEAD; plan 06 / T-44-12..14 OPEN on restricted evidence)
+**ASVS level:** 2 (not given; assumed). **block_on:** high (default). **threats_open:** 3
+**Method (read-only):** `git show HEAD:<path>`, `git grep` at HEAD, offline `env -u CONVEX_DEPLOY_KEY -u TAVUS_API_KEY node scripts/tavus-pal.mjs --dry-run --skip-documents [--outbound]`. No provider call, no `.env*`. **No `--apply` was run.**
 
-## Threat register (plans 01 to 05)
+## Threat register (all plans)
 
 | ID | Sev | Disp | Status | Evidence |
 |----|-----|------|--------|----------|
-| T-44-01 consent line / disclaimers edited (content.ts, BookingFlow) | high | mitigate | CLOSED | `lib/content.ts` hunks are at lines 200, 220, 1099, 1117, 1120-1121, 1139 only; consent line 1151 is untouched and still reads "hosted by an SI video agent (powered by Tavus) and transcribed ... Privacy Policy". `BookingFlow.tsx` has one hunk, line 320 (hint text); consent label/checkbox (lines 12-14, 323-330) untouched. |
-| T-44-02 new SI-host phrase (plan 01) | med | mitigate | CLOSED | Added lines contain no `SI`/`host` wording; the D-04 guard over the six files returns only `lib/content.ts:1114` (`booking.seo.description`, kept by D-14 and flagged for the owner). |
-| T-44-03 consent gate in `app/api/meetings/route.ts` | high | mitigate | CLOSED | Single hunk at line 128 (calendar `description`). Gate lines 40 (`consent = ["yes","true","on"]...`) and 43 (`|| !consent` returns 422) are unchanged. |
-| T-44-04 new phrase in emails / fixture drift | med | mitigate | CLOSED | `MeetingConfirmed.tsx` 54/60, `MeetingInvite.tsx` 32/39, `MeetingNotification.tsx` 58, `render-emails.tsx` 83: removals only, "Host" value is `AGENT`. Guard over the five files returns no match. |
-| T-44-05 guide frontmatter / line 19 | high | mitigate | CLOSED | `content/guides/ai-hosted-intro-call.md`: exactly one hunk (line 13). Frontmatter lines 2, 3, 7 and line 19 ("powered by Tavus ... SI host, not a person, and she'll say so whenever you ask") unchanged; file name unchanged. |
-| T-44-06 new phrase in guide / blog / README | med | mitigate | CLOSED | Guard over the three files hits only the kept guide frontmatter lines 2, 3, 7 and line 19. |
-| T-44-07 disclosure / hard rule / guardrail / hotwords / trailing sentence in `scripts/tavus-pal.mjs` | high | mitigate | CLOSED | Single hunk, line 172 (`--numstat` 1/1). Applying only the three removals ("SI " before Solutions Architect, " (Super Intelligence)", "SI " before video room) to `git show HEAD:` line 172 is byte-identical to the working tree (`cmp` exit 0). Untouched: `disclosure_type: "always"` (341), `verbal_disclosure` (342), `visual_disclosure` (343), hotwords line (295), Hard Rules "Never claim or imply you're human" (221), guardrail `honest_ai_disclosure` (497-498), trailing "If asked whether you are a person ..." sentence (inside line 172, in the diff's unchanged tail). `--check` still compares live disclosure fields (1357-1359). |
-| T-44-08 prompt over 5,000 tokens | high | mitigate | CLOSED | My own offline dry runs: meet 4,976 tokens, `--outbound` 4,969 tokens (both exit 0, both under 5,000). Both outputs contain `disclosure_type: "always"`, `verbal_disclosure`, the hard rule and `honest_ai_disclosure`. |
-| T-44-09 new phrase in greeting / context / prompt | med | mitigate | CLOSED | `convex/lib/tavus.ts` 87 (SI removed plus one disclosure-neutral sentence) and 105 (greeting "I'm Ming."); the guard over the three files hits only the D-02 hotwords / honest-answer guardrail and the D-14 kept sentence. |
-| T-44-10 if-asked answers / H1 | high | mitigate | CLOSED | `docs/ming/00-ming-brief.md` has one hunk, line 5. Lines 9 and 64 (spoken disclosure, "not a person", "never implies she is human") and the H1 (line 1) are untouched. `05`, `08`, `18` (and `01`, `03`, `27`) have no diff. |
-| T-44-11 new phrase in KB | med | mitigate | CLOSED | The guard over the nine docs files returns no match. All hunks are 1 or 2 line subtractions. |
-| T-44-12..14 | high | - | OUT OF SCOPE | Plan 06 (live PAL re-provisioning) has not run; its provider-write controls are verified when it executes. |
+| T-44-01 consent line / disclaimers edited (content.ts, BookingFlow) | high | mitigate | CLOSED | Consent line unchanged at HEAD: `lib/content.ts:1296` "hosted by an SI video agent (powered by Tavus) and transcribed ... Privacy Policy". `components/booking/BookingFlow.tsx:342-349` consent checkbox/label intact. |
+| T-44-02 new SI-host phrase (plan 01) | med | mitigate | CLOSED | Residual-phrase guard at HEAD returns only D-02/D-14 kept surfaces (see below); no new restatement on Group A surfaces. `lib/content.ts:1259` booking SEO now softened per the 2026-11-19 decision. |
+| T-44-03 consent gate in `app/api/meetings/route.ts` | high | mitigate | CLOSED | Gate intact at HEAD: `app/api/meetings/route.ts:50` (`consent = ["yes","true","on"]...`), `:53` (`|| !consent` rejects). Only change: calendar description `:138` "Hosted by Ming". |
+| T-44-04 new phrase in emails / fixture drift | med | mitigate | CLOSED | `emails/MeetingConfirmed.tsx:54` Host value `AGENT`, `:60` "hosted by Ming"; `MeetingInvite.tsx:39` Host value `AGENT`; `MeetingNotification.tsx:58`; `scripts/render-emails.tsx:83` "I'm Ming." Guard over the five files returns no D-04 phrase match. |
+| T-44-05 guide frontmatter / line 19 | high | mitigate | CLOSED | `content/guides/ai-hosted-intro-call.md:13` body without "SI video agent". Line 19 disclosure unchanged ("powered by Tavus ... SI host, not a person, and she'll say so whenever you ask"). Frontmatter title/description/seo_title now softened ("with Ming") per the 2026-11-19 soften decision (#265) — file name and line 19 untouched. |
+| T-44-06 new phrase in guide / blog / README | med | mitigate | CLOSED | `git grep "SI video host" HEAD -- content/` returns no match. README reads "with Ming as the Tavus PAL". |
+| T-44-07 disclosure / hard rule / guardrail / hotwords / trailing sentence in `scripts/tavus-pal.mjs` | high | mitigate | CLOSED | At HEAD: hard rule `:240` ("Never claim or imply you're human ... not a person"), hotwords `:314`, `disclosure_type: "always"` `:360`, `verbal_disclosure` `:361`, `visual_disclosure` `:362`, guardrail `honest_ai_disclosure` `:516-517`, trailing "If asked whether you're a person ..." inside `:240`. `--check` still compares live disclosure fields `:1445-1447`. |
+| T-44-08 prompt over 5,000 tokens | high | mitigate | CLOSED | Offline dry runs at HEAD: meet 19,768 chars / ~4,942 tokens; `--outbound` 19,739 / ~4,935 (both exit 0, both under 5,000). |
+| T-44-09 new phrase in greeting / context / prompt | med | mitigate | CLOSED | `convex/lib/tavus.ts` role line "You are the Solutions Architect for this call. Introduce yourself as just Ming ..."; `greeting()` opens "I'm Ming" with no SI-host restatement. Guard over the three files hits only D-02 hotwords / honest-answer guardrail. |
+| T-44-10 if-asked answers / H1 | high | mitigate | CLOSED | `docs/ming/00-ming-brief.md` disclosure section (lines 60-66: "Tavus plays a verbal disclosure before her greeting ... never implies she is human") intact; H1 intact. `05`, `08`, `18` if-asked answers have no restatement diff. |
+| T-44-11 new phrase in KB | med | mitigate | CLOSED | Guard over the `docs/ming/` files returns only the D-02 if-asked answers `05-engagement-model-and-boundaries.md:48` and `18-how-to-probe-by-customer-type.md:152`. |
+| T-44-12..14 | high | mitigate | OPEN (blocking) | See "Open (blocking)" below. |
 
-## Verification of the four audit questions
+### Residual-phrase guard at HEAD (T-44-02/T-44-04/T-44-06/T-44-09/T-44-11)
 
-1. **Byte-identical disclosures: confirmed.** No diff at all for `components/draft/MingRoom.tsx` (pre-join notice line 1777, name tags 1482/1487/1616), `components/draft/CallVisuals.tsx` (93), `lib/legal.ts`, `app/llms.txt/route.ts`, `docs/ming/05`, `08`, `18`. The `scripts/tavus-pal.mjs` diff is line 172 only. `package.json` / lockfiles: empty diff.
-2. **Reachability: nature of Ming is still disclosed before or at the call on every path I found.**
-   - Booking: required checkbox with the consent text (`content.ts:1151`, `BookingFlow.tsx:323-330`), enforced server-side (`route.ts:40-43`).
-   - Emails: `mailMeeting` is the only caller of the visitor email (`lib/mailers.tsx:72`; sole call site `app/api/meetings/route.ts:112`). `MeetingInvite` is only chosen inside `mailMeeting` (`mailers.tsx:85-86`). The booking is created only by `meetings:book` (`convex/meetings.ts:514`), which needs `SITE_SERVER_SECRET` and is called only from the consent-gated route (`route.ts:71`). `meetings:create` is an `internalMutation` (192). I found **no owner-created invitation path** (no script, route or Convex function that books without the form). So every email recipient came through the consent gate.
-   - Joining: the only caller of the room `open()` is the "Join in your browser" button (`MingRoom.tsx:1206`, 1770). The notice at 1776-1778 renders directly under that button ("Ming is an SI (Super Intelligence) host, not a person. The call is transcribed ... video is not recorded"). The `early` / `over` / unsupported states render no join button. A forwarded `/meeting/<token>` link therefore also shows the notice before camera or microphone access.
-   - In call: PAL `disclosure_type: "always"` with verbal and visual disclosures (`tavus-pal.mjs:341-343`), plus the hard rule (221) and guardrail (497-498), unchanged.
-3. **Third-party disclosure: no regression.** Tavus is named at the collection point by the `/book` consent line (`content.ts:1151`), on the privacy page (`lib/legal.ts:232-233, 266`), terms (`legal.ts:70, 109, 134`), `llms.txt` and the guide line 19. Removed mentions were extras: the confirmation email and the `/book` host card (`content.ts` HEAD:1121) and the FAQ (HEAD:220).
-4. **No new risk.** Added lines contain no `fetch(`, `process.env`, secret or key. The only new imports are `import { AGENT } from "@/convex/lib/site"` (`app/book/page.tsx:6`, `lib/ming-plan-flows.ts:1`, `lib/rigs/meta.ts:1`, `lib/rigs/states/booth.ts:1`), a constant that other files already import. `render-emails.tsx` changed one string (line 83); `tavus-pal.mjs` changed one template-literal line, so import and startup behaviour is unchanged. `callContext` sentence (`tavus.ts:87`): "Introduce yourself as just Ming: the opening disclosure has already said what you are, so say it again only if asked." It restricts repetition, not truthfulness. It says to answer when asked, it does not tell her to deny or hide anything, and it sits beside the unchanged hard rule and guardrail ("Never claim or imply to be human"). I read no wording as permission to deny being an AI. One residual dependency is noted in F-1.
+`git grep -n -i -E "SI host|SI video host|SI Solutions Architect host|SI-hosted|SI Solutions Architect powered|SI \(Super Intelligence\) host" HEAD -- . ':!.planning'` returns only: `components/draft/MingRoom.tsx:1896` (pre-join notice, D-02), `content/guides/ai-hosted-intro-call.md:19` (D-02 disclosure), `lib/legal.ts:72,90,109,233,235,266` (D-02), `lib/voice-agent.ts:54` (if-asked answer, D-02), `scripts/tavus-pal.mjs:314,361,362` (hotwords + disclosure fields, D-02), `docs/ming/05:48` + `18:152` (if-asked answers, D-02), `docs/OWNER-ACTIONS-v2.2.md:111,124` (owner instruction doc, not visitor-facing). No new restatement surfaces.
 
-## New findings (all non-blocking, none counted in threats_open)
+## Open (blocking — severity ≥ block_on threshold)
 
-- **F-1 (low, informational): in-call statement now relies on the PAL-level `verbal_disclosure`.** At HEAD the per-call `custom_greeting` said "the SI Solutions Architect"; now it says only "I'm Ming." (`tavus.ts:105`), and `callContext` asserts "the opening disclosure has already said what you are". If Tavus suppressed the PAL disclosure when a `custom_greeting` is supplied, the call would open with no spoken statement. Whether Tavus does so is **not observed** in the repo (provider behaviour). Mitigated by the consent line and the pre-join notice, both shown before the call. Proposed check, for plan 06's live smoke: confirm the verbal and visual disclosure play with the per-call greeting. Optional hardening: make the `callContext` sentence conditional ("if you are unsure the disclosure played, or anyone asks, say plainly that you are Ming, a Super Intelligence host, not a person").
-- **F-2 (low, informational): the confirmation and invitation emails and the calendar description no longer state what Ming is.** The pre-change `MeetingInvite` said only "our SI host" (no Tavus) and `MeetingConfirmed` said "SI video host (powered by Tavus)". Closed by the consent line and the pre-join notice. Unverified-email edge: `/api/meetings` does not verify the email owner, so someone who did not book could receive the email; the pre-join notice still precedes any join. No fix proposed.
-- **F-3 (info): the pre-join notice (`MingRoom.tsx:1777`) does not name Tavus**, and it did not at HEAD. Tavus is named on `/book` and in the privacy page, so there is no regression.
-- **F-4 (info): KB mock-meeting greetings (`docs/ming/13` to `17`) now open "Hi, I'm Ming."** They are retrieval examples, not the live greeting. The if-asked answers (`00:9, 64`, `05:48`, `08:13`, `18:152`) are intact, so retrieval keeps the honest answer.
-- **F-5 (info): kept hits for the owner:** `lib/content.ts:1114` (`booking.seo.description`: "Our SI Solutions Architect host takes the brief") and the guide frontmatter (lines 2, 3, 7). These are public SEO/meta text, not a disclosure defect.
-- **Terminology note (pre-existing, unchanged): every disclosure says "SI / Super Intelligence" and never the word "AI"** (only the guardrail prompt and the guide use "AI" for the visitor's question). I treat "SI video agent ... not a person" as disclosing a non-human agent; whether that is sufficient for the owner's jurisdiction is a legal call and outside this phase.
+| Threat ID | Category | Severity | Mitigation Expected | Files Searched |
+|-----------|----------|----------|---------------------|----------------|
+| T-44-12 | Elevation of privilege | high | Provider writes only inside fresh owner authorisation (plan 06 D-09 gate) | restricted evidence: `aimee-44-06-SUMMARY.md` 2026-10-14 run record only; HEAD guard `scripts/tavus-pal.mjs:32-37` (`--apply` required for writes). Live re-verification NOT performed — no `--apply` run by this audit. |
+| T-44-13 | Tampering | high | Exact PAL-id assertion + pal_name confirmation before any write; no `TAVUS_FACE_ID` on writes | restricted evidence: `aimee-44-06-SUMMARY.md` (meet `p3d4964b89c3`, voice `p59f24f7ac73`, both `--check` exit 0) from 2026-10-14. Live PAL read-back at HEAD NOT performed. |
+| T-44-14 | Information disclosure | high | Single-shell secret capture, child-only env, redacted records | restricted evidence: `aimee-44-06-SUMMARY.md` (names/ids only, no `env`/`printenv`, no `TAVUS_FORCE`). Live `tavus-pal.mjs --check` at HEAD NOT run (needs `TAVUS_API_KEY`). |
+
+*Only blocking-open threats count toward `threats_open` in frontmatter (3).*
+
+**Why OPEN and not CLOSED:** this retro-verification is read-only and must not run `--apply`. The 2026-10-14 run record proves the controls were followed for that run, but content has moved since (e.g. guide frontmatter softened 2026-11-19 in #265, `lib/content.ts` consent now at `:1296`) and `aimee-44-VERIFICATION.md` records the live PALs/KB as not re-checked at HEAD. Verifying live PAL/KB state at HEAD requires a fresh authorisation and a provider `tavus-pal.mjs --apply` + `--check` pass, which this audit did not perform. Re-run `/gsd:secure-phase` after the operator re-provision.
+
+## Restricted evidence (do NOT treat as passed)
+
+- **WORD-03 operator item:** re-provisioning both PALs and recrawling the knowledge base (`tavus-pal.mjs --apply`) needs **fresh authorisation** before any run. At HEAD, live PAL/KB state is evidenced only by the 2026-10-14 plan-06 record. This audit ran no `--apply`, no `--check`, and no provider call.
+- **D-14 keep-decision (owner item):** the final closeout confirmation of the "soften" decision remains an owner sign-off. The soften itself is implemented at HEAD (guide frontmatter `content/guides/ai-hosted-intro-call.md:2,3,7` reads "with Ming"; `lib/content.ts:1259` reads "our Solutions Architect, takes the brief"), but the owner closeout is not complete and no completion is claimed here.
+- **Live greeting grade** remains an owner item (phase 40 session).
+
+## Open (non-blocking — severity below block_on threshold)
+
+None. No open threat is below the high threshold.
+
+## Unregistered flags
+
+None — no `## Threat Flags` section exists in `aimee-44-SUMMARY.md` or the per-plan summaries.
+
+## Carried-forward findings (informational, none blocking)
+
+- **F-1:** in-call statement relies on the PAL-level `verbal_disclosure` (`tavus-pal.mjs:361`); per-call greeting is now just "I'm Ming." (`convex/lib/tavus.ts`). Whether Tavus suppresses the PAL disclosure when a `custom_greeting` is supplied is provider behaviour not observable in-repo. Mitigated by the consent line and pre-join notice.
+- **F-2:** confirmation/invitation emails and the calendar description no longer state what Ming is; closed by the consent line and pre-join notice (`MingRoom.tsx:1896`).
+- **F-5 updated:** the earlier kept SEO hit (`booking.seo.description`) is now softened at HEAD (`lib/content.ts:1259`); guide frontmatter likewise softened. No residual kept restatement on visitor-facing SEO surfaces.
+
+**threats_open:** 3

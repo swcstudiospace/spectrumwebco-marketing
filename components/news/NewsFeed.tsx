@@ -1,6 +1,9 @@
 "use client";
 
-import { memo, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useDebouncedValue } from "@tanstack/react-pacer";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import "@/app/listing.css";
 import { ListingBreather, ListingPager, ListingSkeletons, ListingWindow, useFeedLive } from "@/components/listing/ListingGrid";
 import { NewsCompactCard } from "@/components/news/NewsCompactCard";
@@ -75,9 +78,10 @@ export function NewsFeed({ src, basePath, leadSlug, first, pages, total, topTags
   const live = useFeedLive();
   const rootRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const requestRef = useRef<AbortController | null>(null);
-  const [stories, setStories] = useState<FeedStory[] | null>(null);
-  const [status, setStatus] = useState<Status>("idle");
+  // ADR: keep HTML/Server-render flow untouched; Query only for the client-side feed fetch (/news/feed.json).
+  // The first window (`first`) still renders on the server for first paint; useQuery fetches the full feed
+  // client-side after hydration/idle, gated by `enabled: shouldFetch` (the flag) to preserve the pre-Query timing.
+  const [shouldFetch, setShouldFetch] = useState(false);
   // The reader reached the end of the server window before the feed arrived: show skeletons until it does.
   const [waiting, setWaiting] = useState(false);
   const search = useSyncExternalStore(
@@ -91,42 +95,39 @@ export function NewsFeed({ src, basePath, leadSlug, first, pages, total, topTags
   const [shownFor, setShownFor] = useState({ key: "", count: 1 });
   const shown = shownFor.key === filterKey ? shownFor.count : 1;
 
+  const feedQuery = useQuery({
+    queryKey: ["news-feed", src],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(src, { signal, credentials: "same-origin" });
+      if (!response.ok) throw new Error(`News feed request failed with ${response.status}`);
+      const data: unknown = await response.json();
+      if (!Array.isArray(data)) throw new Error("News feed is not a list");
+      return data as FeedStory[];
+    },
+    enabled: shouldFetch,
+    retry: false,
+  });
+  const stories = feedQuery.data ?? null;
+  const status: Status = !shouldFetch ? "idle" : feedQuery.isError ? "error" : feedQuery.data ? "ready" : "loading";
+  const startFetch = useCallback(() => setShouldFetch(true), []);
+  const { isError: feedIsError, refetch: refetchFeed } = feedQuery;
+  // Explicit retry: after an error the next load refetches; otherwise it just arms the one-time fetch.
   const load = useCallback(() => {
-    if (requestRef.current) return;
-    const controller = new AbortController();
-    requestRef.current = controller;
-    setStatus("loading");
-    fetch(src, { signal: controller.signal, credentials: "same-origin" })
-      .then((response) => {
-        if (!response.ok) throw new Error(`News feed request failed with ${response.status}`);
-        return response.json() as Promise<unknown>;
-      })
-      .then((data) => {
-        if (!Array.isArray(data)) throw new Error("News feed is not a list");
-        setStories(data as FeedStory[]);
-        setStatus("ready");
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        // Cleared so Try again can request it once more.
-        requestRef.current = null;
-        setStatus("error");
-      });
-  }, [src]);
+    if (feedIsError) void refetchFeed();
+    else startFetch();
+  }, [feedIsError, refetchFeed, startFetch]);
 
   // The feed loads when the browser is idle after hydration, or sooner on the first touch of a control or the sentinel.
   // A shared filtered link needs it to show anything, so it loads straight away.
   useEffect(() => {
     const now = isFiltered(readFilter(window.location.search, desks));
-    const idle = !now && typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(load, { timeout: 2000 }) : null;
-    const timer = idle === null ? window.setTimeout(load, now ? 0 : 300) : 0;
+    const idle = !now && typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(startFetch, { timeout: 2000 }) : null;
+    const timer = idle === null ? window.setTimeout(startFetch, now ? 0 : 300) : 0;
     return () => {
       if (idle !== null) window.cancelIdleCallback(idle);
       window.clearTimeout(timer);
-      requestRef.current?.abort();
-      requestRef.current = null;
     };
-  }, [desks, load]);
+  }, [desks, startFetch]);
 
   // Matching text is folded once per load, so a search only scans prepared strings.
   const entries = useMemo(() => stories?.map(searchEntry) ?? null, [stories]);
@@ -240,13 +241,46 @@ export function NewsFeed({ src, basePath, leadSlug, first, pages, total, topTags
 
 type FeedWindowsProps = { windows: FeedStory[][]; scene: string; chapter: string; cta: string };
 
-// Memoised: typing in the search box re-renders the controls only, never the windows.
+// Virtual (TanStack) for listing windows: the virtualizer measures every
+// window and reports the visible range (overscan 2). Off-range windows get
+// content-visibility paint containment instead of DOM removal — removing
+// nodes would break the spine's scene timeline and keyboard/Tab access, so
+// this is the parity-safe use of Virtual. The 1-per-window phone rule lives
+// in listing.css (single column below 900px) and is untouched. Before first
+// measurement (SSR, tests) every window renders without containment —
+// identical to the pre-adoption markup.
 const FeedWindows = memo(function FeedWindows({ windows, scene, chapter, cta }: FeedWindowsProps) {
+  // react-hooks/incompatible-library: the virtualizer returns measureElement,
+  // which the React Compiler cannot memoize; FeedWindows is explicitly
+  // memo()-ed and the virtualizer is recreated only with window count, so the
+  // skip is safe and the component stays correctly memoized.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: windows.length,
+    getScrollElement: () => (typeof window === "undefined" ? null : (window as unknown as HTMLElement)),
+    estimateSize: () => 800,
+    overscan: 2,
+  });
+  const items = virtualizer.getVirtualItems();
+  const contained = virtualizer.getTotalSize() > 0 && items.length > 0;
+  const visible = useMemo(() => new Set(contained ? items.map((item) => item.index) : windows.map((_, index) => index)), [contained, items, windows]);
   return (
     <div className="listing__windows">
-      {windows.map((stories, index) => (
-        <FeedWindow key={index} stories={stories} page={index + 1} scene={scene} chapter={chapter} cta={cta} />
-      ))}
+      {windows.map((stories, index) => {
+        const style = visible.has(index) ? undefined : ({ contentVisibility: "auto", containIntrinsicSize: "auto 800px" } as CSSProperties);
+        return (
+          <div
+            key={index}
+            ref={(element) => {
+              if (element) virtualizer.measureElement(element);
+            }}
+            data-index={index}
+            style={style}
+          >
+            <FeedWindow stories={stories} page={index + 1} scene={scene} chapter={chapter} cta={cta} />
+          </div>
+        );
+      })}
     </div>
   );
 });
@@ -281,7 +315,8 @@ function FeedControls({ filter, desks, topTags, moreTags, count, onFilter, onTou
   const id = useId();
   const [text, setText] = useState(filter.q);
   const [seenQ, setSeenQ] = useState(filter.q);
-  const timerRef = useRef(0);
+  const [debouncedText, debouncer] = useDebouncedValue(text, { wait: SEARCH_DELAY });
+  const filterRef = useRef(filter);
 
   // A query set from outside the box (a shared link, Clear filters) replaces its text; the reader's own search, which
   // the URL keeps tidied, leaves the box as typed. Adjusted while rendering, so the box never shows a stale query.
@@ -290,22 +325,25 @@ function FeedControls({ filter, desks, topTags, moreTags, count, onFilter, onTou
     if (queryTerms(text).join(" ") !== queryTerms(filter.q).join(" ")) setText(filter.q);
   }
 
-  useEffect(() => () => window.clearTimeout(timerRef.current), []);
+  // Pacer (beta) replaces the manual 150ms timer: same delay, same word-change guard, auto-cancel on unmount.
+  // Only a change of words refilters: an added space is the same search.
+  useEffect(() => {
+    filterRef.current = filter;
+  });
+  useEffect(() => {
+    const current = filterRef.current;
+    const next = { ...current, q: debouncedText };
+    if (filterSearch(next) !== filterSearch(current)) onFilter(next);
+  }, [debouncedText, onFilter]);
 
   const onQuery = (value: string) => {
     setText(value);
     onTouch();
-    window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => {
-      const next = { ...filter, q: value };
-      // Only a change of words refilters: an added space is the same search.
-      if (filterSearch(next) !== filterSearch(filter)) onFilter(next);
-    }, SEARCH_DELAY);
   };
 
   // A pending search goes with the pick, so a chip never drops the words just typed.
   const pick = (next: Partial<FeedFilter>) => {
-    window.clearTimeout(timerRef.current);
+    debouncer.cancel();
     onFilter({ ...filter, q: text, ...next });
   };
 

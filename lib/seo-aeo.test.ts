@@ -260,7 +260,7 @@ product: Cited
 summary: A summary.
 problem: A problem.
 seoTitle: Cited study
-seoDescription: A description of the cited study that is long enough to be a plausible search snippet for it.
+seoDescription: A cited case study describing how the product runs against its public sources, with a findings summary for search and answer engines.
 modified: 2026-10-20
 sources:
   - title: Public file

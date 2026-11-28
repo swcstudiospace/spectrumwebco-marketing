@@ -49,6 +49,21 @@ export const excluded: readonly { id: string; name: string; reason: ExcludedReas
   { id: "brave", name: "Brave Wallet", reason: "nothing_to_link" },
 ];
 
+// The picker heading for the excluded list. It must qualify "not offered": Brave and Rabby are both excluded
+// here and offered as detected-wallet buttons when injected, so an unqualified "Not offered here:" contradicts
+// the detected path in the same sheet. The true statement is only that none of them is offered as an app link.
+export const EXCLUDED_HEADING = "Not offered as an app link:";
+// Plain-language reason per exclusion, shown in the picker's empty state (EC-12): why each wallet below
+// is not offered as an open-in-wallet link. Keep each to one short clause; the picker lists names + reason.
+export const EXCLUDED_REASON_COPY: Record<ExcludedReason, string> = {
+  ended: "no longer available",
+  no_documented_link: "no official app link to open this page",
+  solana_only_unmaintained: "unmaintained",
+  chain_not_live: "not available for this chain yet",
+  contract_account: "smart-contract accounts — not supported for sign-in",
+  nothing_to_link: "opens in this browser only, not in an app",
+};
+
 // Takes a plain string because the saved flow (and an announced wallet) hand back ids as strings.
 export function entryById(id: string | null | undefined): WalletEntry | undefined {
   return REGISTRY.find((item) => item.id === id);

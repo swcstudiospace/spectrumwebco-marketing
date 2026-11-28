@@ -49,7 +49,7 @@ function resolve(token: string, body: string): string {
     if (value === null) throw new Error(repo.visibility === "private" ? `${repo.name} is private and has no public URL` : `${repo.name} records no ${body.slice(dot + 1)}`);
     return value;
   } catch (error) {
-    throw new Error(`Repository token ${token}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`Repository token ${token}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
 }
 

@@ -14,9 +14,11 @@ export type HindsightFailure = `status_${number}` | "timeout" | "network" | "bad
 // Blank-safe read of the shared Hindsight env. Null means dormant: no fetch,
 // no log. The direct property-access reads below keep lib/env-example.test.ts green.
 export function hindsightConfig(): { base: string; key: string } | null {
-  const base = process.env.HINDSIGHT_API_URL?.trim().replace(/\/$/, "");
+  const rawBase = process.env.HINDSIGHT_API_URL?.trim();
+  const base = rawBase?.replace(/\/+$/, "");
   const key = process.env.HINDSIGHT_API_KEY?.trim();
   if (!base || !key) return null;
+  if (!base.startsWith("https://")) return null;
   return { base, key };
 }
 
@@ -38,6 +40,13 @@ export function isTransientHindsightFailure(reason: HindsightFailure): boolean {
 }
 
 const EMAIL = /[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}/i;
+
+// Whitespace-split (`ada@ example.com`, `ada @example.com`) and full-width
+// (`ada＠example.com`) addresses escape EMAIL because cleanBeat collapses
+// whitespace before the test runs. Probing a copy with whitespace removed
+// and full-width @ folded hits the same drop path as a cleaned address;
+// removing whitespace can only add drops (fail-closed), never retain more.
+const EMAIL_PROBE = (text: string) => EMAIL.test(text.replace(/\s+/g, "").replace(/＠/g, "@"));
 
 const NOTE_BANKS: { bank: HindsightBank; header: string; lines: [keyof DraftCard, string][] }[] = [
   {
@@ -74,8 +83,10 @@ export function callNotes(draft: DraftCard | undefined): { bank: HindsightBank; 
       const cleaned = cleanBeat(raw, TEXT_MAX);
       if (!cleaned.ok) continue;
       // Check both: cleanBeat strips <>, so an obfuscated address in the raw
-      // beat can become a real one only after cleaning.
-      if (EMAIL.test(raw) || EMAIL.test(cleaned.text)) continue;
+      // beat can become a real one only after cleaning. The probe also
+      // covers whitespace-split and full-width addresses, which cleaning
+      // would otherwise leave in a reconstructable split form.
+      if (EMAIL_PROBE(raw) || EMAIL_PROBE(cleaned.text)) continue;
       kept.push(`${label}: ${cleaned.text}`);
     }
     if (kept.length) out.push({ bank, content: `${header}\n${kept.join("\n")}` });

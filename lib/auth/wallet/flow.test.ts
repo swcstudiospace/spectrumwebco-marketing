@@ -12,6 +12,7 @@ import {
   persistStep,
   readPending,
   mayGiveUpOnUnmount,
+  nothingAnnounced,
   relayListOpen,
   reduceWallet,
   resumeFrom,
@@ -313,6 +314,17 @@ describe("step helpers", () => {
     const without = stepText("resuming", "MetaMask", false);
     expect(without).toContain("MetaMask");
     expect(without).not.toMatch(/Continue/);
+  });
+
+  it("keys the empty-state note to the step state, not to the rendered copy", () => {
+    // Only the plain nothing step has announced "No wallet is open…" through the live line; there the note
+    // is just the follow-up. A restart notice replaces that sentence and every other step has its own live
+    // text, so both need the standalone note. Pinning this on state means a copy edit cannot flip the branch.
+    expect(nothingAnnounced(at("nothing"))).toBe(true);
+    expect(nothingAnnounced(at("nothing", { notice: "restart" }))).toBe(false);
+    for (const step of ["detecting", "choose", "failed", "connecting", "signing"] as const) {
+      expect(nothingAnnounced(at(step)), step).toBe(false);
+    }
   });
 
   it.each([

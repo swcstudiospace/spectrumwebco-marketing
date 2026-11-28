@@ -191,11 +191,20 @@ export function PhonePanel({
     e.preventDefault();
     const current = otpRef.current;
     if (!current.phone || !canVerify(current, code, Date.now())) return;
+    // A Turnstile token is single-use and the code step mounts its own widget, so verify needs that step's
+    // fresh token exactly like send/resend do. Without it a captcha-enabled project refuses a correct code.
+    if (turnstileEnabled && !token) return;
     if (!flow.begin("phone")) return;
     apply({ type: "verify_started" });
+    const captchaToken = token;
+    const settleCaptcha = () => {
+      setToken(null);
+      setCaptchaResets((n) => n + 1);
+    };
     try {
       const client = await loadBrowserSupabase();
-      const { error } = await client.auth.verifyOtp({ phone: current.phone, token: code, type: "sms" });
+      const { error } = await client.auth.verifyOtp({ phone: current.phone, token: code, type: "sms", options: captchaToken ? { captchaToken } : undefined });
+      settleCaptcha();
       if (error) {
         await failVerify(error);
         return;
@@ -204,6 +213,7 @@ export function PhonePanel({
       flow.succeed();
       window.location.assign(next);
     } catch (thrown) {
+      settleCaptcha();
       await failVerify(thrown);
     }
   };
@@ -236,7 +246,7 @@ export function PhonePanel({
           </button>
         </div>
         <OtpField value={code} onChange={(next) => { setCode(next); setCodeRejected(false); }} disabled={otp.locked || expired} invalid={codeRejected} describedBy={HINT_ID} />
-        <button type="submit" className="btn btn--primary" disabled={flow.busy || !canVerify(otp, code, now)}>
+        <button type="submit" className="btn btn--primary" disabled={flow.busy || !canVerify(otp, code, now) || (turnstileEnabled && !token)}>
           <span className="btn__label">{auth.states.verify}</span>
         </button>
         <div className="auth-phone__meta" id={HINT_ID}>
@@ -250,6 +260,7 @@ export function PhonePanel({
           ) : null}
         </div>
         <TurnstileWidget onToken={setToken} onError={() => flow.fail(failure("captcha_failed", "phone"))} resetSignal={captchaResets} />
+        {turnstileEnabled && !token ? <p className="auth-phone__hint">Complete the security check to continue.</p> : null}
         <button type="button" className="btn btn--secondary auth-phone__resend" data-auth="resend" disabled={flow.busy || !canResend(otp, now) || (turnstileEnabled && !token)} onClick={() => void send()}>
           <span className="btn__label">{wait > 0 ? `Resend in ${wait}s` : "Resend code"}</span>
         </button>

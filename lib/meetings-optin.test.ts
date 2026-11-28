@@ -243,13 +243,20 @@ describe("sendOptinText", () => {
     }
   });
 
-  it("holds in quiet hours and releases the due time", async () => {
+  it("holds in quiet hours to the next Sydney window instead of releasing the due time", async () => {
     vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
     const m = meeting();
     const fetcher = mockSms(m);
     await sendOptinText(m);
     expect(fetcher).not.toHaveBeenCalled();
-    expect(mutations()).toContain("sms:releaseOptin");
+    expect(call.mock.calls).toContainEqual(
+      expect.arrayContaining([
+        "mutation",
+        "sms:scheduleOptinSms",
+        expect.objectContaining({ phone: "61412345678", meetingId: "meet1" }),
+      ]),
+    );
+    expect(mutations()).not.toContain("sms:releaseOptin");
     expect(mutations()).not.toContain("sms:markOptinSent");
   });
 
@@ -275,6 +282,44 @@ describe("sendInviteText", () => {
     expect(body.get("Body")).toContain("Reply STOP");
     expect(mutations()).toContain("sms:confirmInviteSms");
     expect(mutations()).not.toContain("sms:releaseInviteSms");
+  });
+
+  it("refuses the invite once the per-call SMS budget is spent, invite included", async () => {
+    const m = meeting({ resourcesSent: ["sms:plan", "sms:invite"] });
+    const fetcher = mockSms(m, { consent: inviteConsent() });
+    await sendInviteText(m);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(mutations()).not.toContain("sms:recordInviteSms");
+    expect(mutations()).not.toContain("sms:confirmInviteSms");
+  });
+
+  it("records the sent invite against the per-call SMS budget", async () => {
+    const m = meeting({ tavusConversationId: "conv1" });
+    const fetcher = mockSms(m, { consent: inviteConsent() });
+    await sendInviteText(m);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(call.mock.calls).toContainEqual([
+      "mutation",
+      "draft:markResourceSent",
+      expect.objectContaining({ conversationId: "conv1", plan: "sms:invite" }),
+    ]);
+  });
+
+  it("holds in quiet hours to the next Sydney window instead of dropping the text", async () => {
+    vi.setSystemTime(new Date("2026-10-09T12:00:00Z"));
+    const m = meeting();
+    const fetcher = mockSms(m, { consent: inviteConsent() });
+    await sendInviteText(m);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(call.mock.calls).toContainEqual(
+      expect.arrayContaining([
+        "mutation",
+        "sms:scheduleInviteSms",
+        expect.objectContaining({ meetingId: "meet1" }),
+      ]),
+    );
+    expect(mutations()).not.toContain("sms:recordInviteSms");
+    expect(mutations()).not.toContain("sms:confirmInviteSms");
   });
 
   it("sends nothing for an ended meeting, an unconfirmed row or an unticked box", async () => {

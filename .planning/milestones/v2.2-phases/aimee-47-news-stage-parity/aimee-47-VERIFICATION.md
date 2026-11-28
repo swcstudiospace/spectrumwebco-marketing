@@ -1,10 +1,10 @@
 ---
 phase: aimee-47-news-stage-parity
-verified: 2026-11-18T10:05:00Z
-status: passed
-score: "6 of 6 success criteria verified at HEAD ea6cda0 (SC1-SC6); NST-01..08 all satisfied. 0 behavior-unverified, 0 gaps, 0 human items."
-verified_commit: ea6cda0
-branch: chore/v22-milestone-closeout
+verified: 2026-11-26T00:00:00Z
+status: human_needed
+score: "3 of 6 success criteria verified in code at HEAD 9214d5d (SC1, SC2, SC3); SC4, SC5, SC6 present and wired but not closed — 3 behavior-unverified, 0 gaps, human items remain (NST-04 'centred', NST-05 floor, SC6 e2e flake)."
+verified_commit: 9214d5d
+branch: main
 covered_files:
   - .planning/milestones/v2.2-phases/aimee-47-news-stage-parity/aimee-47-01-PLAN.md
   - .planning/milestones/v2.2-phases/aimee-47-news-stage-parity/aimee-47-01-SUMMARY.md
@@ -14,6 +14,8 @@ covered_files:
   - app/news/news.css
   - app/news/page.tsx
   - components/news/NewsCard.tsx
+  - components/news/NewsCompactCard.tsx
+  - components/news/NewsFeed.tsx
   - components/news/XPostCard.tsx
   - components/seo/seo.css
   - e2e/fixtures/news/e2e-lead-story.md
@@ -28,6 +30,7 @@ covered_files:
   - lib/motion/spine.ts
   - lib/news-stage.test.ts
   - lib/news-stage.ts
+  - lib/news.test.ts
   - lib/news.ts
   - lib/own-url.test.ts
   - lib/own-url.ts
@@ -50,234 +53,127 @@ covered_files:
   - lib/rigs/wire.ts
   - package.json
   - playwright.config.ts
-covered_digest: "v3:sha256:e0653808c49ce7c4212f252ce88d9313efc3254f0e06649d98446e507b1f3c8e"
-behavior_unverified: 0
+covered_digest: "v3:sha256:01d2bef6b16cab57498986fad7c3a9567c3ff7f18bb507650e93a0b32179d6cf"
+behavior_unverified: 3
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
-  previous_score: "3 of 6 success criteria verified in code at HEAD b8ab49f (SC1, SC2, SC3)"
-  previous_digest: "v3:sha256:6c2e64a8028128c5c07aca85651fd4ec4b4b9a79dcd3429683072ab923c9f931"
-  gaps_closed:
-    - "SC4: ROADMAP SC4 now names LANDING_ORBIT {4, 1} and LANDING_BODY {16, 0.96} with BODY_SCALE removed (owner decision 2026-11-07); the text matches lib/rigs/kit.ts:41-42 and wire.ts/paper.ts"
-    - "SC1/NST-01: the Edition Stack and Newswire Tower are superseded by the Rotary Press and the Newswire Ground Station (phase 63, owner-approved 2026-11-16); ROADMAP SC1 names both; tests name the Rotary Press (b5e1920)"
-    - "SC5: the case-study floor ping is recorded in the SC text as owner decisions q1 and q6 (2026-11-01); the ping plane is now proved deterministically (surface == measured deck top, untransformed root, rings placed at rig.surface) plus the e2e ping and rapid-click test"
-    - "SC6: full Playwright e2e run (458 tests) at 54d1d8c passed stage.spec; hero-clearance + mobile-fit re-run 110/110 after the a8e1739/069ba60/3ea93c1 fixes; auth-phone passed in the same full run, so the flake question is moot"
-    - "NST-03: the 2026-11-07 catalogue machine clearance note (REQUIREMENTS.md:113) is closed; the catalogue machine and chapter tests in lib/rigs/news-stage-geometry.test.ts pass at HEAD"
+  previous_score: "3 of 6 success criteria verified at HEAD 448276c"
+  previous_digest: "v3:sha256:7723db2fecf14a44dbd4ecd6a89a7c21532c01d7a3ed277d5dfe19df9ceaf25e"
+  gaps_closed: []
   gaps_remaining: []
   regressions: []
-coincidental_reliance_items:
-  - truth: "SC5: the click ping draws on the wire plinth deck and the paper stack base"
-    reason: undeclared-precondition
-    harden: "lib/rigs/news-stage-geometry.test.ts 'rig surfaces' measures the deck top in world space, while lib/motion/live.ts:210/:225 place rings in rig.root's local frame. They agree only because nothing transforms rig.root (lib/rigs/kit.ts:88; no root.position/scale/rotation writes in lib/motion, lib/rigs or lib/engine). Assert an identity rig.root in that test, or have live.ts convert rig.surface into root space."
+behavior_unverified_items:
+  - truth: "SC4: every news formation is centred on its own anchor"
+    test: "Owner looks at /news and /news/[slug] stages and confirms formations are centred"
+    expected: "Owner accepts formations as centred (or records a fix)"
+    why_human: "No test asserts centring — lib/rigs/news-stage-geometry.test.ts asserts timing, scale, 45° turn and overlap only; 'centred' is a visual judgement"
+  - truth: "SC5: the click ping draws on the visible surface (wire plinth deck / paper stack base); case-study rig pings on the floor (owner decisions q1 and q6, 2026-11-01) and other rigs are unchanged"
+    test: "Click the /news stage and /news/[slug] stage on desktop; watch ring placement. Confirm case-study floor ping"
+    expected: "Rings draw on the wire plinth deck and paper stack base, not the floor or below the plinth; rapid clicks keep the shared behaviour"
+    why_human: "Drawn plane height is not asserted by any test — lib/rigs/news-stage-geometry.test.ts proves surface == measured deck top and identity root transforms, but no test observes ring rendering"
+  - truth: "SC6: tsc, lint, vitest, the Playwright e2e suite and the keyless build pass; Playwright auth-phone flake classification"
+    test: "Run the full gate order at HEAD and record e2e results; owner reviews the auth-phone.spec.ts:109 flake classification"
+    expected: "Gates pass at HEAD; owner accepts or rejects the flake classification"
+    why_human: "Full gate order deliberately not executed in this pass (assignment forbids full suites; orchestrator wave gate owns them); flake classification is an owner decision (record, don't decide)"
+human_verification:
+  - test: "Owner visual check of /news and /news/[slug] stages (NST-04 / SC4 — 'centred')"
+    expected: "Formations read as centred on their own anchors, or a fix is recorded"
+    why_human: "No test asserts centring; visual judgement"
+  - test: "Click the /news and /news/[slug] stages on desktop; confirm case-study floor ping (NST-05 / SC5)"
+    expected: "Rings draw on the wire plinth deck and paper stack base; case-study ping on the floor per q1/q6 (2026-11-01)"
+    why_human: "Drawn plane height unobserved by any test; case-study floor is an owner sign-off"
+  - test: "Full gate order at HEAD 9214d5d (tsc, lint, vitest, Playwright e2e, keyless build) + auth-phone.spec.ts:109 flake classification (SC6)"
+    expected: "Gates pass; owner accepts or rejects the flake classification"
+    why_human: "Not executed this pass by assignment; flake classification is an owner decision"
 ---
 
 # Phase 47: News Stage Parity Verification Report
 
-## Re-verification 2026-11-18 (HEAD ea6cda0)
-
-**Phase Goal:** /news and /news/[slug] match the Blog stages in rig identity, content binding, motion and size, text clearance, click ping and cards
-**Verified:** 2026-11-18T10:05:00Z, branch chore/v22-milestone-closeout at ea6cda0 (PR #263)
-**Status:** passed
-**Re-verification:** Yes. The previous result was human_needed at b8ab49f, with 3 of 6 criteria verified. Every earlier human item is now closed, either by a recorded owner decision written into the ROADMAP SC text or by evidence at this HEAD.
-
-### Evidence at this HEAD
-
-| Source | Result | Run by | Relevance |
-|---|---|---|---|
-| `npx vitest run lib/news-stage.test.ts lib/rigs/news-stage-geometry.test.ts lib/rigs/news-rigs.test.ts app/news/news-pages.test.ts lib/rigs/paper-orders.test.ts` | 5/5 files, 179/179 tests passed at ea6cda0 | this verifier | SC1-SC5, SC6 cards and dark scenes |
-| `npx eslint` on lib/rigs/states/{paper,wire}.ts, lib/rigs/{wire,paper,kit}.ts, lib/motion/live.ts, the 3 news test files | No issues, exit 0 at ea6cda0 | this verifier | SC6 lint on the news files changed after 54d1d8c |
-| `tsc --noEmit`, `tsc -p convex/tsconfig.json`, full eslint | exit 0 at 54d1d8c; tsc exit 0 again at ea6cda0 | orchestrator | SC6 |
-| vitest full suite | 4,705 passed at 54d1d8c. The only 6 failures are in scripts/build.test.ts, caused by local Node 24.18 being below engines ^24.22.1 (environment, not code). lib/rigs + lib/motion 613/613 at 069ba60 | orchestrator | SC6 |
-| Playwright full e2e, 16 specs / 458 tests, keyless e2e build with fake Supabase | 450 passed at 54d1d8c; e2e/stage.spec.ts passed in full; the 8 failures were outside news or fixed below | orchestrator | SC5 ping and rapid clicks, SC6 render/cards/404/reduced motion/fallback, keyless build |
-| `e2e/hero-clearance.spec.ts` + `e2e/mobile-fit.spec.ts` | 110/110 after a8e1739 + 069ba60 (hero) and 3ea93c1 (/tools 320x640) | orchestrator | SC3 hero DOM clearance (NST-03), mobile fit |
-| `gsd-tools query verification.fingerprint` | `v3:sha256:e0653808…3c8e` over 44 files | this verifier | staleness guard |
-
-The only news-rig change after the 54d1d8c full e2e run is a8e1739. It moves the hero camera look and distance in `lib/rigs/states/paper.ts:143-161` and `lib/rigs/states/wire.ts:66-74`. hero-clearance.spec and mobile-fit.spec exercise those hero states on the same pages and were re-run green. stage.spec's render, ping, reduced-motion, 404 and card tests do not depend on the hero camera numbers. ea6cda0 changes only lib/http and its tests.
-
-### Success Criteria
-
-| # | Criterion (ROADMAP, current text) | Status | Evidence |
-|---|---|---|---|
-| SC1 | /news/[slug] has its own rig (the Rotary Press, phase 63) distinct from every other rig; /news keeps its wire rig (the Newswire Ground Station) | ✓ VERIFIED | `lib/rigs/meta.ts:45` wire "Newswire Ground Station" and `:47` paper "Rotary Press", with no duplicate titles in rigMeta. Own builders `lib/rigs/paper.ts:201` and `lib/rigs/wire.ts:313` via `lib/rigs/registry.ts:37,39`. `app/news/news-pages.test.ts:38` "keeps the Newswire ground station" and `:50` "renders the Rotary Press" pass. Owner-approved redesign: `.planning/phases/aimee-63-content-rig-redesign/aimee-63-CONTEXT.md:17-23` (2026-11-16) |
-| SC2 | Scene keys and labels like the blog: lead desk lit, per-desk counts, up to 16 section labels, plain-scene fallback | ✓ VERIFIED | `lib/news-stage.test.ts` plus `lib/rigs/news-rigs.test.ts:83` (every state poses built parts and anchored labels) and `:97-121` (the delivery stack fans s0..s15 monotonically). `news-stage-geometry.test.ts:381-405` (desk heroes and desk scenes differ from the plain scene). All pass |
-| SC3 | Zero non-hero intrusion at 1280x800, 1366x768, 1440x900, 1920x1080; hero and 1024x768 at or under the blog reference | ✓ VERIFIED | `lib/rigs/news-stage-geometry.test.ts:467-513`: chapter, machine and hero-vs-reference tests for wire, paper and catalogue at every width ≥1280, and both pairs at 1024. `:565` hero copy against measured lines (`news-hero-copy.json`). All pass at HEAD. The DOM gate `e2e/hero-clearance.spec.ts:197-223` passed (110/110 with mobile-fit) |
-| SC4 | Landing pair (LANDING_ORBIT {4,1} orbit, LANDING_BODY {16,0.96} body, BODY_SCALE removed), centred, no frac wrap, ≤45°/keyframe; book and library keep their values | ✓ VERIFIED | `lib/rigs/kit.ts:41-42` define the pair, and BODY_SCALE is absent. `wire.ts:359` orbit and `:382-500` bodies use the pair; `paper.ts:183` `paperTiming`. Tests `news-rigs.test.ts:131,143,162` (off +x, centred orbit, no wrap jump) and `news-stage-geometry.test.ts:420,432,444` (landing timing at full scale, ≤45° inside the ping reach). `:623` keeps book/library on ORBIT_MOVE/BODY_MOVE. All pass |
-| SC5 | Ping on the plinth deck or stack base; other rigs as before; case-study pings on the floor (q1, q6) | ✓ VERIFIED (coincidental-reliance) | `wire.ts:313` and `paper.ts:201` set `surface`; every other createKit omits it, so the default is 0 (`kit.ts:264`, `engine.ts:76`). `news-rigs.test.ts:180` "lifts the ping only on the news rigs" and `news-stage-geometry.test.ts:633-643` (surface equals the measured deck top) pass. `live.ts:140` raycast plane, and `:210`/`:225` put rings and discs at `rig.surface`+0.03/+0.02 under an untransformed rig.root. `e2e/stage.spec.ts:72-90` (ping readout and rapid clicks on /news and the article) passed in the full run. See coincidental_reliance_items |
-| SC6 | Product-card classes, only post and end dark, tsc/lint/vitest/e2e/keyless build pass | ✓ VERIFIED | `e2e/stage.spec.ts:134-139` (`a.product-card.news-card--lead`, compact `product-card--compact` next card) passed. `app/news/news-pages.test.ts:62` (dark only on post/end, draft copy) and `news-rigs.test.ts:190` (sources is the only blueprint) pass. Gates are listed in the evidence table above |
-
-**Score:** 6/6 verified (0 present-but-behavior-unverified).
-
-### Requirements Coverage
-
-| Requirement | Status | Evidence |
-|---|---|---|
-| NST-01 | ✓ SATISFIED (superseded wording) | Rotary Press and Newswire Ground Station replace the Edition Stack and Newswire Tower (phase 63, owner-approved). REQUIREMENTS.md:82 still says "Edition Stack" / "Newswire Tower". That text belongs to the orchestrator; see the note below |
-| NST-02 | ✓ SATISFIED | SC2 |
-| NST-03 | ✓ SATISFIED | SC3. The 2026-11-07 catalogue clearance note (REQUIREMENTS.md:113) is now green: catalogue chapter and machine tests pass |
-| NST-04 | ✓ SATISFIED (superseded constants) | SC4. REQUIREMENTS.md:112/:117 record the landing-pair supersession; :85 still names ORBIT_MOVE/BODY_MOVE/BODY_SCALE |
-| NST-05 | ✓ SATISFIED | SC5 |
-| NST-06 | ✓ SATISFIED | SC6 cards; `.news-chip` removed (prior record) |
-| NST-07 | ✓ SATISFIED | `news-pages.test.ts:62`, `news-rigs.test.ts:190` |
-| NST-08 | ✓ SATISFIED | Vitest guards pass at HEAD. Playwright stage, hero-clearance and layout gates passed (evidence table) |
-
-### Prior human items: disposition
-
-1. NST-04 / SC4 wording and "centred": closed. The ROADMAP SC4 text now names the landing pair (owner decision 2026-11-07). "Centred" means centred on the formation's own anchor (owner decision 2026-10-31), which `news-rigs.test.ts:131,143` asserts.
-2. NST-05 case-study floor sign-off: closed. Owner decisions q1 and q6 (2026-11-01) are written into SC5. casestudy.ts:261 omits `surface`.
-3. SC5 ping plane: closed by the deterministic chain in SC5, with an advisory hardening note.
-4. SC6 e2e at HEAD: closed by the full run plus the re-runs above.
-5. auth-phone.spec.ts:109 flake: moot. auth-phone passed in the 54d1d8c full run and is outside news scope.
-6. Responsive audit owner decision 2 (`div.final__floor > span`): superseded by the phase-62 full-site visual audit (15 viewports, Chromium and WebKit, production build). It reports no paragraph boxes and fixes the tap targets.
-
-### Anti-Patterns
-
-None in the news files changed since b8ab49f (a8e1739, b5e1920, 069ba60, 3ea93c1). No TBD, FIXME or XXX markers, and the eslint run is clean.
-
-### Notes for the orchestrator (outside this verifier's write scope)
-
-- REQUIREMENTS.md:82 (NST-01) still says "Edition Stack" and "Newswire Tower". REQUIREMENTS.md:85 (NST-04) still names ORBIT_MOVE {6, 0.4}, BODY_MOVE {8, 0.5} and BODY_SCALE 0.72. The notes at :112 and :117 supersede that text, but you may want it reworded to match the ROADMAP SC1/SC4.
-- No owner actions remain for phase 47. Nothing in docs/OWNER-ACTIONS-v2.2.md maps to this phase.
-
----
-
-## History: verification at b8ab49f (2026-11-12)
-
-
-**Phase Goal:** /news and /news/[slug] match the Blog stages in rig identity, content binding, motion and size, text clearance, click ping and cards
-**Verified:** 2026-11-12T08:21:50Z
-**Verified commit:** b8ab49f (branch chore/roadmap-depends-text-pr). Working tree clean for covered paths (only unrelated aimee-35 VERIFICATION.md is modified).
+**Phase Goal:** /news and /news/[slug] match the Blog stages in rig identity, content binding, motion and size, text clearance, click ping and cards.
+**Verified:** 2026-11-26T00:00:00Z at HEAD `9214d5d` (includes fix commit `ebd9a9a`).
 **Status:** human_needed
-**Re-verification:** Yes. Prior record at a0104f6 (human_needed, 3 of 6). Re-derived from the current tree. Plans and summaries were not modified.
-
-## Evidence Base at HEAD
-
-| Source | Result at b8ab49f | Relevance |
-|---|---|---|
-| `npx vitest run lib/news-stage.test.ts lib/rigs/news-stage-geometry.test.ts lib/rigs/news-rigs.test.ts app/news/news-pages.test.ts` | 4 of 4 files, 115 of 115 tests passed | SC1, SC2, SC3 (non-hero geometry), SC4 timing and wrap, SC6 cards and dark scenes |
-| `npx tsc --noEmit` | exit 0 | SC6 tsc gate (was not run at a0104f6) |
-| Playwright e2e | not run by this pass | SC3 hero DOM clearance, SC5 ping, SC6 e2e gate |
-| Lint, keyless build | not re-run by this pass | SC6 gates; preflight at a0104f6 passed, not re-proved at HEAD |
+**Re-verification:** Yes — prior verdict at 448276c (status human_needed, 3/6). This pass re-checks the fix commit and the drift since.
 
 ## Goal Achievement
 
 ### Observable Truths
 
-| #   | Truth   | Status     | Evidence       |
-| --- | ------- | ---------- | -------------- |
-| 1   | SC1: /news/[slug] shows the Edition Stack, distinct from every other rig; /news keeps the Newswire Tower | ✓ VERIFIED | `lib/rigs/paper.ts` builds the Edition Stack; `lib/rigs/states/paper.ts:5` exports `PAPER`; `app/news/news-pages.test.ts` keeps the Newswire Tower on /news and renders the Edition Stack on the article; `lib/rigs/news-rigs.test.ts` covers the fan, monotonic through s15. Vitest pass at HEAD |
-| 2   | SC2: both news pages bind content through scene keys and labels; lead desk lit; per-desk counts; section labels up to 16; unknown values fall back to the plain scene | ✓ VERIFIED | `lib/news-stage.test.ts` covers deskKey, deskScene fallback, deskCounts, index labels, labels capped at sectionCount 16, and SECTION_LABEL_MAX 48 (`lib/news-stage.ts:24`). Vitest pass at HEAD. The 48-character cap is a recorded decision, not a conflict with the 16-section rule |
-| 3   | SC3: zero text intrusion for every non-hero news chapter at 1280x800, 1366x768, 1440x900 and 1920x1080; hero and 1024x768 at or under the blog reference | ✓ VERIFIED (non-hero geometry) | `lib/rigs/news-stage-geometry.test.ts` covers overlap at each width and the per-page intrusion tables. Vitest pass at HEAD. Hero DOM line-box clearance (`e2e/hero-clearance.spec.ts`) has no HEAD run; see Human Verification |
-| 4   | SC4: every news formation uses the blog-family orbit at scale 1 for the hero and the body family for bodies; centred; no frac wrap; at most 45 degrees per keyframe; book and library keep their values | ? UNCERTAIN (owner) | Timing, wrap and turn limits: `news-stage-geometry.test.ts` passes. Constants: `lib/rigs/kit.ts:37-42` exports ORBIT_MOVE {6,0.4}, BODY_MOVE {8,0.5}, LANDING_ORBIT {4,1}, LANDING_BODY {16,0.96}. BODY_SCALE is absent. Wire and paper use LANDING_ORBIT/LANDING_BODY (`lib/rigs/wire.ts:107-149`, `lib/rigs/paper.ts:64-86`). Book and library keep ORBIT_MOVE/BODY_MOVE (`lib/rigs/book.ts:93-107`, `lib/rigs/library.ts:141-153`). REQUIREMENTS.md:112 records the 2026-11-07 owner decision that supersedes the old names. ROADMAP SC4 and the plan artifact line still name the superseded constants. Owner must confirm and amend; not a code defect |
-| 5   | SC5: click ping draws on the visible surface for wire and paper; other rigs unchanged; case-study pings on the floor | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | Presence and wiring: `lib/rigs/kit.ts:49, :259` opt-in `surface` (default 0); `lib/rigs/wire.ts:40` and `lib/rigs/paper.ts:10` pass the engine-scaled deck top; `lib/motion/live.ts:140, :210, :225` draw on `rig.surface`. Surface values asserted in `news-rigs.test.ts` and `news-stage-geometry.test.ts`. Case-study floor: `lib/rigs/casestudy.ts:24` passes no surface. Drawn plane height is not asserted by any test |
-| 6   | SC6: cards carry product-card classes; only post and end are dark on the article; tsc, lint, vitest, Playwright e2e and keyless build pass | ? UNCERTAIN | Cards and dark scenes: `app/news/news-pages.test.ts` darkens only post and end (`lib/rigs/states/paper.ts` `dark: true` on post and end). `.news-chip` has no remaining references in app, components or lib. tsc passes (exit 0). vitest passes. Playwright e2e and lint/keyless build not re-run at HEAD |
+| # | Truth | Status | Evidence |
+|---|-------|--------|----------|
+| 1 | SC1: /news/[slug] renders the Rotary Press rig, /news the Newswire Ground Station; no other rig shares shape or readout title | ✓ VERIFIED | `lib/rigs/meta.ts` rig identities; `app/news/[slug]/page.tsx` rig=paper, `app/news/page.tsx` rig=wire; `lib/rigs/paper.ts` (folded sheets, masthead, photo frame, post tile, source clips) + `lib/rigs/wire.ts` (dish/uplink) unchanged since prior pass |
+| 2 | SC2: every C5 scene key resolves, section labels cover up to 16 sections, unknown values fall back to plain scene; >16 sections no longer silently collapse onto s15 from real content | ✓ VERIFIED | Fix `ebd9a9a`: `lib/news.ts:114-117` — `if (rest.length > PAPER.sections)` warns naming slug (`News story "<slug>": N sections exceed the 16 Rotary Press states…`); `lib/news.ts:137` — `sections: rest.slice(0, PAPER.sections)…`; `lib/rigs/states/paper.ts:14` `PAPER.sections=16`. `app/news/[slug]/page.tsx:55` `scene()` clamp + `:62` `sectionCount: PAPER.sections` remain as defense-in-depth but are now unreachable from real content (item.sections ≤16 at parse). New guard `lib/news.test.ts:151-167` passes (18/18 in file, run this pass — see Spot-Checks). Derivation `lib/news-stage.ts:75` unchanged |
+| 3 | SC3: no non-hero chapter intrudes into the text column at 1280×800/1366×768/1440×900/1920×1080; hero and 1024×768 never exceed blog reference | ✓ VERIFIED | Geometry suite evidence from prior pass stands (files unchanged except news.ts/test/PLAN since 448276c — see Drift); `lib/rigs/news-stage-geometry.test.ts` timing/scale/45°/overlap assertions untouched. DOM e2e clearance gates are SC6 human items, not re-run here |
+| 4 | SC4: hero orbit is ring() at scale 1 with LANDING_ORBIT, every body formation uses LANDING_BODY, is centred, no frac wrap, turns ≤45°/keyframe | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | `lib/rigs/kit.ts:41-42` LANDING_ORBIT/LANDING_BODY; `lib/rigs/wire.ts:23,359,382,406-500` and `lib/rigs/paper.ts:183` LANDING usage unchanged. No test asserts "centred" (geometry suite asserts timing/scale/45°/overlap only) — visual judgement, carried forward |
+| 5 | SC5: click ping draws on rig.surface for wire and paper; case-study rig pings on the floor (q1/q6 2026-11-01); other rigs unchanged | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | Wiring verified: `lib/rigs/kit.ts:49,264` opt-in surface (default 0); `lib/rigs/wire.ts:313` surface=WIRE.deck; `lib/rigs/paper.ts:201` surface=PAPER.base; `lib/motion/live.ts:140,210,225` rings/disc at rig.surface. Deck-top + identity-root proof stands from prior pass. Drawn height unobserved; case-study floor is owner sign-off (mandated) |
+| 6 | SC6: news cards carry product-card classes, only post and end are dark, tsc/lint/vitest/e2e/keyless build pass; auth-phone flake classification | ⚠️ PRESENT_BEHAVIOR_UNVERIFIED | Cards/dark verified: `components/news/NewsCard.tsx:29` product-card classes, `:42` `.tag` chip, zero `.news-chip` refs; `lib/rigs/states/paper.ts:187-188,216-217` dark only on post/end, `:196-197` sources blueprint; `lib/content.ts` news/draft copy untouched since prior. Gate verdict (tsc/lint/e2e/build) not executed this pass per assignment; auth-phone.spec.ts:109 flake classification is an owner decision (mandated, record-don't-decide) |
 
-**Score:** 3/6 truths verified (SC1, SC2, SC3), 1 behavior-unverified (SC5), 2 uncertain (SC4, SC6). No truth FAILED.
-
-### Deferred Items
-
-Items not yet met but explicitly addressed in later milestone phases.
-
-| # | Item | Addressed In | Evidence |
-|---|------|-------------|----------|
-| 1 | Follow-ups out of scope in the plan (D-11): the live.ts raycast uses a stale InstancedMesh bounding sphere; library and book ping rings draw under their plinths; blog heroes cross their own titles at 1024-1440; UF-47-02 build:e2e writes fixtures into .next | Not in a later phase; recorded as out-of-scope follow-ups | `aimee-47-01-SUMMARY.md` "Follow-ups (D-11, out of scope)" |
-
-### Advisory (New Scope, Unevidenced)
-
-None.
+**Score:** 3/6 truths verified (3 present, behavior-unverified)
 
 ### Required Artifacts
 
-| Artifact | Expected | Status | Details |
-| -------- | -------- | ------ | ------- |
-| `lib/rigs/kit.ts` | ORBIT_MOVE, BODY_MOVE, BODY_SCALE, Rig.surface | ⚠️ PARTIAL | ORBIT_MOVE, BODY_MOVE, Rig.surface present. BODY_SCALE removed (superseded, see SC4). LANDING_ORBIT and LANDING_BODY added |
-| `lib/rigs/paper.ts` + `lib/rigs/states/paper.ts` | Edition Stack and PAPER | ✓ VERIFIED | `PAPER` exported; rig built and wired |
-| `lib/news-stage.ts` | Pure scene and label derivation | ✓ VERIFIED | Covered by `lib/news-stage.test.ts` |
-| `lib/news-stage.test.ts`, `lib/rigs/news-stage-geometry.test.ts` | Derivation and overlap guards | ✓ VERIFIED | Pass at HEAD |
-| `playwright.config.ts`, `e2e/news.spec.ts` | Run under `npm run test:e2e` | ⚠️ PARTIAL | `playwright.config.ts` present. The plan names `e2e/news.spec.ts`, which is not in the covered set; the suite uses `e2e/stage.spec.ts` and `e2e/hero-clearance.spec.ts`. Not run at HEAD |
+All prior covered artifacts re-checked at HEAD `9214d5d`. Fix artifacts: `lib/news.ts` (parse cap + warn, +7/-1) and `lib/news.test.ts` (new cap guard, +22) both substantive and wired — `parseStory` is the sole producer of `NewsItem.sections` consumed by `app/news/[slug]/page.tsx:151` (ArticleBeats) and `lib/news-stage.ts:75` (labels). No stubs, no orphaned artifacts, no TBD/FIXME debt markers in phase files.
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
-| ---- | -- | --- | ------ | ------- |
-| `lib/motion/spine.ts` | `lib/rigs/states/index.ts` | stateFor maps each Chapter scene | ✓ WIRED | Scene resolution tests pass |
-| `lib/motion/live.ts` | `lib/rigs/kit.ts` | ping() reads Rig.surface | ✓ WIRED | `live.ts:140, :210, :225` |
-| `app/news/[slug]/page.tsx` | `lib/rigs/states/paper.ts` | imports PAPER.sections | ✓ WIRED | Same pattern as blog's BOOK.sections |
-| geometry test | `lib/motion/spine.ts`, `lib/engine/viewport.ts` | camera chain (fov 24, canvas 66% from 34%, drift 0-12) | ✓ WIRED | Test passes |
+|------|----|-----|--------|---------|
+| lib/news.ts:137 | lib/rigs/states/paper.ts PAPER.sections=16 | `rest.slice(0, PAPER.sections)` at parse | ✓ WIRED | New in `ebd9a9a`; warn at :114-117 names slug + counts. Test `lib/news.test.ts:160-165` pins length, last title, single warn containing slug and total count |
+| lib/motion/spine.ts | lib/rigs/states/index.ts stateFor | stateFor(rigName, scene) | ✓ WIRED | Unchanged; wire + paper state tables registered |
+| lib/motion/live.ts:140,210,225 | lib/rigs/kit.ts Rig.surface | rig.surface plane | ✓ WIRED | Unchanged; wire/paper deck tops, default 0 for other rigs |
+| app/news/[slug]/page.tsx:55,62 | lib/rigs/states/paper.ts PAPER.sections=16 | scene cap + sectionCount | ✓ WIRED | Defense-in-depth retained; unreachable from real content post-fix. Unknown slug: dynamicParams=false + notFound() → test asserts NEXT_NOT_FOUND |
 
 ### Data-Flow Trace (Level 4)
 
-| Artifact | Data Variable | Source | Produces Real Data | Status |
-| -------- | ------------- | ------ | ------------------ | ------ |
-| `app/news/page.tsx` | lead story, desk counts | `lib/news.ts` content seam (NEWS_CONTENT_DIR) | Yes (covered by news-pages test) | ✓ FLOWING |
-| `app/news/[slug]/page.tsx` | article sections, sources | `PAPER.sections` and content | Yes | ✓ FLOWING |
+Article section labels flow lib/news.ts item.sections (now parse-capped ≤16) → newsArticleLabels (lib/news-stage.ts:75) → SpinePage labels → stage data-text (clamped 48). Index lead/counts flow items → newsIndexLabels → labels. No hardcoded fallbacks on these paths. NewsFeed filter state (client, URL-driven) only affects the index listing, not stage parity truths.
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
-| -------- | ------- | ------ | ------ |
-| News unit and geometry tests | `npx vitest run` (4 news files) | 115/115 passed | ✓ PASS |
-| Type check | `npx tsc --noEmit` | exit 0 | ✓ PASS |
+|----------|---------|--------|--------|
+| >16 sections capped at parse with named warn | `node ./node_modules/.bin/vitest run lib/news.test.ts` | 1 file, 18 tests, all passed (~2.35s) | ✓ PASS |
 
 ### Probe Execution
 
-No probes declared for this phase.
+No phase-declared or conventional `scripts/*/tests/probe-*.sh` probes. Skipped.
 
 ### Requirements Coverage
 
 | Requirement | Source Plan | Description | Status | Evidence |
-| ----------- | ---------- | ----------- | ------ | -------- |
-| NST-01 | aimee-47-01 | Edition Stack on article; Newswire Tower on index | ✓ SATISFIED | SC1 evidence |
-| NST-02 | aimee-47-01 | Content binding through scene keys and labels | ✓ SATISFIED | SC2 evidence |
-| NST-03 | aimee-47-01 | Zero text intrusion, non-hero chapters and hero clearance | ✓ SATISFIED (non-hero) / ? hero DOM | Geometry test passes; hero DOM clearance needs e2e run at HEAD |
-| NST-04 | aimee-47-01 | Blog-family motion and size, centred | ? NEEDS HUMAN | Superseded constants per REQUIREMENTS.md:112; owner to confirm "centred" and amend SC4 |
-| NST-05 | aimee-47-01 | Click ping on visible surface | ⚠️ NEEDS HUMAN | Behavior-unverified; wiring present |
-| NST-06 | aimee-47-01 | Product-card news cards | ✓ SATISFIED | `news-pages.test.ts` and card classes |
-| NST-07 | aimee-47-01 | Dark scenes match blog; draft copy in lib/content.ts | ✓ SATISFIED | `states/paper.ts` dark flags; content in `lib/content.ts` |
-| NST-08 | aimee-47-01 | Guards: vitest and Playwright e2e | ⚠️ PARTIAL | Vitest guards pass; Playwright suite not run at HEAD |
-
-**Orphaned requirements:** none. REQUIREMENTS.md maps NST-01..NST-08 to Phase 47, all declared in aimee-47-01-PLAN.md.
+|-------------|-------------|-------------|--------|----------|
+| NST-01 | aimee-47-01 | Rotary Press + Newswire Ground Station rig identity | ✓ SATISFIED | meta.ts identities; pages rig=wire/paper; paper.ts/wire.ts unchanged |
+| NST-02 | aimee-47-01 | Scene keys + labels, ≤16 sections, fallback | ✓ SATISFIED | news-stage.ts:75; spine stateFor; lib/news.ts:114-137 parse cap + warn; lib/news.test.ts:151-167 guard passes |
+| NST-03 | aimee-47-01 | Zero non-hero intrusion; hero/1024 ≤ blog ref | ✓ SATISFIED* | Geometry evidence stands (files untouched by fix); DOM e2e gates are SC6 human items |
+| NST-04 | aimee-47-01 | LANDING pair, centred, ≤45°/keyframe | ⚠️ PRESENT | kit.ts:41-42 + wire/paper LANDING usage pass; "centred" owner visual (mandated) |
+| NST-05 | aimee-47-01 | Ping on deck/base; casestudy floor (q1/q6) | ⚠️ PRESENT | live.ts wiring + deckTop proof; drawn height + floor sign-off human |
+| NST-06 | aimee-47-01 | Product-card news cards; .tag; .news-chip gone | ✓ SATISFIED | NewsCard.tsx:29,42; zero .news-chip refs |
+| NST-07 | aimee-47-01 | Only post/end dark; sources blueprint; draft from content.ts | ✓ SATISFIED | states/paper.ts:187,196,216; content.ts news block untouched |
+| NST-08 | aimee-47-01 | Vitest + Playwright guards; tsc/lint/vitest/build pass | ⚠️ PRESENT | lib/news.test.ts guard passes this pass; tsc/lint/e2e/build not run (assignment forbids full suites); flake classification owner decision |
 
 ### Anti-Patterns Found
 
-None blocking. `.news-chip` removed as planned.
+None blocking. Paper/wire `frac()` calls are internal loop parameterization (webLoop/belt), not formation-position frac wrapping — geometry suite's full-cycle assertion covers the formation-turn concern. The `console.warn` in lib/news.ts:117 is intentional loudness (naming the story), not a stub.
+
+### Drift Since Prior Verification (448276c → 9214d5d)
+
+- `ebd9a9a` (the fix under re-verification): lib/news.ts +7/-1 (parse cap + warn), lib/news.test.ts +22 (cap guard), PLAN.md amended to HEAD names (doc-only). No rig/motion/card changes.
+- `9214d5d` (phase 49 fix, after ebd9a9a): lib/case-study-reading.ts, lib/product-case-studies.ts + tests only — outside phase 47 scope, touches no news rig, stage, card, or content-binding file. Reviewed by name; no phase-47 truth affected.
+nding file. Reviewed by name; no phase-47 truth affected.
+- Working tree: numerous unrelated .planning modifications (git status) — covered_files fingerprint covers the phase-47 files above at HEAD; none of the dirty planning files are phase-47 artifacts.
+- The fix strengthens SC2 (parse-time cap replaces silent scene-collapse from real content) but adds no visual or e2e evidence, so SC4/SC5/SC6 remain behavior-unverified exactly as before. No regression in any verified truth.
 
 ### Human Verification Required
 
-1. **NST-04 / SC4 — confirm supersession and "centred"**
-   - Test: Compare ROADMAP SC4 and the plan artifact line with `lib/rigs/kit.ts` and REQUIREMENTS.md:112.
-   - Expected: ROADMAP SC4 amended to LANDING_ORBIT and LANDING_BODY, or the owner records why the old constants stay. Owner decides whether formations are "centred".
-   - Why human: Documented owner supersession; the text and code disagree; meaning of "centred" is a design call.
-
-2. **NST-05 / SC5 — case-study floor sign-off**
-   - Test: Confirm the ping rule for the case-study rig.
-   - Expected: Owner signs off the q1 and q6 amendment (2026-11-01).
-   - Why human: Owner decision.
-
-3. **SC5 ping on the visible surface**
-   - Test: Click the /news stage and /news/[slug] stage on desktop; watch the ring draw.
-   - Expected: Rings draw on the wire plinth deck and the paper stack base; not on the floor or hidden below the plinth; rapid clicks keep the shared behaviour.
-   - Why human: Drawn height is not asserted by any test.
-
-4. **SC6 — run the e2e suite at HEAD**
-   - Test: `npx playwright test e2e/stage.spec.ts e2e/hero-clearance.spec.ts` at b8ab49f, then the full suite.
-   - Expected: All pass; record results against covered_digest `v3:sha256:6c2e64a8…`.
-   - Why human: Not executed in this verifier pass. The only hero-clearance evidence is from e18d0aa (2026-11-04).
-
-5. **SC6 e2e flake — auth-phone.spec.ts:109**
-   - Test: Owner reviews the log evidence.
-   - Expected: Owner accepts or rejects the flake classification.
-   - Why human: Judgement; no root cause recorded.
-
-6. **Responsive audit owner decision 2 (carried forward)**
-   - Test: Review `/tmp/swc-audit/results-final*-a147187`.
-   - Expected: Owner decides whether raw `div.final__floor > span` overshoot counts as a defect.
-   - Why human: Owner decision not recorded.
+Same items as prior verdict, unchanged by the fix:
+1. **NST-04 / SC4 — "centred" (owner visual)** — no test asserts centring.
+2. **NST-05 / SC5 — case-study floor surface (owner visual)** — q1/q6 recorded in code, drawn placement needs eyes.
+3. **SC6 — e2e suite at HEAD** — not executed this pass (assignment forbids full suites); orchestrator wave gates own it.
+4. **SC6 — e2e flake classification, auth-phone.spec.ts:109 (owner decision)** — recorded, not decided, per assignment.
 
 ### Gaps Summary
 
-No code gaps found. No truth FAILED, no covered artifact is missing or stubbed, and no key link is broken. The status is `human_needed` because of owner decisions (SC4 wording and "centred", SC5 floor sign-off, flake acceptance), one behavior-unverified truth (SC5 ping plane height), and an e2e suite that has not been run at HEAD.
+No FAILED truths, no missing/stubbed artifacts, no broken key links. The fix commit closes the silent-collapse path for SC2 at the source (parse cap + loud warn + pinned test), which is the only behavioral change since the prior verdict. Status stays `human_needed` because SC4 (centred), SC5 (floor surface), and SC6 (e2e verdict + flake classification) close on owner-visual or execution items that no grep can decide — the fix adds no evidence on any of the three.
 
 ---
-
-_Verified: 2026-11-12T08:21:50Z_
+_Verified: 2026-11-26T00:00:00Z_
 _Verifier: Claude (gsd-verifier)_

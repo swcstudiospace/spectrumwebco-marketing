@@ -5,7 +5,7 @@ import { projectBoard } from "@/lib/build-plan-board";
 import { acceptGenuiScene } from "@/lib/call-scene";
 import { buildPlanScene } from "@/lib/ming-build-plan-scene";
 import { stageLayout } from "@/lib/stage-float";
-import { boardFocusMemory, boardKeyAction, shouldRestoreBoardFocus, useFloatingBoard } from "@/components/draft/BuildPlanBoard";
+import { boardFocusMemory, boardKeyAction, endedBoardSnapshot, makeFrozenBoard, shouldRestoreBoardFocus, stripTransientNotice, useFloatingBoard } from "@/components/draft/BuildPlanBoard";
 import type { StageLayoutResult } from "@/lib/stage-float";
 import type { BoardPreference } from "@/lib/board-layout";
 import type { BuildPlanScene } from "@/lib/ming-build-plan-scene";
@@ -144,5 +144,27 @@ describe("BuildPlanBoard", () => {
     expect(single).toContain('aria-label="Build plan"');
     expect(single).not.toContain("Build plan structure");
     expect(single).not.toContain("Build plan live");
+  });
+
+  it("does not freeze the transient change notice into the ended board", () => {
+    const scene = buildPlanScene("video-intake");
+    const live = projectBoard({ scene, changed: true });
+    expect(live.blocks.some((block) => block.id === "change:notice")).toBe(true);
+    const frozen = makeFrozenBoard({ projection: live, pinnedIds: [], groupedOpen: false, shown: true });
+    expect(frozen.projection.blocks.some((block) => block.id === "change:notice")).toBe(false);
+    expect(frozen.projection.blocks.length).toBeGreaterThan(0);
+    const onlyNotice = stripTransientNotice(live);
+    expect(onlyNotice.blocks.some((block) => block.id === "change:notice")).toBe(false);
+  });
+
+  it("respects hide on the ended stage", () => {
+    const scene = buildPlanScene("video-intake");
+    const live = projectBoard({ scene, changed: false });
+    const hidden = makeFrozenBoard({ projection: live, pinnedIds: [], groupedOpen: false, shown: false });
+    expect(endedBoardSnapshot({ key: 7, board: hidden }, 7)).toBeNull();
+    const visible = makeFrozenBoard({ projection: live, pinnedIds: [], groupedOpen: false, shown: true });
+    expect(endedBoardSnapshot({ key: 7, board: visible }, 7)).not.toBeNull();
+    expect(endedBoardSnapshot({ key: 7, board: visible }, 8)).toBeNull();
+    expect(endedBoardSnapshot(null, 7)).toBeNull();
   });
 });

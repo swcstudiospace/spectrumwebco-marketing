@@ -247,10 +247,29 @@ function BoardBody({
   );
 }
 
-type FrozenBoard = { projection: BoardProjection; pinnedIds: string[]; groupedOpen: boolean };
+export type FrozenBoard = { projection: BoardProjection; pinnedIds: string[]; groupedOpen: boolean; shown: boolean };
+
+// The transient "Plan emphasis updated." row lives only inside the 4 s
+// emphasis window; it must never be frozen into the ended board (WR-02).
+export function stripTransientNotice(projection: BoardProjection): BoardProjection {
+  const blocks = projection.blocks.filter((block) => block.id !== "change:notice");
+  const grouped = projection.grouped.filter((block) => block.id !== "change:notice");
+  const dismissed = projection.dismissed.filter((block) => block.id !== "change:notice");
+  return { blocks, grouped, dismissed, listening: blocks.length === 0 && grouped.length === 0 && dismissed.length === 0 };
+}
+
+export function makeFrozenBoard(input: { projection: BoardProjection; pinnedIds: readonly string[]; groupedOpen: boolean; shown: boolean }): FrozenBoard {
+  return { projection: stripTransientNotice(input.projection), pinnedIds: [...input.pinnedIds], groupedOpen: input.groupedOpen, shown: input.shown };
+}
+
+// A frozen board is shown on the ended stage only when it was shown when
+// captured (hide is per-viewer visibility, D-06) and belongs to this session.
+export function endedBoardSnapshot(frozen: { key: number | undefined; board: FrozenBoard } | null, sessionKey: number | undefined): FrozenBoard | null {
+  return frozen && frozen.key === sessionKey && frozen.board.shown ? frozen.board : null;
+}
 
 function EndedBoard({ snapshot }: { snapshot: FrozenBoard }) {
-  const blocks = snapshot.groupedOpen ? [...snapshot.projection.blocks, ...snapshot.projection.grouped] : snapshot.projection.blocks;
+  const blocks = (snapshot.groupedOpen ? [...snapshot.projection.blocks, ...snapshot.projection.grouped] : snapshot.projection.blocks).filter((block) => block.id !== "change:notice");
   return (
     <section aria-label="Frozen build plan" data-build-plan-board="">
       <h2>Build plan</h2>
@@ -413,7 +432,7 @@ export function useFloatingBoard(input: {
     }
     prevShownRef.current = shown;
   }, [shown, railOpen, preference, placement.status, pinnedIds, groupedOpen]);
-  const projection = projectBoard({
+  const project = (changed: boolean) => projectBoard({
     scene: input.scene,
     lines: input.lines,
     focus: input.focus,
@@ -421,13 +440,18 @@ export function useFloatingBoard(input: {
     dismissedIds,
     checklistLine: input.checklistLine,
     beats: input.beats,
-    changed: input.changed,
+    changed,
   });
+  const projection = project(input.changed === true);
   useLayoutEffect(() => {
-    if (input.joined) snapshotStore.capture(input.sessionKey, { projection, pinnedIds, groupedOpen });
+    // Capture the projection as it would read without the transient
+    // change:notice (recomputed with changed:false so grouping also matches),
+    // together with the hide state at capture time (WR-02).
+    if (input.joined) snapshotStore.capture(input.sessionKey, makeFrozenBoard({ projection: input.changed ? project(false) : projection, pinnedIds, groupedOpen, shown }));
     else snapshotStore.finish(input.sessionKey);
   });
-  const ended = !input.joined && frozen !== null && frozen.key === input.sessionKey ? <EndedBoard snapshot={frozen.board} /> : null;
+  const endedSnapshot = endedBoardSnapshot(frozen, input.sessionKey);
+  const ended = !input.joined && endedSnapshot ? <EndedBoard snapshot={endedSnapshot} /> : null;
   if (!input.joined) return { left: null, right: null, dock: null, placement, ended };
 
   const finals = input.lines.some((row) => row.final);

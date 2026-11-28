@@ -241,6 +241,14 @@ export function relayListOpen(relayOn: boolean, step: WalletStep): boolean {
 
 export const RESTART_TEXT = "That sign-in took too long, so we started again. Choose a wallet to try again.";
 
+// True when the shared live line already announced the "nothing" sentence, so the chooser's empty-state note
+// is only the follow-up ("Open it inside your wallet app, or pick one below.") instead of the standalone
+// sentence. Keyed to the step state, never to the rendered text: a copy edit to either sentence must not flip
+// which note shows. A restart notice replaces the announced sentence, so it needs the standalone note.
+export function nothingAnnounced(state: WalletState): boolean {
+  return state.step === "nothing" && state.notice !== "restart";
+}
+
 export function shouldAutoStart(input: { autoOpen: boolean; list: readonly unknown[]; resumed: boolean; signedIn: boolean }): boolean {
   return input.autoOpen && input.list.length > 0 && !input.resumed && !input.signedIn;
 }

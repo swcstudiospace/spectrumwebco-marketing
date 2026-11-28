@@ -94,8 +94,9 @@ export function useAuthFlow(initial?: AuthFailure): AuthFlow {
     },
     [showFailure],
   );
-  // Stays busy: the page is about to navigate.
+  // Releases busy like every other completion path: Back from /account to /login must not leave the screen inert.
   const succeed = useCallback(() => {
+    busyRef.current = false;
     dispatch({ type: "succeed" });
     reportAuthEvent({ event: "sign_in", ...(methodRef.current ? { method: methodRef.current } : {}), outcome: "success" });
   }, []);

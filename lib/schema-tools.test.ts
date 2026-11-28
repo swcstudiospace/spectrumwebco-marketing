@@ -75,4 +75,18 @@ describe("tool JSON-LD", () => {
     });
     expect(tools.items.map((tool) => tool.name)).toContain("Realm");
   });
+
+  it("renders partially when a sourced fact is missing: omits the field, keeps the graph (EC-18/REG-17)", () => {
+    // A missing optional fact (licence, version, platforms) must hide that field, not fail the page:
+    // the #app node and the FAQ node stay, absent fields are omitted rather than null or "undefined".
+    for (const tool of tools.items) {
+      const graph = toolSchema(tool);
+      expect(String(appOf(tool)["@id"]), tool.slug).toContain(`/tools/${tool.slug}#app`);
+      expect(nodeOfType(graph, "FAQPage").mainEntity, tool.slug).toHaveLength(tool.faq.length);
+      expect(JSON.stringify(graph), tool.slug).not.toContain("undefined");
+    }
+    // Realm persists a version but releases on every push, so softwareVersion is omitted by rule.
+    expect(appOf(toolFor("realm"))).not.toHaveProperty("softwareVersion");
+    expect(appOf(toolFor("realm")).codeRepository).toBe(repoUrl(repoById("realm")));
+  });
 });

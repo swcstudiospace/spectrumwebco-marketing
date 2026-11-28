@@ -1,14 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useForm } from "@tanstack/react-form";
+import { useCreateStore, useSelector } from "@tanstack/react-store";
 import { AGENT } from "@/convex/lib/site";
 import { booking, contact } from "@/lib/content";
 import {
   bookingDays, canSubmitBooking, initialBookingInventory, loadBookingAvailability, reduceBookingInventory,
   type BookingInventoryAction,
 } from "@/lib/booking-availability";
+import { bookingFields, bookingSchema, issueMessage } from "@/lib/forms";
 import { must } from "@/lib/must";
-type Result = { status: string; cardUrl: string; when: string; message: string; mode: "now" | "scheduled"; email: string };
+type Result = { status: string; cardUrl: string; when: string; message: string; mode: "now" | "scheduled"; email: string; emailed: boolean };
 
 const [consentLead, consentTail = ""] = booking.consent.includes("Privacy Policy")
   ? booking.consent.split("Privacy Policy")
@@ -23,13 +26,22 @@ function readBookingResult(value: unknown) {
     cardUrl: "cardUrl" in value && typeof value.cardUrl === "string" ? value.cardUrl : undefined,
     when: "when" in value && typeof value.when === "string" ? value.when : undefined,
     message: "message" in value && typeof value.message === "string" ? value.message : undefined,
+    // EC-23: absent on older replies (treated as sent); false only when
+    // the route reports the visitor mail leg did not go through.
+    emailed: "emailed" in value && typeof value.emailed === "boolean" ? value.emailed : undefined,
   };
 }
 
 export function BookingFlow() {
-  const [inventory, setInventory] = useState(initialBookingInventory);
-  // Synchronous ownership prevents a second click/submit from using a pre-refresh render.
-  const inventoryRef = useRef(inventory);
+  // Store (alpha 0.11.4) replaces useState for booking availability: state updates
+  // are synchronous and shared without prop drilling. Alpha churn note: if
+  // @tanstack/react-store is blocked by policy, fall back to context + reducer
+  // (reduceBookingInventory in lib/booking-availability.ts is store-free, so the
+  // fallback only swaps this read/write pair). Devtools: the dev-only
+  // @tanstack/react-devtools package is never imported here, so it adds no
+  // production bundle.
+  const inventoryStore = useCreateStore(initialBookingInventory);
+  const inventory = useSelector(inventoryStore, (state) => state);
   const [busy, setBusy] = useState(false);
   const submittingRef = useRef(false);
   const [error, setError] = useState("");
@@ -43,16 +55,17 @@ export function BookingFlow() {
   const mountedRef = useRef(false);
 
   const updateInventory = useCallback((action: BookingInventoryAction) => {
-    const next = reduceBookingInventory(inventoryRef.current, action);
-    inventoryRef.current = next;
-    setInventory(next);
-  }, []);
+    inventoryStore.setState((prev) => reduceBookingInventory(prev, action));
+  }, [inventoryStore]);
 
   const refresh = useCallback(async () => {
     if (!mountedRef.current || availabilityRequestRef.current) return;
     const controller = new AbortController();
     availabilityRequestRef.current = controller;
-    const request = inventoryRef.current.request + 1;
+    // Store read (not reactive): request numbering is synchronous, like the
+    // ref it replaces, so it stays out of the dependency array — reacting to
+    // it would refetch availability on every request.
+    const request = inventoryStore.state.request + 1;
     const focused = document.activeElement;
     displacedFocusRef.current = focused instanceof HTMLElement && pickerRef.current?.contains(focused) ? focused : null;
     updateInventory({ type: "loading", request });
@@ -70,6 +83,7 @@ export function BookingFlow() {
     } finally {
       if (availabilityRequestRef.current === controller) availabilityRequestRef.current = null;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see Store read note above
   }, [updateInventory]);
 
   useEffect(() => {
@@ -117,75 +131,84 @@ export function BookingFlow() {
   const timeLabel = (iso: string) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   const zone = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "Australia/Sydney";
 
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (submittingRef.current) return;
-    const current = inventoryRef.current;
-    if (!canSubmitBooking(current)) {
-      setError(current.phase !== "ready" ? "Check availability before booking." : booking.slot.later);
-      pickerRef.current?.focus();
-      return;
-    }
-    submittingRef.current = true;
-    setBusy(true);
-    setError("");
-    const form = Object.fromEntries(new FormData(e.currentTarget).entries());
-    const controller = new AbortController();
-    bookingRequestRef.current = controller;
-    try {
-      const res = await fetch("/api/meetings", {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ ...form, mode: current.mode, starts_at: current.slot, timezone: zone, consent: form.consent ? "yes" : "", smsOptIn: form.smsOptIn === "on" }),
-      });
-      if (!res.ok) {
-        let message = res.status === 409 ? booking.states.taken : booking.states.failed;
-        let reason: string | undefined;
-        try {
-          const json = readBookingResult(await res.json());
-          message = json.message?.trim() || message;
-          reason = json.reason;
-        } catch {
-          // Error bodies are optional; HTTP status still owns conflict recovery.
+  // Form (TanStack) keeps the Zod schemas in lib/forms.ts as the field
+  // validators; the API route re-validates, so client errors only improve
+  // focus/error association. The time picker stays Store-driven (buttons, not
+  // form fields) so displaced-focus restore is untouched.
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const formElementRef = useRef<HTMLFormElement>(null);
+  const form = useForm({
+    defaultValues: { name: "", email: "", company: "", phone: "", topic: "ship", notes: "", website: "", smsOptIn: false, consent: false },
+    validators: { onChange: bookingSchema },
+    onSubmit: async ({ value: values }) => {
+      if (submittingRef.current) return;
+      const current = inventoryStore.state;
+      if (!canSubmitBooking(current)) {
+        setError(current.phase !== "ready" ? "Check availability before booking." : booking.slot.later);
+        pickerRef.current?.focus();
+        return;
+      }
+      submittingRef.current = true;
+      setBusy(true);
+      setError("");
+      const controller = new AbortController();
+      bookingRequestRef.current = controller;
+      try {
+        const res = await fetch("/api/meetings", {
+          method: "POST",
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ ...values, mode: current.mode, starts_at: current.slot, timezone: zone, consent: values.consent ? "yes" : "", smsOptIn: values.smsOptIn }),
+        });
+        if (!res.ok) {
+          let message = res.status === 409 ? booking.states.taken : booking.states.failed;
+          let reason: string | undefined;
+          try {
+            const json = readBookingResult(await res.json());
+            message = json.message?.trim() || message;
+            reason = json.reason;
+          } catch {
+            // Error bodies are optional; HTTP status still owns conflict recovery.
+          }
+          if (!mountedRef.current || controller.signal.aborted || bookingRequestRef.current !== controller) return;
+          setError(message);
+          updateInventory({ type: "rejected", reason, status: res.status });
+          if (reason === "busy" || reason === "unavailable" || res.status === 409) {
+            void refresh();
+          }
+          return;
         }
+        const payload: unknown = await res.json();
+        const json = readBookingResult(payload);
         if (!mountedRef.current || controller.signal.aborted || bookingRequestRef.current !== controller) return;
-        setError(message);
-        updateInventory({ type: "rejected", reason, status: res.status });
-        if (reason === "busy" || reason === "unavailable" || res.status === 409) {
-          void refresh();
+        if (json.ok === false) {
+          setError(json.message?.trim() || booking.states.failed);
+          updateInventory({ type: "rejected", reason: json.reason, status: res.status });
+          if (json.reason === "busy" || json.reason === "unavailable") {
+            void refresh();
+          }
+          return;
         }
-        return;
-      }
-      const payload: unknown = await res.json();
-      const json = readBookingResult(payload);
-      if (!mountedRef.current || controller.signal.aborted || bookingRequestRef.current !== controller) return;
-      if (json.ok === false) {
-        setError(json.message?.trim() || booking.states.failed);
-        updateInventory({ type: "rejected", reason: json.reason, status: res.status });
-        if (json.reason === "busy" || json.reason === "unavailable") {
-          void refresh();
+        setResult({
+          status: json.status ?? "requested",
+          cardUrl: json.cardUrl ?? "",
+          when: json.when ?? "",
+          message: json.message ?? "",
+          mode: current.mode,
+          email: values.email,
+          emailed: json.emailed ?? true,
+        });
+      } catch {
+        if (mountedRef.current && !controller.signal.aborted && bookingRequestRef.current === controller) setError(booking.states.failed);
+      } finally {
+        if (bookingRequestRef.current === controller) {
+          bookingRequestRef.current = null;
+          submittingRef.current = false;
+          if (mountedRef.current) setBusy(false);
         }
-        return;
       }
-      setResult({
-        status: json.status ?? "requested",
-        cardUrl: json.cardUrl ?? "",
-        when: json.when ?? "",
-        message: json.message ?? "",
-        mode: current.mode,
-        email: String(form.email ?? ""),
-      });
-    } catch {
-      if (mountedRef.current && !controller.signal.aborted && bookingRequestRef.current === controller) setError(booking.states.failed);
-    } finally {
-      if (bookingRequestRef.current === controller) {
-        bookingRequestRef.current = null;
-        submittingRef.current = false;
-        if (mountedRef.current) setBusy(false);
-      }
-    }
-  };
+    },
+  });
 
   if (result) {
     const live = result.mode === "now" && result.cardUrl;
@@ -196,7 +219,7 @@ export function BookingFlow() {
         {result.cardUrl && !live ? <p className="booking__when">{result.when}</p> : null}
         {result.cardUrl ? (
           <p className="body-copy">
-            {live ? booking.slot.nowNote : `We’ve emailed your video room link to ${result.email}.`} {booking.host.points[1]}.
+            {live ? booking.slot.nowNote : result.emailed ? `We’ve emailed your video room link to ${result.email}.` : "Your booking is confirmed. We couldn’t email your invitation — use the link below to join."} {booking.host.points[1]}.
           </p>
         ) : null}
         {result.cardUrl ? (
@@ -214,63 +237,157 @@ export function BookingFlow() {
   }
 
   return (
-    <form className="booking booking--bento form" onSubmit={submit} data-reveal>
+    <form
+      ref={formElementRef}
+      className="booking booking--bento form"
+      data-reveal
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitAttempted(true);
+        // handleSubmit validates first; an invalid submit then focuses the
+        // first field marked invalid, instead of the browser's default bubble.
+        void form.handleSubmit().then(() => {
+          formElementRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+        });
+      }}
+    >
       <div className="booking__bento">
         <fieldset className="booking__cell booking__cell--who">
           <legend className="booking__legend">{booking.details.eyebrow}</legend>
           <div className="form__row">
-            <label className="field" htmlFor="book-name">
-              <span className="field__label">{booking.fields.name}</span>
-              <input id="book-name" className="field__input" name="name" required minLength={2} maxLength={120} autoComplete="name" />
-            </label>
-            <label className="field" htmlFor="book-email">
-              <span className="field__label">{booking.fields.email}</span>
-              <input id="book-email" className="field__input" type="email" name="email" required maxLength={200} autoComplete="email" />
-            </label>
+            <form.Field name="name" validators={{ onBlur: bookingFields.name, onChange: bookingFields.name }}>
+              {(field) => {
+                const message = field.state.meta.isTouched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.[0] ?? field.state.meta.errorMap?.onBlur?.[0]) : undefined;
+                return (
+                  <label className="field" htmlFor="book-name">
+                    <span className="field__label">{booking.fields.name}</span>
+                    <input
+                      id="book-name"
+                      className="field__input"
+                      name="name"
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      autoComplete="name"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                      aria-invalid={message ? true : undefined}
+                      aria-describedby={message ? "book-name-error" : undefined}
+                    />
+                    {message ? <span className="booking__hint" id="book-name-error" role="alert" style={{ display: "block", color: "#b3261e" }}>{message}</span> : null}
+                  </label>
+                );
+              }}
+            </form.Field>
+            <form.Field name="email" validators={{ onBlur: bookingFields.email, onChange: bookingFields.email }}>
+              {(field) => {
+                const message = field.state.meta.isTouched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.[0] ?? field.state.meta.errorMap?.onBlur?.[0]) : undefined;
+                return (
+                  <label className="field" htmlFor="book-email">
+                    <span className="field__label">{booking.fields.email}</span>
+                    <input
+                      id="book-email"
+                      className="field__input"
+                      type="email"
+                      name="email"
+                      required
+                      maxLength={200}
+                      autoComplete="email"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                      aria-invalid={message ? true : undefined}
+                      aria-describedby={message ? "book-email-error" : undefined}
+                    />
+                    {message ? <span className="booking__hint" id="book-email-error" role="alert" style={{ display: "block", color: "#b3261e" }}>{message}</span> : null}
+                  </label>
+                );
+              }}
+            </form.Field>
           </div>
           <div className="form__row">
-            <label className="field" htmlFor="book-company">
-              <span className="field__label">{booking.fields.company}</span>
-              <input id="book-company" className="field__input" name="company" maxLength={120} autoComplete="organization" />
-            </label>
-            <label className="field" htmlFor="book-phone">
-              <span className="field__label">{booking.fields.phone}</span>
-              <input id="book-phone" className="field__input" type="tel" name="phone" maxLength={40} autoComplete="tel" />
-            </label>
-            <label className="form__consent" htmlFor="book-sms-optin" style={{ minHeight: 44 }}>
-              <input
-                id="book-sms-optin"
-                type="checkbox"
-                name="smsOptIn"
-                aria-labelledby="book-sms-optin-label"
-                aria-describedby="book-sms-optin-hint"
-              />
-              <span>
-                <span id="book-sms-optin-label">{booking.states.smsOptIn.label}</span>
-                <span className="booking__hint" id="book-sms-optin-hint" style={{ display: "block" }}>
-                  {booking.states.smsOptIn.hint}
-                </span>
-              </span>
-            </label>
+            <form.Field name="company">
+              {(field) => (
+                <label className="field" htmlFor="book-company">
+                  <span className="field__label">{booking.fields.company}</span>
+                  <input id="book-company" className="field__input" name="company" maxLength={120} autoComplete="organization" value={field.state.value} onChange={(e) => field.handleChange(e.target.value)} onBlur={field.handleBlur} />
+                </label>
+              )}
+            </form.Field>
+            <form.Field name="phone" validators={{ onBlur: bookingFields.phone, onChange: bookingFields.phone }}>
+              {(field) => {
+                const message = field.state.meta.isTouched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.[0] ?? field.state.meta.errorMap?.onBlur?.[0]) : undefined;
+                return (
+                  <label className="field" htmlFor="book-phone">
+                    <span className="field__label">{booking.fields.phone}</span>
+                    <input
+                      id="book-phone"
+                      className="field__input"
+                      type="tel"
+                      name="phone"
+                      maxLength={40}
+                      autoComplete="tel"
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      onBlur={field.handleBlur}
+                      aria-invalid={message ? true : undefined}
+                      aria-describedby={message ? "book-phone-error" : undefined}
+                    />
+                    {message ? <span className="booking__hint" id="book-phone-error" role="alert" style={{ display: "block", color: "#b3261e" }}>{message}</span> : null}
+                  </label>
+                );
+              }}
+            </form.Field>
+            <form.Field name="smsOptIn">
+              {(field) => (
+                <label className="form__consent" htmlFor="book-sms-optin" style={{ minHeight: 44 }}>
+                  <input
+                    id="book-sms-optin"
+                    type="checkbox"
+                    name="smsOptIn"
+                    aria-labelledby="book-sms-optin-label"
+                    aria-describedby="book-sms-optin-hint"
+                    checked={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.checked)}
+                    onBlur={field.handleBlur}
+                  />
+                  <span>
+                    <span id="book-sms-optin-label">{booking.states.smsOptIn.label}</span>
+                    <span className="booking__hint" id="book-sms-optin-hint" style={{ display: "block" }}>
+                      {booking.states.smsOptIn.hint}
+                    </span>
+                  </span>
+                </label>
+              )}
+            </form.Field>
           </div>
         </fieldset>
 
         <fieldset className="booking__cell booking__cell--topic">
           <legend className="booking__legend">What it’s about</legend>
-          <label className="field" htmlFor="book-topic">
-            <span className="field__label">{booking.fields.topic}</span>
-            <select id="book-topic" className="field__input field__select" name="topic" defaultValue="ship">
-              {contact.needs.map((n) => (
-                <option key={n.value} value={n.value}>
-                  {n.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field" htmlFor="book-notes">
-            <span className="field__label">{booking.fields.notes}</span>
-            <textarea id="book-notes" className="field__input field__textarea field__textarea--short" name="notes" rows={3} maxLength={2000} />
-          </label>
+          <form.Field name="topic">
+            {(field) => (
+              <label className="field" htmlFor="book-topic">
+                <span className="field__label">{booking.fields.topic}</span>
+                <select id="book-topic" className="field__input field__select" name="topic" value={field.state.value} onChange={(e) => field.handleChange(e.target.value)} onBlur={field.handleBlur}>
+                  {contact.needs.map((n) => (
+                    <option key={n.value} value={n.value}>
+                      {n.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </form.Field>
+          <form.Field name="notes">
+            {(field) => (
+              <label className="field" htmlFor="book-notes">
+                <span className="field__label">{booking.fields.notes}</span>
+                <textarea id="book-notes" className="field__input field__textarea field__textarea--short" name="notes" rows={3} maxLength={2000} value={field.state.value} onChange={(e) => field.handleChange(e.target.value)} onBlur={field.handleBlur} />
+              </label>
+            )}
+          </form.Field>
         </fieldset>
 
         <fieldset className="booking__cell booking__cell--mode">
@@ -339,20 +456,42 @@ export function BookingFlow() {
             <p className="booking__hint">Hosted by {AGENT}. She joins the embedded video room on her own.</p>
           </div>
           <div className="booking__send">
-            <label className="booking__consent" htmlFor="book-consent">
-              <input id="book-consent" type="checkbox" name="consent" required />
-              <span>
-                {consentLead}
-                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-link">
-                  Privacy Policy
-                </a>
-                {consentTail}
-              </span>
-            </label>
-            <label className="field field--trap" aria-hidden="true">
-              <span>Website</span>
-              <input type="text" name="website" tabIndex={-1} autoComplete="off" />
-            </label>
+            <form.Field name="consent" validators={{ onBlur: bookingFields.consent, onChange: bookingFields.consent }}>
+              {(field) => {
+                const message = field.state.meta.isTouched || submitAttempted ? issueMessage(field.state.meta.errors[0] ?? field.state.meta.errorMap?.onChange?.[0] ?? field.state.meta.errorMap?.onBlur?.[0]) : undefined;
+                return (
+                  <label className="booking__consent" htmlFor="book-consent">
+                    <input
+                      id="book-consent"
+                      type="checkbox"
+                      name="consent"
+                      required
+                      checked={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.checked)}
+                      onBlur={field.handleBlur}
+                      aria-invalid={message ? true : undefined}
+                      aria-describedby={message ? "book-consent-error" : undefined}
+                    />
+                    <span>
+                      {consentLead}
+                      <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-link">
+                        Privacy Policy
+                      </a>
+                      {consentTail}
+                      {message ? <span className="booking__hint" id="book-consent-error" role="alert" style={{ display: "block", color: "#b3261e" }}>{message}</span> : null}
+                    </span>
+                  </label>
+                );
+              }}
+            </form.Field>
+            <form.Field name="website">
+              {(field) => (
+                <label className="field field--trap" aria-hidden="true">
+                  <span>Website</span>
+                  <input type="text" name="website" tabIndex={-1} autoComplete="off" value={field.state.value} onChange={(e) => field.handleChange(e.target.value)} />
+                </label>
+              )}
+            </form.Field>
             <div className="form__foot">
               <button type="submit" className="btn btn--primary" disabled={busy || !canSubmitBooking(inventory)}>
                 <span className="btn__label">{busy ? booking.states.booking : mode === "now" ? booking.submit.now : booking.submit.later}</span>

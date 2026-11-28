@@ -103,6 +103,18 @@ describe("ensureMember", () => {
     expect(rows.has("u1")).toBe(true);
   });
 
+  it("keeps the row and the sign-in when the mailer throws synchronously", async () => {
+    const { client, rows } = fakeClient();
+    // A plain function that throws before returning a promise must take the same welcome-mail path as an async rejection, never the outer profile miss.
+    const mail = (() => {
+      throw new Error("sync smtp");
+    }) as unknown as (to: string, name?: string) => Promise<boolean>;
+
+    expect(await ensureMember(client, user({ email: "a@b.test" }), mail)).toBe(true);
+    expect(rows.has("u1")).toBe(true);
+    expect(authLog).toHaveBeenCalledWith({ event: "callback", outcome: "failure", note: "welcome mail" });
+  });
+
   it("logs a welcome mail that reports failure, and keeps the row and the sign-in", async () => {
     const { client, rows } = fakeClient();
 

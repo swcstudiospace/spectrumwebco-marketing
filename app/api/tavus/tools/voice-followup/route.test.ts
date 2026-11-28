@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { SAY } from "@/convex/lib/draft";
+import { SAY, TAVUS_BILLING, TAVUS_RATE_LIMITED } from "@/convex/lib/draft";
 import { must } from "@/lib/must";
 import { dryRunArgs, offlineEnv } from "@/lib/preflight";
 import { siteKey } from "@/lib/tavus";
@@ -196,6 +196,40 @@ describe("POST /api/tavus/tools/voice-followup", () => {
       callTool.mockImplementation(async (kind) => {
         if (kind === "query") return { id: "meet1" };
         throw new Error("provider failure https://private.example.test");
+      });
+      const res = await POST(call({ conversation_id: "conv1", consent: true }));
+      expect(await res.json()).toEqual({ ok: false, reason: "voice", say: SAY.voiceFailed });
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("speaks the expired message only for the expired reason", async () => {
+    callTool.mockImplementation(async (kind) => (kind === "query" ? { id: "meet1" } : { ok: false, reason: "expired" }));
+    const res = await POST(call({ conversation_id: "conv1", consent: true }));
+    expect(await res.json()).toEqual({ ok: false, reason: "expired", say: SAY.voiceExpired });
+  });
+
+  it("speaks the retry message when the action is rate-limited", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      callTool.mockImplementation(async (kind) => {
+        if (kind === "query") return { id: "meet1" };
+        throw new Error(TAVUS_RATE_LIMITED);
+      });
+      const res = await POST(call({ conversation_id: "conv1", consent: true }));
+      expect(await res.json()).toEqual({ ok: false, reason: "voice", say: SAY.voiceRateLimited });
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("keeps the generic failure message when the action reports billing", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      callTool.mockImplementation(async (kind) => {
+        if (kind === "query") return { id: "meet1" };
+        throw new Error(TAVUS_BILLING);
       });
       const res = await POST(call({ conversation_id: "conv1", consent: true }));
       expect(await res.json()).toEqual({ ok: false, reason: "voice", say: SAY.voiceFailed });

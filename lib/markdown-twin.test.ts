@@ -66,7 +66,7 @@ describe("markdownTwin", () => {
     const root = await mkdtemp(path.join(tmpdir(), "twin-"));
     roots.push(root);
     await mkdir(path.join(root, "content", "case-studies"), { recursive: true });
-    const head = "---\ntitle: T\nproduct: P\nsummary: S.\nproblem: Q.\nseoTitle: T\nseoDescription: D.\nmodified: 2026-10-19\nsources:\n  - title: R\n    path: a.md\nfaq:\n  - q: Why once?\n    a: Because.\npublished: true\n---\n";
+    const head = "---\ntitle: T\nproduct: P\nsummary: S.\nproblem: Q.\nseoTitle: T\nseoDescription: A twin fixture describing how the product runs, where it stops, and which sources support each claim in the authored body.\nmodified: 2026-10-19\nsources:\n  - title: R\n    path: a.md\nfaq:\n  - q: Why once?\n    a: Because.\npublished: true\n---\n";
     const authored = "\nIntro.\n\n## One\n\nFirst.\n\n## Two\n\nSecond.\n";
     await writeFile(path.join(root, "content", "case-studies", "plain.md"), head + authored);
     await writeFile(path.join(root, "content", "case-studies", "dup.md"), `${head}${authored}\n## faq\n\nWhy once? Because.\n`);

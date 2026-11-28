@@ -52,3 +52,26 @@ Out of scope: the call content and emails (phase 40), STOP, quiet hours and veri
 
 - A change to the glass tint, if the owner asks for one after the call, is a new piece of work, not part of this phase.
 </deferred>
+
+## Wave 3 Unit 3C hermetic leg (SPE-34650 / SPE-35597, 2026-11-21)
+
+- **Scope (hermetic only, mocked integrations):** stage/call-bar layout,
+  the ≥44px touch-target floor, and glass-tint readability asserts against
+  the fake harness (`e2e/support/fake-supabase.mjs`) in the new spec
+  `e2e/room-hermetic.spec.ts`, planned in `aimee-41-03-PLAN.md` and
+  recorded in `aimee-41-SUMMARY.md`. No route, `app/api/**` or audit-gate
+  implementation change. The 0.70 tint is pinned, never changed.
+- **Hermetically provable (results in the SUMMARY):** tint/blur constants
+  and contrast over a worst-case white frame; narrow 44px floor; pure
+  `stageLayout` geometry across 320-1920px (zones in stage, columns clear
+  of the face band, call bar in the bottom strip, PiP never intersected);
+  offline meeting shells (no blank, no sideways scroll); fake `/health`.
+- **Owner-blocked (resume):** real iPhone/Android joins, laptop columns,
+  glass over real Tavus video, the owner 0.70 sign-off or change request,
+  DPR-3 sharpness and the VoiceOver/TalkBack announcement. The joined room
+  cannot mount offline (Convex offline, no Daily session), so the joined
+  DOM and the EC-40 unsupported-browser fallback DOM are unreachable
+  hermetically and stay blocked, not assumed.
+- **Sync key (n5 §5):** `SPE-34645|SPE-34650|blocked|41`. No hosting
+  restoration is claimed. The phase is not complete until the owner fills
+  RESULTS inside phase 40's live session.

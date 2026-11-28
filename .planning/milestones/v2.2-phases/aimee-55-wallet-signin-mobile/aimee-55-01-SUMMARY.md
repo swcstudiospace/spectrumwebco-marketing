@@ -189,3 +189,47 @@ Device (none done, each needs a phone):
 - Relay on a real phone: a WalletConnect wallet from Safari and Chrome, whether iOS honours the deep link on tap 2, whether the return reaches the same tab, whether "Sign in again" recovers it, whether a wallet warns when `metadata.url` and the page origin differ.
 - Clock skew on a real phone, `pagehide` behaviour on iOS and Android, VoiceOver and TalkBack containment behind the sheet.
 - The owner's old phone: model, OS and browser version; does the page hydrate, and if not do the anchors work.
+
+## Wave 6 Unit 6B re-hardening (SPE-34659 / SPE-35597, 2026-11-21)
+
+Targeted re-verification of the four Unit 6B checks (gates/formatters skipped per assignment; code
+edited only where a check failed). Code-side results — all read, not inferred:
+
+- **Registry + excluded reasons (verified, now rendered).** `lib/auth/wallet/registry.ts` `excluded[]`
+  still carries typed reasons for all seven wallets, and `links.ts` still builds every link from
+  `walletLinkOrigin(site.url)` (canonical `https://www.spectrumweb.co`, never apex/preview) with
+  `safeNext`. Gap found: the reasons were never rendered — `WalletList.tsx` showed only the links, so
+  the EC-12 empty-state row ("registry + reasons listed") held in data/docs only. Fixed:
+  `EXCLUDED_REASON_COPY` (`registry.ts`, one plain-language clause per reason) + `ExcludedWalletNotes`
+  (`WalletList.tsx`, hook-free, plain-text list, no anchors) rendered in the picker's "Open in a wallet
+  app" section (`WalletPicker.tsx:538`). New pin in `registry.test.ts`: every excluded reason has
+  non-empty copy. Behaviour unchanged for detected wallets (plain `<li>`, not focusable, outside the
+  `a[data-wallet]` selector the e2e asserts).
+- **EC-12 no injected wallet at 320px (verified, e2e pending for the reasons list).** `e2e/auth-wallet.spec.ts:255` "without a wallet the
+  sheet lists the open-in-wallet links and a way forward" runs at 320x640, 390x844 and desktop; it
+  asserts curated order per chain, the canonical-origin hrefs, the old dead-end strings absent, and
+  `fake.requests /auth/v1/token == []` — no sign attempt. The picker `nothing` step shows the registry
+  links plus the new reasons list; nothing signs without a tap. **Correction (review WR-02):** the reasons
+  list itself has no e2e assertion — the spec never selects `[data-excluded]` — so the "reasons render" part
+  stays unit-pinned (heading + copy in `registry.test.ts`) until an e2e assertion lands; the landed
+  `[data-excluded]` check lives on the verifier record, not in the e2e spec.
+- **Message-only signing, Ethereum + Solana (verified).** `evm.ts` `ALLOWED_METHODS` is exactly
+  `eth_requestAccounts` / `eth_chainId` / `personal_sign` with `guardProvider` rejecting everything else
+  (transaction/switch denylist live only in `evm.test.ts:138` as negative cases); non-EOA signatures
+  throw `unsupported_account` before the grant; the grant is `signInWithWeb3({chain:"ethereum", …})`.
+  `solana.ts` connects before it signs (`standard:connect` / legacy `connect()` before
+  `signIn`/`signMessage`); Solana grants via `signInWithWeb3`. Unit re-run here:
+  `npx vitest run lib/auth/wallet/{registry,links,flow,evm}.test.ts` — 4 files, 121/121 passed.
+- **Zero wallet code in initial /login bundle (verified).** `WalletPanel.tsx:18` dynamic-imports
+  `WalletPicker` (picker chunk carries `eip6963:announceProvider` + `@wallet-standard/app`); `relay.ts:270`
+  is the only `@reown` dynamic import, guarded by the literal env read, with `next.config.ts:8` inlining
+  the id (blank = no library in the build); `e2e/auth-wallet.spec.ts:549` and `:571` assert no wallet/relay
+  script before the tap. Not re-measured (no build per assignment); evidence cited is the landed spec.
+- **Reown project + wallet relay stay blocked, not complete.** `relayConfigured` /
+  `NEXT_PUBLIC_REOWN_PROJECT_ID` gate means "Other wallets" is hidden without the owner's project id;
+  the live relay, live GoTrue web3 grant, on-device link taps and screen-reader checks remain the owner
+  items listed above. No hosting-restoration claim is made.
+- **Out of scope (review WR-05):** the uncommitted `package.json` / `package-lock.json` (rstack dev
+  dependencies) and `docs/auth/README.md` working-tree changes are **not** phase-55 truth and are not
+  committed by this phase. They belong to their owning lanes; adopting them here would misattribute the
+  dependencies.

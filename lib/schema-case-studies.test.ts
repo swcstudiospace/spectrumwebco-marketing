@@ -18,7 +18,7 @@ product: Test
 summary: Summary text for the study.
 problem: A problem statement.
 seoTitle: Test SEO title
-seoDescription: Test SEO description for search and answer engines.
+seoDescription: A test use case describing how the product runs, what it solves, and where it stops, in a form search and answer engines can cite.
 modified: 2026-10-20
 tags:
   - test

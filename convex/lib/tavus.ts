@@ -176,7 +176,7 @@ export async function startRoom(visit: Visit) {
     // An aborted create is ambiguous — Tavus may have created the room after
     // all — so it gets a distinct error the callers reconcile, never a plain
     // failure that would release the lease and create again.
-    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_timeout");
+    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_timeout", { cause: err });
     throw err;
   }
   if (!res.ok) {
@@ -218,7 +218,7 @@ export async function findRoom(
         signal: AbortSignal.timeout(remaining),
       });
     } catch (err) {
-      if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_lookup_timeout");
+      if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_lookup_timeout", { cause: err });
       throw err;
     }
     if (!res.ok) throw new Error(`tavus_lookup_${res.status}`);
@@ -277,7 +277,7 @@ export async function startConsentedVoice(visit: Visit) {
       }),
     });
   } catch (err) {
-    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_timeout");
+    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) throw new Error("tavus_timeout", { cause: err });
     throw err;
   }
   if (!res.ok) {

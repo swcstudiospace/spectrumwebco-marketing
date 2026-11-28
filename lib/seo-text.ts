@@ -39,7 +39,7 @@ function hardCut(text: string, max: number): string {
 // words; a headline with no break that leaves a sensible title is cut through.
 export function deriveSeoTitle(headline: string): string {
   const text = squash(headline);
-  if (text.length <= SEO_TITLE_MAX) return text;
+  if (text.length <= SEO_TITLE_MAX && (clean(text) || text === "")) return text;
 
   for (let end = SEO_TITLE_MAX; end >= TITLE_CLAUSE_MIN; end--) {
     if (!CLAUSE_BREAKS.some((sep) => text.startsWith(sep, end))) continue;

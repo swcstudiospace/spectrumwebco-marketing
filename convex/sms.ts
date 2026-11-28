@@ -192,7 +192,8 @@ export const confirmOptin = mutation({
       pendingMeetings: [],
       updatedAt: now,
     });
-    const due = nextSmsWindow(now) ?? now;
+    const due = nextSmsWindow(now);
+    if (due === null) return { ok: true as const, confirmed: true as const };
     for (const entry of row.pendingMeetings ?? []) {
       const id = ctx.db.normalizeId("meetings", entry);
       if (!id) continue;
@@ -233,6 +234,49 @@ export const releaseOptin = mutation({
     if (!row || row.stopped || typeof row.confirmedAt === "number") return { ok: true as const };
     await ctx.db.patch(row._id, { optinDueAt: undefined, updatedAt: Date.now() });
     return { ok: true as const };
+  },
+});
+// Quiet-hours hold for the opt-in confirmation text (WR-04): mirror the
+// plan path (voice:schedulePlanSms). The due time moves to the next Sydney
+// window and the optin-sms notify is rescheduled there, instead of
+// releaseOptin clearing the due time and losing the text overnight. Null
+// means no time-zone data: hold (keep the due time, schedule nothing).
+export const scheduleOptinSms = mutation({
+  args: { secret: v.string(), phone: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const now = Date.now();
+    const id = ctx.db.normalizeId("meetings", args.meetingId);
+    if (!id || !(await ctx.db.get(id))) return { ok: false as const, at: null as number | null };
+    const row = await ctx.db
+      .query("smsConsents")
+      .withIndex("by_phone", (q) => q.eq("phone", args.phone))
+      .first();
+    if (!row || row.stopped || typeof row.confirmedAt === "number") return { ok: false as const, at: null as number | null };
+    const at = nextSmsWindow(now);
+    if (at === null) return { ok: false as const, at: null as number | null };
+    await ctx.db.patch(row._id, { optinDueAt: at, updatedAt: now });
+    await ctx.scheduler.runAt(at, notifyRef, { id, kind: "optin-sms" });
+    return { ok: true as const, at };
+  },
+});
+
+// Quiet-hours hold for the post-YES invite text (WR-04), mirroring
+// voice:schedulePlanSms: reschedule the invite-sms notify at the next
+// Sydney window instead of dropping the text. Delivery re-checks consent
+// and call end, so a held invite for a meeting that has since ended sends
+// nothing. Null means no time-zone data: hold (schedule nothing).
+export const scheduleInviteSms = mutation({
+  args: { secret: v.string(), meetingId: v.string() },
+  handler: async (ctx, args) => {
+    guard(args.secret);
+    const now = Date.now();
+    const id = ctx.db.normalizeId("meetings", args.meetingId);
+    if (!id || !(await ctx.db.get(id))) return { ok: false as const, at: null as number | null };
+    const at = nextSmsWindow(now);
+    if (at === null) return { ok: false as const, at: null as number | null };
+    await ctx.scheduler.runAt(at, notifyRef, { id, kind: "invite-sms" });
+    return { ok: true as const, at };
   },
 });
 

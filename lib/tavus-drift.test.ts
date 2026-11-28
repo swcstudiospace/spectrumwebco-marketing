@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { must } from "@/lib/must";
-import { diffPal, fingerprint, hasDrift, type PalExpectation, type PalLive } from "./tavus-drift";
+import { diffPal, fingerprint, hasDrift, hasIncomplete, type PalExpectation, type PalLive } from "./tavus-drift";
 
 // Authored tool shapes mirror scripts/tavus-pal.mjs (delivery.api with url,
 // method, header auth and body_template; parameters with properties and
@@ -148,6 +148,7 @@ const FIELDS = [
   "documents",
   "chapter_documents",
   "layers.mcp.connectors",
+  "layers.mcp.connector_tools",
 ];
 
 const recapApi = (current: { liveTools: FixtureTool[] | null }) => {
@@ -686,5 +687,60 @@ describe("diffPal", () => {
     const rows = diffPal(withoutEnv, { ...live(), liveChapterDocuments: null });
     expect(rows.map((row) => row.field)).not.toContain("chapter_documents");
     expect(hasDrift(rows)).toBe(false);
+  });
+  it("compares connector tool scope, not just connector ids (WR-01)", () => {
+    const withTools: PalExpectation = {
+      ...expected,
+      mcpConnectors: ["cb-1"],
+      mcpConnectorTools: { "cb-1": ["save_issue"] },
+    };
+    const current = live();
+    current.liveMcpConnectors = ["cb-1"];
+    current.liveMcpConnectorTools = { "cb-1": ["save_issue"] };
+    expect(diffPal(withTools, current).find((row) => row.field === "layers.mcp.connector_tools")).toMatchObject({
+      status: "ok",
+      expected: "cb-1: save_issue",
+    });
+    current.liveMcpConnectorTools = { "cb-1": ["delete_issue", "save_issue"] };
+    const widened = diffPal(withTools, current);
+    expect(widened.find((row) => row.field === "layers.mcp.connector_tools")).toMatchObject({
+      status: "drift",
+      live: "cb-1: delete_issue, save_issue",
+    });
+    expect(widened.find((row) => row.field === "layers.mcp.connectors")).toMatchObject({ status: "ok" });
+    expect(hasDrift(widened)).toBe(true);
+    const unreadable = live();
+    unreadable.liveMcpConnectors = ["cb-1"];
+    unreadable.liveMcpConnectorTools = { "cb-1": "save_issue" };
+    expect(diffPal(withTools, unreadable).find((row) => row.field === "layers.mcp.connector_tools")).toMatchObject({
+      status: "unknown",
+    });
+  });
+
+  it("marks malformed conferencing values unknown, never ok (WR-03)", () => {
+    const current = live();
+    const layers = current.pal.layers as Record<string, Record<string, unknown>>;
+    layers.conferencing = { username: { email: "x@y.z" }, allowlist: { email: "x@y.z" } };
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === "conferencing.username")).toMatchObject({ status: "unknown" });
+    expect(rows.find((row) => row.field === "conferencing.allowlist")).toMatchObject({ status: "unknown" });
+    expect(hasDrift(rows)).toBe(false);
+    expect(hasIncomplete(rows)).toBe(true);
+    const bare = live();
+    expect(diffPal(expected, bare).find((row) => row.field === "conferencing.allowlist")).toMatchObject({ status: "ok" });
+  });
+
+  it("distinguishes unreadable live data from a real pass (WR-02)", () => {
+    expect(hasIncomplete(diffPal(expected, live()))).toBe(false);
+    const current = live();
+    const layers = current.pal.layers as Record<string, Record<string, unknown>>;
+    delete layers.knowledge_base;
+    const rows = diffPal(expected, current);
+    expect(rows.find((row) => row.field === "layers.knowledge_base")?.status).toBe("unknown");
+    expect(hasDrift(rows)).toBe(false);
+    expect(hasIncomplete(rows)).toBe(false);
+    const unreadable = diffPal(expected, { ...live(), liveTools: null });
+    expect(hasDrift(unreadable)).toBe(false);
+    expect(hasIncomplete(unreadable)).toBe(true);
   });
 });

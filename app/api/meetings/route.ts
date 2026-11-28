@@ -2,7 +2,7 @@ import { cardPath, emailCardPath } from "@/convex/lib/draft";
 import { AGENT } from "@/convex/lib/site";
 import { TAVUS_REQUEST_MS } from "@/convex/lib/tavus";
 import { booking, contact, site } from "@/lib/content";
-import { convexCall, ConvexUnavailable } from "@/lib/convex/server";
+import { convexCall, convexErrorName, ConvexTimeout, ConvexUnavailable } from "@/lib/convex/server";
 import { BodyError, EMAIL, PHONE, canonicalOrigin, readBody, reply, text } from "@/lib/http";
 import { icsInvite } from "@/lib/ics";
 import { mailMeeting } from "@/lib/mailers";
@@ -50,12 +50,19 @@ export async function POST(request: Request) {
   const consent = ["yes", "true", "on"].includes(text(body.consent, 10));
   const smsOptIn = body.smsOptIn === true || ["yes", "true", "on"].includes(text(body.smsOptIn, 10));
 
+  // EC-04/REG-04: missing or malformed email/consent (and a malformed
+  // phone, when one is supplied) is rejected before any Convex call.
+  // Missing phone is valid: the form labels it "Phone (optional)".
   if (name.length < 2 || !EMAIL.test(email) || (phone && !PHONE.test(phone)) || !consent) {
+    console.error("meetings validation failed", { hop: "meetings-validate", error: "ValidationError" });
     return reply({ ok: false, message: booking.states.failed }, 422);
   }
 
   const status = await bookingStatus();
-  if (!status.db) return reply({ ok: false, message: booking.states.failed }, 503);
+  if (!status.db) {
+    console.error("meetings booking status unavailable", { hop: "convex", error: "ConvexUnavailable" });
+    return reply({ ok: false, message: booking.states.failed }, 503);
+  }
   if (mode === "now" && !status.now) return reply({ ok: false, reason: "unavailable", message: notice.unavailable }, 503);
 
   let start = new Date();
@@ -65,7 +72,7 @@ export async function POST(request: Request) {
     try {
       open = await openSlots();
     } catch (err) {
-      console.error("meetings slots failed", { reason: err instanceof Error ? err.message : String(err) });
+      console.error("meetings slots failed", { hop: "convex", error: convexErrorName(err) });
       return reply({ ok: false, message: booking.states.failed }, 503);
     }
     if (Number.isNaN(start.getTime()) || !open.some((s) => s.getTime() === start.getTime())) {
@@ -97,12 +104,17 @@ export async function POST(request: Request) {
       smsOptIn,
     }, { timeoutMs: BOOK_DEADLINE_MS });
   } catch (err) {
+    // EC-19/20: the strict convexCall path maps ConvexUnavailable and
+    // ConvexTimeout (never retried) to an explicit 503. The log carries
+    // the error name only; instanceof is authoritative because the
+    // ConvexUnavailable class does not set Error.name.
+    const unavailable = err instanceof ConvexUnavailable;
+    const timedOut = err instanceof ConvexTimeout;
     console.error("meeting book failed", {
       hop: "convex",
-      unavailable: err instanceof ConvexUnavailable,
-      error: err instanceof Error ? err.message : String(err),
+      error: convexErrorName(err),
     });
-    return reply({ ok: false, message: booking.states.failed }, 500);
+    return reply({ ok: false, message: booking.states.failed }, unavailable || timedOut ? 503 : 500);
   }
   if (!result.ok) {
     if (result.reason === "rate_limited") return reply({ ok: false, reason: result.reason, message: notice.rate_limited }, 429);
@@ -153,8 +165,12 @@ export async function POST(request: Request) {
       issue: result.error ? result.error : undefined,
     },
   );
+  // EC-23/REG-22: a failed mail leg never claims "email sent". The
+  // booking persists and the reply carries the emailed flag for the
+  // visitor leg; the log carries hop + error name only, no PII.
+  const emailed = Boolean(mailed[1]);
   if (mailed.some((sent) => !sent)) {
-    console.error("meeting mail failed", { hop: "mail", id: result.id, state: result.status, sent: mailed });
+    console.error("meeting mail failed", { hop: "mail", error: "MailSendFailed" });
   }
 
   // Double opt-in (OPTIN-02): after the mail, and only when this request's
@@ -172,7 +188,7 @@ export async function POST(request: Request) {
       console.error("sms optin request failed", {
         hop: "sms-optin",
         id: result.id,
-        reason: err instanceof Error ? err.message : String(err),
+        error: convexErrorName(err),
       });
     }
   }
@@ -186,6 +202,7 @@ export async function POST(request: Request) {
     status: result.status,
     cardUrl,
     when,
+    emailed,
     message: cardUrl ? (mode === "now" ? booking.states.joinNow : booking.confirm.title) : booking.states.pending,
   });
 }

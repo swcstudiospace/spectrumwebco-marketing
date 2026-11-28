@@ -19,7 +19,8 @@ function refused(reason: string, pending = false) {
 
 // Twilio documents these as rejected or unprocessed requests (429 is not processed), so the claim may be released.
 // Everything else, including 405, 408, 425, redirects, 5xx and nominal success without a usable SID, stays pending.
-const DEFINITE_REFUSAL = new Set([400, 401, 403, 404, 422, 429]);
+// 402 means the account cannot dial at all (billing/usage cap): a do-not-retry refusal that must release the claim.
+const DEFINITE_REFUSAL = new Set([400, 401, 402, 403, 404, 422, 429]);
 
 export async function POST(request: Request) {
   if (!authorised(request)) return unauthorised();

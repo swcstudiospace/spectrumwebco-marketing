@@ -52,6 +52,7 @@ status: complete
 - Secret-pattern scan over `MEETINGS-SETUP.md` and the three phase 38 SUMMARY files for `sk-` and `tvs-` prefixes, long hex or base64 tokens, an `x-site-key` value and email-style addresses (excluding the public business and handle names): no match.
 
 ## Evidence map (PROV-01 to PROV-07)
+> Superseded corpus counts (record kept, not rewritten): this map describes the 2026-10-14 corpus (38 documents, six chapter decks). The 2026-11-19 republish recorded in `MEETINGS-SETUP.md` supersedes it — 48 documents (37 manifest plus eleven chapter decks) and an eleven-entry `TAVUS_CHAPTER_DOCUMENTS` — and HEAD `CHAPTERS` is eleven decks (`how-we-build` plus ten plan decks).
 
 Independent re-checks were run by the orchestrator after the plan 02 executor reported success; they are marked (O).
 
@@ -84,3 +85,17 @@ Plan 03 was run by the orchestrator inline rather than by an executor agent: one
 ---
 *Phase: aimee-38-pal-re-provisioning-and-knowledge-base*
 *Completed: 2026-10-14*
+
+## Unit 2B local hardening refresh (2026-11-21, SPE-34647 / graph SPE-35597)
+
+Local scope only, mocked/no provider writes: `scripts/tavus-pal.mjs --dry-run` (meet) and `--dry-run --outbound` (voice), local manifest via `listDocuments()` (`lib/ming-kb.ts`), and grep over `scripts/tavus-pal.mjs`. CONTEXT and the three PLANs are unchanged: they already name these local checks (CONTEXT D-12, plan 38-02 task verifies); this refresh only records fresh local results against ROADMAP criteria 1–4. Criterion 5 stays owner-live on the phase 40 call. No live `--check`, recrawl, or provisioning ran; no hosting claim.
+
+| Criterion | Local result | Evidence (command + result) |
+|---|---|---|
+| 1 — meet PAL: no conferencing/invite identity, in-video prompt; voice PAL: FIX-01 voice tool, no presentation/Magic Canvas | PASS (local payload) | `node scripts/tavus-pal.mjs --dry-run` exit 0; `grep -i conferenc` over both dry-run payloads: no match (exit 1); meet capabilities `presentation: attached`, `magic_canvas: attached`; voice (`--dry-run --outbound`) capabilities `presentation: detached`, `magic_canvas: detached`, `internet_search: attached`, `memory: attached`; voice payload carries `swc_prepare_voice_followup` (native boolean `consent`). Prompt budget: meet `System prompt: 19768 characters, about 4942 tokens`, voice `about 4935 tokens` — both under 5,000. |
+| 2 — no `docs/ming/README.md` document and no operator-instruction doc under `swc-ming`; manifest + chapters ready | PASS (local manifest) | `listDocuments()` returned 37 slugs `00-ming-brief`…`36-mock-meeting-ming`, `has README: false` (`documentSlug()` returns null for `readme.md`, `lib/ming-kb.ts:23`), `has 31-build-plan-and-checklist: true`. `docs/ming/README.md` remains in the repo as the corpus index only and is never served or crawled. Chapter decks: `docs/ming/presentations/` holds 11 PDFs covering every plan id (`how-we-build`, `video-intake`, `convex-and-supabase`, `rag-assistant`, `consented-voice`, `member-dashboard`, `omega-prime`, `substrate`, `swarm`, `purple-team`, `ming`). Note: the dry-run manifest fetch against the live site returned `GET https://www.spectrumweb.co/ming/kb -> 402` (known hosting/billing state, not a code failure); the local manifest above is the corpus of record. |
+| 3 — both `--check` commands exit 0 against live payloads | NOT RUN (owner-live) | Not executed: `--check` needs live Tavus + Sydney secrets and is a provider call; per assignment no live `--check`, recrawl, or provisioning (no provider writes). Prior live proof stands in this SUMMARY (meet 0 drift/102 ok/1 unknown, voice 0 drift/101 ok/1 unknown). Local proxy: both dry-runs exit 0 today, so the payload shape `--check` compares is unchanged. |
+| 4 — Sydney Convex `loyal-scorpion-703` env points at provisioned PALs/face, secrets set (names only) | NOT RUN (owner-live) | Not re-read: requires a Convex CLI call with Sydney credentials. Prior proof stands (Task 1 above: ids read back, chapter map byte-identical, secrets confirmed by name). No env was written in this refresh. |
+| 5 — Ming speaks the SI wording + in-video positions on the first live call (phase 40) | blocked-owner-live | Resume: `/gsd-verify-work 38` after the phase 40 live call. Not marked complete. |
+
+Additional local checks (EC-03/REG-03, KB/manifest): the `/ming/kb` JSON manifest (`app/ming/kb/route.ts`) lists only documents `listDocuments()` can read from `docs/ming/`, so a missing chapter doc cannot produce a dead link; `app/ming/kb/route.test.ts` returns a plain-text 404 for missing/README slugs. Tools enum: the dry-run in-room tools are present — `swc_lookup_build_plan`, `swc_compare_shapes`, `swc_capture_beat`, `swc_readback`, `swc_confirm_draft`, `swc_pace`, `swc_note_split`, `swc_prepare_voice_followup`, `swc_send_resource`, `swc_followup_preference`, `swc_screen_observed`, `swc_recall_hindsight` — plus the `swc_screen_observed` visual tool prompt. Gates/formatters skipped per assignment; the orchestrator verifies at wave end.

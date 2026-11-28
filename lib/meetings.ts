@@ -403,7 +403,8 @@ export async function sendPlanLinkText(meeting: Meeting): Promise<void> {
 
 // Double opt-in confirmation send (OPTIN-02): exactly one link-free text
 // per outstanding request, claimed on optin:<id>:<due> so a retried notify
-// never texts twice. A refusal before the claim on quiet hours, a missing
+// never texts twice. Quiet hours holds the due time to the next Sydney
+// window (sms:scheduleOptinSms) instead of dropping the text; a missing
 // config or an alphanumeric sender releases the due time instead of holding
 // the number for 24 h on a text that never went out.
 let optinSenderWarned = false;
@@ -445,8 +446,8 @@ export async function sendOptinText(meeting: Meeting): Promise<void> {
     // marked sent, means another notify owns the text.
     if (due === undefined || (consent.optinSentAt !== undefined && consent.optinSentAt >= due)) return;
     if (smsQuietHours()) {
-      await convexCall("mutation", "sms:releaseOptin", { secret, phone: to }).catch((err) =>
-        console.error("meeting optin sms release write failed", { hop: "optin-sms-release-quiet-hours", id: meeting._id, error: errorName(err) }),
+      await convexCall("mutation", "sms:scheduleOptinSms", { secret, phone: to, meetingId: m._id }).catch((err) =>
+        console.error("meeting optin sms quiet hold failed", { hop: "optin-sms-quiet-hold", id: meeting._id, error: errorName(err) }),
       );
       return;
     }
@@ -590,7 +591,15 @@ export async function sendInviteText(meeting: Meeting): Promise<void> {
       return;
     }
     if (!smsAllowed(consent, "invite")) return;
-    if (smsQuietHours()) return;
+    if (smsQuietHours()) {
+      await convexCall("mutation", "sms:scheduleInviteSms", { secret, meetingId: m._id }).catch((err) =>
+        console.error("meeting invite sms quiet hold failed", { hop: "invite-sms-quiet-hold", id: meeting._id, error: errorName(err) }),
+      );
+      return;
+    }
+    // The invite shares the per-call SMS budget with the plan texts: every
+    // sms: ledger entry counts, including a recorded sms:invite.
+    if ((m.resourcesSent ?? []).filter((entry) => entry.startsWith("sms:")).length >= SMS_MAX_PER_CALL) return;
     const token = m.cardToken ?? "";
     if (!/^[a-f0-9]{32}$/.test(token)) return;
     const origin = (m.siteUrl || site.url).replace(/\/$/, "");
@@ -639,6 +648,20 @@ export async function sendInviteText(meeting: Meeting): Promise<void> {
         reason: errorName(err),
       }),
     );
+    // Record the invite against the per-call budget. Best-effort like every
+    // other marker write: the text already went out, so a lost mark only
+    // weakens the budget, never re-sends. Without a Tavus conversation
+    // there is no ledger row to mark (pre-call invite).
+    const conversationId = m.tavusConversationId;
+    if (conversationId) {
+      await convexCall("mutation", "draft:markResourceSent", { secret, conversationId, plan: "sms:invite" }).catch((err) =>
+        console.error("meeting invite sms budget mark failed", {
+          hop: "invite-sms",
+          id: meeting._id,
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
+    }
   } catch {
     console.error("meeting invite sms failed", { hop: "invite-sms", id: meeting._id });
   }

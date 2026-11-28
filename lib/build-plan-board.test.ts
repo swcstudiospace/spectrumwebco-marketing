@@ -51,6 +51,17 @@ describe("projectBoard", () => {
     expect(board.blocks.some((block) => block.text.includes("sk-"))).toBe(false);
   });
 
+  it("drops spaced and non-canonical secret-shaped beats", () => {
+    const cases = ["api key alone", "api  key with spaces", "api\tkey tabbed", "sk_live_x42", "sk live spaced", "token hunter2"];
+    for (const text of cases) {
+      const scene = sceneWith(1);
+      scene.draftLines = [text];
+      const board = projectBoard({ scene });
+      expect(board.blocks.some((block) => block.text === text), text).toBe(false);
+      expect(JSON.stringify(board), text).not.toContain("sk_live");
+    }
+  });
+
   it("keeps a pin and a dismissal across the next focus", () => {
     const scene = sceneWith(10);
     const pinned = projectBoard({

@@ -18,6 +18,8 @@ const requestOptin = makeFunctionReference<"mutation", Record<string, unknown>, 
 const confirmOptin = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; confirmed: boolean }>("sms:confirmOptin");
 const markOptinSent = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:markOptinSent");
 const releaseOptin = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:releaseOptin");
+const scheduleOptinSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; at: number | null }>("sms:scheduleOptinSms");
+const scheduleInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; at: number | null }>("sms:scheduleInviteSms");
 const recordInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean; duplicate: boolean }>("sms:recordInviteSms");
 const confirmInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:confirmInviteSms");
 const releaseInviteSms = makeFunctionReference<"mutation", Record<string, unknown>, { ok: boolean }>("sms:releaseInviteSms");
@@ -827,6 +829,40 @@ describe("sms confirmOptin", () => {
       expect(row?.optinCode).toMatch(/^\d{4}$/);
     });
   });
+
+  it("holds (schedules nothing) when nextSmsWindow is null instead of sending now", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-01T02:00:00Z"));
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        optinCode: "4821",
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now,
+        optinSentAt: now,
+        optinCount: 1,
+        pendingMeetings: [id],
+        updatedAt: now,
+      });
+    });
+    const spy = vi.spyOn(Intl, "DateTimeFormat").mockImplementation((() => {
+      throw new Error("no tz data");
+    }) as unknown as typeof Intl.DateTimeFormat);
+    let result: { ok: boolean; confirmed: boolean };
+    try {
+      result = await t.mutation(confirmOptin, { secret: SECRET, phone: "61412345678", code: "4821", sid: "SMNULL" });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(result).toEqual({ ok: true, confirmed: true });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+  });
 });
 
 describe("sms opt-in code projection", () => {
@@ -961,5 +997,102 @@ describe("sms invite claim-then-confirm", () => {
       ok: true,
       duplicate: true,
     });
+  });
+});
+
+describe("sms: scheduleOptinSms / scheduleInviteSms quiet-hours hold (WR-04)", () => {
+  const QUIET = new Date("2026-10-09T12:00:00Z");
+  const NEXT_OPEN = Date.parse("2026-10-09T21:00:00Z");
+
+  it("holds the opt-in text to 08:00 Sydney, moving the due time instead of releasing it", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(QUIET);
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        optinCode: "4821",
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now,
+        optinCount: 1,
+        pendingMeetings: [id],
+        updatedAt: now,
+      });
+    });
+    expect(await t.mutation(scheduleOptinSms, { secret: SECRET, phone: "61412345678", meetingId: id })).toEqual({
+      ok: true,
+      at: NEXT_OPEN,
+    });
+    expect((await rowFor(t, "61412345678"))?.optinDueAt).toBe(NEXT_OPEN);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id, kind: "optin-sms" });
+  });
+
+  it("holds the invite text to 08:00 Sydney instead of dropping it", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(QUIET);
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    expect(await t.mutation(scheduleInviteSms, { secret: SECRET, meetingId: id })).toEqual({
+      ok: true,
+      at: NEXT_OPEN,
+    });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toContainEqual({ id, kind: "invite-sms" });
+  });
+
+  it("holds (schedules nothing, keeps the due time) when there is no tz data", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(QUIET);
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("smsConsents", {
+        phone: "61412345678",
+        consentedAt: 0,
+        kinds: [],
+        stopped: false,
+        optinDueAt: now,
+        optinCount: 1,
+        pendingMeetings: [id],
+        updatedAt: now,
+      });
+    });
+    const spy = vi.spyOn(Intl, "DateTimeFormat").mockImplementation((() => {
+      throw new Error("no tz data");
+    }) as unknown as typeof Intl.DateTimeFormat);
+    let optin: { ok: boolean; at: number | null };
+    let invite: { ok: boolean; at: number | null };
+    try {
+      optin = await t.mutation(scheduleOptinSms, { secret: SECRET, phone: "61412345678", meetingId: id });
+      invite = await t.mutation(scheduleInviteSms, { secret: SECRET, meetingId: id });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(optin).toEqual({ ok: false, at: null });
+    expect(invite).toEqual({ ok: false, at: null });
+    expect((await rowFor(t, "61412345678"))?.optinDueAt).toBe(now);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
+  });
+
+  it("refuses a stopped or confirmed row and an unknown meeting", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(QUIET);
+    const t = convexTest(schema, modules);
+    const id = await seedMeeting(t, { phone: "0412 345 678", smsOptIn: true });
+    expect(await t.mutation(scheduleInviteSms, { secret: SECRET, meetingId: "missing" })).toEqual({ ok: false, at: null });
+    await t.mutation(recordStop, { secret: SECRET, phone: "61412345678" });
+    expect(await t.mutation(scheduleOptinSms, { secret: SECRET, phone: "61412345678", meetingId: id })).toEqual({
+      ok: false,
+      at: null,
+    });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(notifyBodies()).toEqual([]);
   });
 });

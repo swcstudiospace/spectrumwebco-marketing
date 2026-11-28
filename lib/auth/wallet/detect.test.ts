@@ -328,9 +328,11 @@ describe("walletBrowserAction", () => {
     expect(walletBrowserAction({ walletBrowser: "metamask" }, [sol, eth, wallet("solana", "phantom", "Phantom")])).toBe(eth);
   });
 
-  it("falls back to the first wallet in a wallet browser with an unmatched name, and is null when nothing was injected", () => {
-    const first = wallet("ethereum", null, "Odd");
-    expect(walletBrowserAction({ walletBrowser: "metamask" }, [first, wallet("ethereum", "trust", "Trust")])).toBe(first);
+  it("is null when the wallet browser was not injected, leaving the full list instead of guessing list[0]", () => {
+    expect(walletBrowserAction({ walletBrowser: "metamask" }, [wallet("ethereum", null, "Odd"), wallet("ethereum", "trust", "Trust")])).toBeNull();
+    // Even with a single other wallet: the single action must never name a wallet this browser is not.
+    const only = wallet("ethereum", "trust", "Trust");
+    expect(walletBrowserAction({ walletBrowser: "metamask" }, [only])).toBeNull();
     expect(walletBrowserAction({ walletBrowser: "metamask" }, [])).toBeNull();
   });
 });

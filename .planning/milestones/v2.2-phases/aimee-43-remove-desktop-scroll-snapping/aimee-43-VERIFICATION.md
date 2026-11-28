@@ -1,66 +1,75 @@
 ---
 phase: aimee-43-remove-desktop-scroll-snapping
-verified: 2026-10-31T00:00:00Z
+verified: 2026-11-26T00:00:00Z
 status: passed
 score: 3/3 roadmap success criteria verified; SCR-01, SCR-02, SCR-03 verified
-covered_files: [".planning/phases/aimee-43-remove-desktop-scroll-snapping/aimee-43-01-PLAN.md", ".planning/phases/aimee-43-remove-desktop-scroll-snapping/aimee-43-01-SUMMARY.md", "lib/motion/index.ts"]
-covered_digest: "v3:sha256:0b2623bc2ac3349cb4fbc9247f10f05325a21179513dbe0e766a1ffd83272955"
+covered_files: [".planning/milestones/v2.2-REQUIREMENTS.md", ".planning/milestones/v2.2-phases/aimee-43-remove-desktop-scroll-snapping/aimee-43-01-PLAN.md", ".planning/milestones/v2.2-phases/aimee-43-remove-desktop-scroll-snapping/aimee-43-01-SUMMARY.md", "app/globals.css", "lib/motion/index.ts", "lib/motion/snap.ts"]
+covered_digest: "v3:sha256:4376f7d19ac9706ab4b3727c1771641841c8513c2ae0885b3202726ebb6185d3"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: human_needed
-  previous_score: 8/9
+  previous_status: passed
+  previous_score: 3/3
   gaps_closed: []
   gaps_remaining: []
   regressions: []
 ---
 
-# Phase 43: Remove Desktop Scroll Snapping — Verification
+# Phase 43: Remove Desktop Scroll Snapping — Re-Verification (HEAD)
 
-**Phase goal (ROADMAP.md, Phase 43, `Type: Code (executable now; no provider write)`):** desktop wheel and trackpad scrolling is native; no script cancels a wheel event or moves the page onto a text block.
-**Requirements:** SCR-01, SCR-02, SCR-03 (.planning/REQUIREMENTS.md:49-51).
-**Commit under test:** HEAD `dea6f92`. Removal commit: `f95d550` (PR #31), which deleted `lib/motion/sticky.ts`, `lib/motion/detent.ts`, `lib/motion/detent.test.ts` (386 deletions) and 2 lines of `lib/motion/index.ts`.
+**Phase Goal:** Scrolling a page with the mouse wheel or a trackpad on a desktop is fully native: no script cancels a wheel event or moves the page onto a text block, so the page stops exactly where the visitor's scroll ends.
+**Requirements:** SCR-01, SCR-02, SCR-03 (.planning/milestones/v2.2-REQUIREMENTS.md:58-60).
+**Commit under test:** HEAD `c9628b8` (this re-verification checked the live tree; the removal commit `f95d550` / PR #31 landed 2026-10-14 and its state is intact at HEAD — see evidence below).
+**Method:** source-to-requirement inspection on CURRENT tree + recorded runtime evidence (SUMMARY wheel probe 2026-10-14 + owner UAT). No full npm test/lint/build run per batch constraint; no fabricated checks claimed.
 
-## Why the previous `human_needed` is withdrawn
+## Observable Truths
 
-The previous refresh set `human_needed` because of (a) the owner's desktop scroll check and (b) a wheel-probe re-run. Both are recorded or non-code. The owner's live check is recorded and passed in `aimee-43-UAT.md` (result `pass`, 2026-10-14: "Gone: it scrolls freely"), and STATE.md records the owner confirming Phase 43 on production. This is recorded human acceptance, so it covers the human item. The Phase 43 Type is `Code`, and a live provider call or device check is not a criterion here. The wheel-probe re-run is not a code-level criterion, so it does not block `passed`.
+| #   | Truth   | Status     | Evidence       |
+| --- | ------- | ---------- | -------------- |
+| 1 | SCR-01: Desktop wheel/trackpad scrolling is native — no page script cancels a wheel event, no text block holds the page, no glide/spring after input; a flick ends where native scrolling puts it. | ✓ VERIFIED | Live tree at HEAD: the only wheel listeners in lib/app/components/scripts are passive: `lib/motion/index.ts:17` INTENT array (wheel among passthrough types), registered `lib/motion/index.ts:61` `addEventListener(type, release, { passive: true })`; `lib/motion/idle.ts:3` WAKE + `:62` `addEventListener(type, onInput, { passive: true, capture: true })`. Neither calls `preventDefault` or moves scroll. Repo-wide grep for `addEventListener("wheel"` / `onWheel` handlers in lib/app/components/scripts returns nothing outside these passive arrays. Remaining `preventDefault` in lib/motion are submit/click/keydown: `lib/motion/contact.ts:26`, `lib/motion/faq.ts:191`, `lib/motion/faq.ts:215`, `lib/motion/forms.ts:30` — none on wheel. No CSS scroll-snap anywhere in app/lib/components. Runtime proof is recorded, not re-run here: SUMMARY probe 2026-10-14 (40-event flick 1,578px ending at exactly 1,578 with 0/40 cancelled on `/`, `/services`, `/about`; before: 989 with 31/40 cancelled) plus owner UAT pass 2026-10-14 ("Gone: it scrolls freely", aimee-43-UAT.md). The `lib/rigs/book.ts` / `catalogue.ts` / `press.ts` "wheel" hits are 3D model meshes, not scroll handlers. |
+| 2 | SCR-02: The scroll-snapping engine is fully removed — `setupSticky`, stop measurement, detent engine and their tests gone; no dead import/listener/constant remains; device-pixel helper `lib/motion/snap.ts` and its test stay. | ✓ VERIFIED | `ls lib/motion/` at HEAD: `sticky.ts`, `detent.ts`, `detent.test.ts` all absent; `snap.ts` + `snap.test.ts` present. `lib/motion/index.ts:1-15` imports contain no sticky/detent module; the `local` array at `lib/motion/index.ts:134-145` is `[grown disconnect, spine/spine, setupHud, setupFaq]` — no `setupSticky` entry; `local.forEach` disposal preserved (:161-164). Repo-wide grep for `setupSticky`, `motion/sticky`, `motion/detent`, `detent` in lib/app/components/scripts returns empty. `lib/motion/snap.ts:2` still exports `snapToDevicePixel`. |
+| 3 | SCR-03: Every other scroll behaviour is unchanged (keyboard, scrollbar, touch, reduced motion, anchor/hash under fixed header, load-time top pin, FAQ pin, spine timeline/reveals, scroll-into-view). | ✓ VERIFIED | `lib/motion/index.ts:27-64` `pinTop` unchanged (manual scrollRestoration, hash guard `index.ts:37`, `{ passive: true }` INTENT releases); anchor/hash click handler `index.ts:84`, `scroll-padding-top: calc(var(--header-h) + 24px)` still at `app/globals.css:40`; FAQ pin `setupFaq` (faq.ts) and Escape `faq.ts:208-219` untouched; spine/reveals/HUD entries in the `local` array preserved at HEAD; reduced-motion `setupMotion`/`onReducedMotion` `index.ts:91-99` intact. The removal diff (`f95d550`) touched only the three deleted files + 2 lines of `lib/motion/index.ts`, so keyboard/scrollbar/touch/reduced-motion paths (never intercepted by the engine) are structurally unchanged. Gates green per SUMMARY 2026-10-14 + preflight at ship time; owner UAT pass covers real desktop feel. |
 
-## Success criteria
+**Score:** 3/3 truths verified (0 present-behavior-unverified)
 
-| # | Criterion (ROADMAP Phase 43) | Status | Evidence |
-|---|---|---|---|
-| SC1 | Desktop wheel/trackpad flick ends where native scrolling would put it: no page script cancels a wheel event, no text block holds the page, no glide or spring after input. | ✓ VERIFIED (code) + recorded UAT | Code: the only `wheel` listeners in `lib/`, `app/`, `components/` are passive: `lib/motion/index.ts:17` (INTENT, releases the load-time top pin, registered at `index.ts:61` with `{ passive: true }`) and `lib/motion/idle.ts:38` (WAKE, `{ passive: true, capture: true }`). `grep` for `addEventListener("wheel"` and `onWheel` in `lib app components scripts` is empty (SUMMARY, Task 2). The `preventDefault` calls left in `lib/motion` are click/keydown/submit handlers (`faq.ts:191`, `faq.ts:215`, `forms.ts:30`, `contact.ts:26`), none on wheel. Runtime: `aimee-43-01-SUMMARY.md:82-87` records the real-browser probe before and after: a 1,578px flick that ended at 989 with 31/40 cancelled now ends at 1,578 with 0/40 cancelled on `/`, `/services` and `/about`; `SUMMARY:90` records 1 wheel `preventDefault` caller before (`setupSticky`) and 0 after. Human: `aimee-43-UAT.md` test 1 `result: pass`. |
-| SC2 | Engine gone: `sticky.ts`, `detent.ts`, `detent.test.ts` deleted; `index.ts` no longer imports or starts `setupSticky`; nothing else references them; `snap.ts` and its test stay. | ✓ VERIFIED | `ls lib/motion` shows no `sticky.ts`, `detent.ts` or `detent.test.ts`; `snap.ts` and `snap.test.ts` present. `lib/motion/index.ts:1-14` imports contain no sticky module and `index.ts:135` starts only `setupSpine`/`setupReveals`/`setupHud`/`setupFaq`. Repo-wide grep (`app components lib convex e2e scripts tests` and root `*.ts *.mjs *.json *.md`, excluding `.planning`/`node_modules`) for `setupSticky`, `motion/sticky`, `motion/detent`, `detent` returns nothing. `f95d550 --stat` shows the 3 file deletions and the 2-line `index.ts` change. `snap.ts` is still used: `lib/motion/spine.ts:16` and `:345`. Preflight: `lib/motion/snap.test.ts (7 tests)` passes (`preflight log:1445`). |
-| SC3 | Every other scroll behaviour unchanged (keyboard, scrollbar, touch, reduced motion, anchor/hash links under fixed header, load-time top pin, FAQ pin, spine scroll-scrubbed timeline and reveals, room scroll-into-view); tests, lint, build and `npm run preflight` pass. | ✓ VERIFIED | Load-time top pin: `lib/motion/index.ts:35-61` (`pinTop`), with hash bypass at `index.ts:37` and `scrollRestoration` manual at `:36`. Reduced motion: `index.ts:128` media query and `:142`; `transition.ts:38`, `nav.ts:14`. Hash/anchor: `index.ts:37` (no pin when a hash exists) and `app/members.css:975` (`scroll-margin-top` under the fixed header); same-page click handler `index.ts:84`. FAQ pin: `setupFaq` at `faq.ts:21`, Escape handling `faq.ts:208-219`. Spine scroll-scrubbed timeline: `spine.ts:429-431` (`createTimeline` with `onScroll`), scrubs `spine.ts:190-191`. Reveals: `reveal.ts:49` `setupReveals`. Room scroll-into-view: `components/draft/MingRoom.tsx:1278` (`behavior: reduce ? "auto" : "smooth"`). Touch/keyboard/scrollbar: no `preventDefault` on scroll and no `touch-action`/`overscroll` changes outside the pre-existing `overscroll-behavior: contain` containers (`app/globals.css:2365`, `MingRoom.tsx:527-528`). Gates on HEAD `dea6f92` from `ut-mvvqwxsa-84f89805-post-review-preflight.log`: `ok lint` with 0 errors (`:24-26`); `ok typecheck:convex` (`:31`); `Test Files 196 passed (196)` and `Tests 4032 passed (4032)` (`:1455-1456`); `ok test` (`:1460`); `ok build` (`:1656`); `gated commit dea6f92` (`:1657`); `SWC_PREFLIGHT_PASS` (`:1658`). |
+## Required Artifacts
 
-## Requirements
+| Artifact | Expected | Status | Details |
+| -------- | -------- | ------ | ------- |
+| `lib/motion/sticky.ts` | deleted | ✓ DELETED/absent | `ls lib/motion/` at HEAD — absent |
+| `lib/motion/detent.ts` | deleted | ✓ DELETED/absent | absent |
+| `lib/motion/detent.test.ts` | deleted | ✓ DELETED/absent | absent |
+| `lib/motion/index.ts` | no setupSticky import/entry | ✓ VERIFIED | imports :1-15 clean; `local` array :134-145; `local.forEach` disposal :161-164 |
+| `lib/motion/snap.ts` + `snap.test.ts` | retained | ✓ VERIFIED | both present; `snap.ts:2` exports `snapToDevicePixel` |
+| `app/globals.css` | `scroll-padding-top` retained | ✓ VERIFIED | `app/globals.css:40` present |
 
-| Req | Status | Evidence |
-|---|---|---|
-| SCR-01 | ✓ SATISFIED | Same evidence as SC1. |
-| SCR-02 | ✓ SATISFIED | Same evidence as SC2. |
-| SCR-03 | ✓ SATISFIED | Same evidence as SC3. |
+## Key Links
 
-## Recorded human acceptance
+| From | To | Via | Status | Details |
+| ---- | --- | --- | ------ | ------- |
+| `lib/motion/index.ts` `local` array | each remaining setup | `local.forEach` disposal (`index.ts:161-164`) | ✓ WIRED | All four remaining entries run and dispose through the same path |
+| engine deletions | importers | zero repo-wide references to `setupSticky`/sticky/detent | ✓ WIRED | grep empty — no dangling importer |
 
-- `aimee-43-UAT.md`: status `complete`, 1 test, 1 passed, 0 issues. Owner answer 2026-10-14 after production deploy: "Gone: it scrolls freely". This covers the owner scroll-feel item.
-- The wheel-probe re-run on current HEAD was not performed in this refresh. It is not a code-level criterion and the recorded probe in `aimee-43-01-SUMMARY.md:78-96` plus the UAT pass cover SC1. The previous refresh's second human item is therefore not carried forward as an open item.
+## Requirements Coverage
 
-## Coverage notes (not failing criteria)
+| Req | Description | Status | Evidence |
+| --- | ----------- | ------ | -------- |
+| SCR-01 | Native desktop wheel/trackpad, no cancellation, flick ends at native position | ✓ SATISFIED | Truth 1 above |
+| SCR-02 | Engine removed completely; `snap.ts` + test stay | ✓ SATISFIED | Truth 2 above |
+| SCR-03 | All other scroll behaviour unchanged | ✓ SATISFIED | Truth 3 above |
 
-- No automated test pins the wheel invariant. The deleted `detent.test.ts` pinned only the removed engine, and no e2e spec asserts wheel non-cancellation. `e2e/stage.spec.ts:296` and `e2e/case-study-stage.spec.ts:138` use `page.mouse.wheel` only to drive stage scenes. SC1's runtime proof is the SUMMARY probe plus the owner UAT. A regression guard would be a future addition, not a Phase 43 gap.
-- The SUMMARY's probe ran on Linux Chrome 153 only. Safari, Firefox, Edge, real trackpad inertia and touch were not exercised (`SUMMARY:96`). The owner UAT covers real desktop hardware.
-- The preflight log's lint warnings (2) are in `/tmp` review copies and `scripts/tavus-pal.mjs`, not in `lib/motion`. They are not Phase 43 files.
+## Anti-Patterns / Notes
 
-## Anti-patterns
+- No TODO/FIXME/placeholder introduced by the phase diff (pure deletion + 2-line edit at `f95d550`).
+- No CSS scroll-snap, scroll library, or wheel-`preventDefault` remains anywhere in the live tree.
+- No automated test pins the wheel invariant (noted in prior verification; the deleted `detent.test.ts` pinned only the removed engine). A regression guard would be a future addition, not a Phase 43 gap.
+- Runtime probe was on Linux Chrome 153 only; the owner UAT (2026-10-14, recorded pass) covers real desktop hardware. This re-verification did not re-run the probe (batch constraint: no full runs); it verified the code state at HEAD against the recorded evidence.
 
-Phase diff at `f95d550` is pure deletion for the engine files (386 deletions, 0 insertions in the engine). No TODO/FIXME introduced in `lib/motion/index.ts`. Review `aimee-43-REVIEW.md` status `clean`, 0 findings. Security `aimee-43-SECURITY.md` verdict `SECURED`, threats_open 0.
+## Recorded Human Acceptance
 
-## Result
-
-Status `passed`. All code-level criteria SC1 (code and recorded runtime probe), SC2 and SC3 pass with citations above. The human item is covered by the recorded UAT pass.
+`aimee-43-UAT.md` status `complete`, 1/1 passed, owner answer 2026-10-14 after production deploy: "Gone: it scrolls freely". PR #31 shipped; owner confirmed live 2026-10-14.
 
 ---
 
-_Verified: 2026-10-31_
+_Verified: 2026-11-26 at HEAD `c9628b8`, from live-tree inspection (no full npm test/lint/build run — batch constraint; recorded probe + UAT stand as runtime evidence)_
 _Verifier: Claude (gsd-verifier)_

@@ -29,3 +29,7 @@ EX-03 is not done and must not be done in this phase directory's plans.
 The five new chapter PDFs and the five new knowledge documents reach Tavus only on the next owner-authorised provision and recrawl. The 2026-10-14 provision authorisation does not cover it. ROADMAP states the operator step needs a fresh owner authorisation; the 2026-10-14 phase 38 authorisation was for that re-provision only.
 
 Until that fresh authorisation, `TAVUS_CHAPTER_DOCUMENTS` still names the original six chapters, and live calls do not have the new documents. No Tavus write, no recrawl, and no Convex env change belongs to this recording.
+
+## Update 2026-11-21 (Unit 4B)
+
+`aimee-45-02-SUMMARY.md` records EX-03 as executed on 2026-10-15 under the owner's answer "1" (meet PAL `p3d4964b89c3`, voice PAL `p59f24f7ac73`, Sydney eleven-chapter map). Unit 4B did not re-run it. Owner confirmation of that answer's scope and a live-state read-back remain open; see `aimee-45-SUMMARY.md` and `aimee-45-VERIFICATION.md`.

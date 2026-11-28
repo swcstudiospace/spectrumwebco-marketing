@@ -128,14 +128,21 @@ export function createRelaySession(deps: RelaySessionDeps): RelaySession {
     if (stage !== "ready" || !relay || !account) return;
     const token = run;
     const active = relay;
-    // Rebuilt in place, never awaited: GoTrue accepts an Issued At up to ten minutes old.
-    if (!prepared || now() - prepared.preparedAt > PREPARED_MESSAGE_MAX_AGE_MS) prepared = prepareEvm({ origin: deps.origin, statement: deps.statement, account, now, random: deps.random });
-    const message = prepared;
-    stage = "signing";
-    // The wallet request goes out in this same tick: iOS only follows the wallet app's deep link from inside the tap.
-    const signature = requestSignature(active.provider, message);
-    deps.emit({ type: "signing" });
-    void finish(token, active, message, signature);
+    try {
+      // Rebuilt in place, never awaited: GoTrue accepts an Issued At up to ten minutes old.
+      if (!prepared || now() - prepared.preparedAt > PREPARED_MESSAGE_MAX_AGE_MS) prepared = prepareEvm({ origin: deps.origin, statement: deps.statement, account, now, random: deps.random });
+      const message = prepared;
+      stage = "signing";
+      // The wallet request goes out in this same tick: iOS only follows the wallet app's deep link from inside the tap.
+      const signature = requestSignature(active.provider, message);
+      deps.emit({ type: "signing" });
+      void finish(token, active, message, signature);
+    } catch (thrown) {
+      // The rebuild above is synchronous, so a missing crypto (an old phone off a secure context) throws
+      // inside the tap instead of rejecting like the request below. Without this the sheet wedges on
+      // "signing" until the 90 s timeout, with no error and no retry.
+      fail(token, thrown, "signing");
+    }
   }
 
   async function finish(token: number, active: Relay, message: PreparedSiwe, signature: Promise<Hex>) {

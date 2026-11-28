@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { QueryProvider } from "@/components/QueryProvider";
 
 // lib/news resolves its content directory when it loads, so point it at the e2e fixtures first.
 vi.hoisted(() => {
@@ -38,7 +40,7 @@ describe("/news listing, page 1 of 2", () => {
   let html = "";
 
   beforeAll(async () => {
-    html = renderToStaticMarkup(await NewsPage());
+    html = renderToStaticMarkup(createElement(QueryProvider, null, await NewsPage()));
   });
 
   it("renders exactly one listing grid with nine story cards in fixture order", () => {

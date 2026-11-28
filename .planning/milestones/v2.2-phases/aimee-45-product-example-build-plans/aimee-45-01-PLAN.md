@@ -13,7 +13,7 @@ user_setup: []
 must_haves:
   truths:
     - "Confirm-only. No product source edit. EX-01 and EX-02 already shipped in PR #35 (6eeb67e), contained in HEAD 8121cfa."
-    - "lib/ming-plans.ts BUILD_PLANS includes omega-prime, agent-substrate, agent-swarm, purple-team and ming, each with a spoken draft, a first slice, two open questions and two shapes."
+    - "lib/ming-plans.ts BUILD_PLANS includes omega-prime, substrate, swarm, purple-team and ming, each with a spoken draft, a first slice, two open questions and two shapes."
     - "lib/ming-plan-flows.ts PLAN_FLOWS has a four-step flow for each of those five ids."
     - "lib/example-build-plans.ts holds worked-example copy for those products; catalogueIds maps omega-prime to example id omega."
     - "lib/ming-build-plan-scene.ts pattern lines name each product's first-slice beats."
@@ -44,7 +44,7 @@ Confirm-only against files already on main. Do not edit product source. Do not c
 
 ### Task 1: Catalogue (EX-01)
 
-Read `lib/ming-plans.ts` and confirm `BUILD_PLANS` includes `omega-prime`, `agent-substrate`, `agent-swarm`, `purple-team` and `ming`. Each entry has a spoken draft, a first slice, two open questions and two shapes. Confirm Purple Team's first slice changes nothing on the target.
+Read `lib/ming-plans.ts` and confirm `BUILD_PLANS` includes `omega-prime`, `substrate`, `swarm`, `purple-team` and `ming`. Each entry has a spoken draft, a first slice, two open questions and two shapes. Confirm Purple Team's first slice changes nothing on the target.
 
 ### Task 2: Flows, examples, scene (EX-01)
 
@@ -58,9 +58,9 @@ Read `lib/ming-build-plan-scene.ts` and confirm pattern lines for the five ids.
 
 Read `docs/ming/10-sample-meeting-transcripts.md` and confirm a practice flow headed for each id.
 
-Confirm these practice mocks exist: `docs/ming/32-mock-meeting-omega-prime.md`, `docs/ming/33-mock-meeting-agent-substrate.md`, `docs/ming/34-mock-meeting-agent-swarm.md`, `docs/ming/35-mock-meeting-purple-team.md`, `docs/ming/36-mock-meeting-ming.md`.
+Confirm these practice mocks exist: `docs/ming/32-mock-meeting-omega-prime.md`, `docs/ming/33-mock-meeting-substrate.md`, `docs/ming/34-mock-meeting-swarm.md`, `docs/ming/35-mock-meeting-purple-team.md`, `docs/ming/36-mock-meeting-ming.md`.
 
-Confirm one-page chapter PDFs exist: `docs/ming/presentations/omega-prime.pdf`, `agent-substrate.pdf`, `agent-swarm.pdf`, `purple-team.pdf`, `ming.pdf`.
+Confirm one-page chapter PDFs exist: `docs/ming/presentations/omega-prime.pdf`, `substrate.pdf`, `swarm.pdf`, `purple-team.pdf`, `ming.pdf`.
 
 If a required piece is absent, record the absence in the summary. Do not invent it and do not add it.
 

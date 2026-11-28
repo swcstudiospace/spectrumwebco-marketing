@@ -12,7 +12,7 @@ product: ${product}
 summary: A product use case for ${product}, described by its mechanisms.
 problem: Teams need a repeatable way to run agent work.
 seoTitle: ${product} use case
-seoDescription: How ${product} runs agent work as described in its source files.
+seoDescription: How ${product} runs agent work end to end for reviewers, described in its own source files so every claim can be checked by anyone who opens them.
 modified: 2026-10-19
 tags:
   - agents
@@ -81,11 +81,11 @@ describe("product case studies", () => {
     expect(renderedSections({ sections })).toEqual(kept);
   });
 
-  it("disambiguates section titles that slugify alike, keeping the first anchor stable, so the reading plan still builds", () => {
+  it("disambiguates section titles that slugify alike, keeping them off the page's fixed faq id, so the reading plan still builds", () => {
     const twice = frontmatter("OpenFlow", true) + "\n## FAQ\n\nFirst answer.\n\n## FAQ?\n\nSecond answer.\n\n## FAQ\n\nThird answer.\n";
     const { sections } = parseProductCaseStudy("openflow", twice);
 
-    expect(sections.map((section) => section.id)).toEqual(["faq", "faq-2", "faq-3"]);
+    expect(sections.map((section) => section.id)).toEqual(["faq-2", "faq-3", "faq-4"]);
     expect(() => planReading(sections)).not.toThrow();
   });
 
@@ -123,6 +123,18 @@ describe("product case studies", () => {
     expect(() => parseProductCaseStudy("openflow", longTitle)).toThrow(
       'Case study "openflow": seoTitle must be at most 60 characters',
     );
+  });
+
+  it("rejects seoDescription shorter than 120 characters", () => {
+    const short = valid("OpenFlow", true).replace(/^seoDescription:.*$/m, "seoDescription: Too short to fill a snippet.");
+
+    expect(() => parseProductCaseStudy("openflow", short)).toThrow('Case study "openflow": seoDescription must be 120-160 characters');
+  });
+
+  it("rejects seoDescription longer than 160 characters", () => {
+    const long = valid("OpenFlow", true).replace(/^seoDescription:.*$/m, `seoDescription: ${"x".repeat(161)}`);
+
+    expect(() => parseProductCaseStudy("openflow", long)).toThrow('Case study "openflow": seoDescription must be 120-160 characters');
   });
 
   it("rejects a body with only one H2 section", () => {

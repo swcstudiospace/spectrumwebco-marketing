@@ -83,6 +83,21 @@ describe("callNotes", () => {
     expect(items[0].content).not.toContain("@");
   });
 
+  it("drops whitespace-split and full-width addresses whole", () => {
+    const items = callNotes({
+      goal: "reach ada@\nexample.com after the call",
+      constraints: "ping ada @example.com tomorrow",
+      confirmed: "reach ada＠example.com any time",
+      openQuestion: "The draft stays editable",
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0].content).toContain("Open question: The draft stays editable");
+    expect(items[0].content).not.toContain("Goal:");
+    expect(items[0].content).not.toContain("Constraints:");
+    expect(items[0].content).not.toContain("The visitor confirmed:");
+    expect(items[0].content).not.toContain("@");
+  });
+
   it("yields no item for a bank with no surviving beat and none for an empty draft", () => {
     expect(callNotes({ splitA: "Two positions from the call", observedOnScreen: "Screen contents" })).toEqual([]);
     expect(callNotes({})).toEqual([]);
@@ -140,6 +155,15 @@ describe("hindsightConfig", () => {
     expect(hindsightConfig()).toBeNull();
     vi.stubEnv("HINDSIGHT_API_URL", "https://hindsight.example.test");
     vi.stubEnv("HINDSIGHT_API_KEY", "  ");
+    expect(hindsightConfig()).toBeNull();
+  });
+
+  it("strips every trailing slash and rejects a plain-http base", () => {
+    vi.stubEnv("HINDSIGHT_API_URL", "https://hindsight.example.test//");
+    expect(hindsightConfig()).toEqual({ base: "https://hindsight.example.test", key: "hindsight-key" });
+    vi.stubEnv("HINDSIGHT_API_URL", "https://hindsight.example.test///");
+    expect(hindsightConfig()).toEqual({ base: "https://hindsight.example.test", key: "hindsight-key" });
+    vi.stubEnv("HINDSIGHT_API_URL", "http://hindsight.example.test");
     expect(hindsightConfig()).toBeNull();
   });
 });

@@ -23,38 +23,38 @@ EX-01 and EX-02 are already on main (PR #35, `6eeb67e`, contained in HEAD `8121c
 | Element | Result | Path |
 | --- | --- | --- |
 | omega-prime catalogue (spoken, first slice, two questions, two shapes) | pass | `lib/ming-plans.ts` |
-| agent-substrate catalogue | pass | `lib/ming-plans.ts` |
-| agent-swarm catalogue | pass | `lib/ming-plans.ts` |
+| substrate catalogue | pass | `lib/ming-plans.ts` |
+| swarm catalogue | pass | `lib/ming-plans.ts` |
 | purple-team catalogue; first slice changes nothing on the target | pass | `lib/ming-plans.ts` |
 | ming catalogue | pass | `lib/ming-plans.ts` |
 | omega-prime four-step flow | pass | `lib/ming-plan-flows.ts` |
-| agent-substrate four-step flow | pass | `lib/ming-plan-flows.ts` |
-| agent-swarm four-step flow | pass | `lib/ming-plan-flows.ts` |
+| substrate four-step flow | pass | `lib/ming-plan-flows.ts` |
+| swarm four-step flow | pass | `lib/ming-plan-flows.ts` |
 | purple-team four-step flow | pass | `lib/ming-plan-flows.ts` |
 | ming four-step flow | pass | `lib/ming-plan-flows.ts` |
 | omega-prime worked example (catalogue id maps to example id `omega`) | pass | `lib/example-build-plans.ts` |
-| agent-substrate worked example | pass | `lib/example-build-plans.ts` |
-| agent-swarm worked example | pass | `lib/example-build-plans.ts` |
+| substrate worked example | pass | `lib/example-build-plans.ts` |
+| swarm worked example | pass | `lib/example-build-plans.ts` |
 | purple-team worked example | pass | `lib/example-build-plans.ts` |
 | ming worked example | pass | `lib/example-build-plans.ts` |
 | omega-prime scene patterns | pass | `lib/ming-build-plan-scene.ts` |
-| agent-substrate scene patterns | pass | `lib/ming-build-plan-scene.ts` |
-| agent-swarm scene patterns | pass | `lib/ming-build-plan-scene.ts` |
+| substrate scene patterns | pass | `lib/ming-build-plan-scene.ts` |
+| swarm scene patterns | pass | `lib/ming-build-plan-scene.ts` |
 | purple-team scene patterns | pass | `lib/ming-build-plan-scene.ts` |
 | ming scene patterns | pass | `lib/ming-build-plan-scene.ts` |
 | omega-prime practice flow | pass | `docs/ming/10-sample-meeting-transcripts.md` |
-| agent-substrate practice flow | pass | `docs/ming/10-sample-meeting-transcripts.md` |
-| agent-swarm practice flow | pass | `docs/ming/10-sample-meeting-transcripts.md` |
+| substrate practice flow | pass | `docs/ming/10-sample-meeting-transcripts.md` |
+| swarm practice flow | pass | `docs/ming/10-sample-meeting-transcripts.md` |
 | purple-team practice flow | pass | `docs/ming/10-sample-meeting-transcripts.md` |
 | ming practice flow | pass | `docs/ming/10-sample-meeting-transcripts.md` |
 | omega-prime practice mock | pass | `docs/ming/32-mock-meeting-omega-prime.md` |
-| agent-substrate practice mock | pass | `docs/ming/33-mock-meeting-agent-substrate.md` |
-| agent-swarm practice mock | pass | `docs/ming/34-mock-meeting-agent-swarm.md` |
+| substrate practice mock | pass | `docs/ming/33-mock-meeting-substrate.md` |
+| swarm practice mock | pass | `docs/ming/34-mock-meeting-swarm.md` |
 | purple-team practice mock | pass | `docs/ming/35-mock-meeting-purple-team.md` |
 | ming practice mock | pass | `docs/ming/36-mock-meeting-ming.md` |
 | omega-prime chapter PDF | pass | `docs/ming/presentations/omega-prime.pdf` |
-| agent-substrate chapter PDF | pass | `docs/ming/presentations/agent-substrate.pdf` |
-| agent-swarm chapter PDF | pass | `docs/ming/presentations/agent-swarm.pdf` |
+| substrate chapter PDF | pass | `docs/ming/presentations/substrate.pdf` |
+| swarm chapter PDF | pass | `docs/ming/presentations/swarm.pdf` |
 | purple-team chapter PDF | pass | `docs/ming/presentations/purple-team.pdf` |
 | ming chapter PDF | pass | `docs/ming/presentations/ming.pdf` |
 
