@@ -820,7 +820,8 @@
   font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--violet-600);
-  text-shadow: var(--glow-sm);
+  /* No glow: at 11px mono the neon blur smears the digits on the list's light surface. */
+  text-shadow: none;
 }
 
 .faq-list__title {
