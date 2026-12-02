@@ -1735,10 +1735,10 @@ export const tools: {
   seo: {
     title: "USSR Stack and Omega Prime: SI Agent Tooling",
     description:
-      "The GSD-Core USSR Stack (Ultrathink, Substrate, Swarm, Realm) and Omega Prime: tooling that plans, coordinates, sandboxes and governs SI agents.",
+      "The GSD-Core USSR Stack and Omega Prime: graph engineering for SI agents — Graph State Phase Loops and finite state machines that plan, coordinate and sandbox.",
   },
   intro:
-    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Five tools cover agentic software engineering end to end. Four of them form the GSD-Core USSR Stack: Ultrathink plans before an agent codes, Substrate holds runtime, memory, skills and a ledger across four planes, Swarm runs the software lifecycle behind fail-closed gates, and Realm is the agent sandbox, still pre-release. Omega Prime gives one developer an autonomous programming bot. Four of the five tools have public code; Substrate is private, with early access by request.",
+    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Five tools cover agentic software engineering end to end. Four of them form the GSD-Core USSR Stack: Ultrathink plans before an agent codes, Substrate holds runtime, memory, skills and a ledger across four planes, Swarm runs the software lifecycle behind fail-closed gates, and Realm is the agent sandbox, still pre-release. Omega Prime gives one developer an autonomous programming bot. The stack is graph engineering in practice: Ultrathink turns each request into a graph, and the work moves through that graph as a Graph State Phase Loop, its phases held in a finite state machine — Substrate keeps the graph's memory and ledger, Swarm executes its nodes, and Realm sandboxes them. Four of the five tools have public code; Substrate is private, with early access by request.",
   closing: {
     lead: "Want the USSR Stack wired into your team’s delivery workflow?",
     link: { label: "Talk to us about agentic delivery.", href: "/contact?interest=ship" },
@@ -1773,6 +1773,10 @@ export const tools: {
           a: `Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option, which accepts auto, claude, grok or omp. The default, auto, never picks omp, so omp must be requested. Grok is accepted as a name, but its dispatch is refused until its single-prompt interface supports the runner's stdin assignment, although the agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as swarm.v1 envelopes, signed when a signing key is configured, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Swarm can use Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
         },
         {
+          q: "How does Swarm use graph engineering?",
+          a: "Swarm executes graphs. A graph plan can be fed to its orch_from_graph script, which routes each node to the specialist that owns that kind of work — a Solidity file to the smart-contract agent, a chart to the GitOps agent — and the run's correlation_id maps onto the Graph ID that Substrate keys the graph by. Task state is held in a lifecycle state machine in the SQLite Task Store, and quality gates decide whether work moves forward: work that cannot pass a gate loops back for rework, and work still unresolved after two automatic rework loops and arbitration escalates to a human.",
+        },
+        {
           q: "Is the Swarm code public, and is it ready for production teams?",
           a: `The Swarm code is public on GitHub ${repoLicenceClause(swarmRepo)} and in active development. Its manifest version is ${repoVersion(swarmRepo)} and it has no GitHub release. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.`,
         },
@@ -1802,7 +1806,7 @@ export const tools: {
           eyebrow: "Run it",
           title: "Simulate first, then execute.",
           body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Swarm can also use Substrate for leases, handoffs, governed memory and events; it runs without it.",
-          points: ["Dry-run simulation before execution", "Omp or Claude Code subagents", "Seven-level validation test protocol"],
+          points: ["Dry-run simulation before execution", "Omp or Claude Code subagents", "Seven-level validation test protocol", "Graph plans routed to owning specialists"],
         },
         {
           eyebrow: "Traceability",
@@ -1847,6 +1851,10 @@ export const tools: {
           a: "v1.1 shipped swarm identities, graph_bind and governed swarm memory. v1.2 shipped swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, is closed with accepted debt.",
         },
         {
+          q: "What is the Graph State Phase Loop in Substrate?",
+          a: "Substrate is where the Graph State Phase Loop runs. Work arrives as a graph keyed by its Graph ID, and the loop cycles it through emit, parse, normalize, project, frontier, aggregate, batch, recall and replay: events are projected across the graph's stores — Hindsight, LightRAG, TimescaleDB, GreptimeDB and DragonflyDB — a DAG wave planner works out which nodes are on the frontier and can run next, and agents claim frontier nodes through per-node leases. Graph search lets an agent query the graph it is working in. The loop's first eight phases are built and covered by a nightly canary; live ledger anchoring for the loop is not switched on yet.",
+        },
+        {
           q: "Is Substrate available, and how do I get early access?",
           a: "Substrate is private and in build. There is no public repository. Use the contact link below to ask about access. Notion and Linear stay the source of truth.",
         },
@@ -1865,7 +1873,7 @@ export const tools: {
           eyebrow: "Four planes",
           title: "Runtime, memory, skills, ledger.",
           body: "Substrate organises agent work into four planes. Agent-to-substrate runs over MCP and client-to-agent over ACP. The task key is the Graph ID, which Ultrathink mints in the form ut-<token>-<8 hex>.",
-          points: ["Runtime, memory, skills and ledger", "MCP from agent to substrate", "ACP from client to agent"],
+          points: ["Runtime, memory, skills and ledger", "MCP from agent to substrate", "ACP from client to agent", "The Graph State Phase Loop runs over the graph"],
         },
         {
           eyebrow: "Ledger",
@@ -1896,15 +1904,15 @@ export const tools: {
       name: "Realm",
       focus: "realm",
       repoId: "realm",
-      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release. Its default policy is fail-closed: while the realm is not active it refuses host edit and Realm write calls. That is a guard, not containment of Omp’s own tools. Built by Spectrum Web Co in Sydney.`,
+      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release. Its default policy is fail-closed: while the realm is not active it refuses host edit and Realm write calls. That is a guard, not containment of Omp’s own tools. A Linux desktop inside the sandbox is in development. Built by Spectrum Web Co in Sydney.`,
       seo: {
         title: "Realm: Agent Sandbox for SI Coding Agents",
-        description: `Realm is the open-source agent sandbox in the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default. Pre-release, Linux only.`,
+        description: `Realm is the open-source agent sandbox in the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default, a Linux desktop in development.`,
       },
       faq: [
         {
           q: "What is Realm?",
-          a: `Realm, the home of AI Generated Code, is the agent sandbox component of the GSD-Core USSR Stack, which is Ultrathink, Substrate, Swarm and Realm. It runs an agent’s execution and file mutations inside a locked-down sandbox. It ships an Omp plugin, a standalone realm command-line tool with a long-running local daemon, and MCP and ACP surfaces so other agent hosts can use the same sandbox. The code is public on GitHub under ${repoSpdx(realmRepo)}.`,
+          a: `Realm, the home of AI Generated Code, is the agent sandbox component of the GSD-Core USSR Stack, which is Ultrathink, Substrate, Swarm and Realm. It runs an agent’s execution and file mutations inside a locked-down sandbox. It ships an Omp plugin, a standalone realm command-line tool with a long-running local daemon, and MCP and ACP surfaces so other agent hosts can use the same sandbox. The code is public on GitHub under ${repoSpdx(realmRepo)}. In development is a Linux desktop inside the sandbox: an Ubuntu LTS desktop session that an agent can control programmatically and a human can open in a browser viewer.`,
         },
         {
           q: "Does Realm contain my agent by default?",
@@ -1947,8 +1955,8 @@ export const tools: {
         {
           eyebrow: "What it is",
           title: "One sandbox, several ways in.",
-          body: `Realm ships an Omp plugin that autostarts per session, a standalone realm command-line tool with a long-running local daemon (realm up, down, status, doctor, mcp and acp), and MCP and ACP surfaces over stdio. The MCP and ACP surfaces let ${realmProtocolHosts} use the same sandbox.`,
-          points: ["Omp plugin, autostarted per session", "realm CLI with a local daemon", "MCP and ACP over stdio"],
+          body: `Realm ships an Omp plugin that autostarts per session, a standalone realm command-line tool with a long-running local daemon (realm up, down, status, doctor, mcp and acp), and MCP and ACP surfaces over stdio. The MCP and ACP surfaces let ${realmProtocolHosts} use the same sandbox. A further surface is in development: a Linux desktop in the sandbox, an Ubuntu LTS session served over RDP from the sandbox image, with capability-gated keyboard and mouse input, so an agent can drive a desktop while a human watches in a browser viewer.`,
+          points: ["Omp plugin, autostarted per session", "realm CLI with a local daemon", "MCP and ACP over stdio", "In development: an Ubuntu LTS desktop in the sandbox, over RDP"],
         },
         {
           eyebrow: "The guarantee",
@@ -1965,7 +1973,7 @@ export const tools: {
         {
           eyebrow: "Status",
           title: "Pre-release, and plain about it.",
-          body: `Realm is pre-release. It is on the ${repoReleaseLine(realmRepo)} release line, with a new GitHub release on every green push to main (see Releases on its GitHub repository), and the package is private: it ships as a release tarball, not on npm. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live.`,
+          body: `Realm is pre-release. It is on the ${repoReleaseLine(realmRepo)} release line, with a new GitHub release on every green push to main (see Releases on its GitHub repository), and the package is private: it ships as a release tarball, not on npm. Linux is the only verified platform. The Podman-gated live suite ran on one Podman 5.7.1 host on 2026-10-28, and other hosts are not verified live. The current milestone adds a Linux desktop in the sandbox: an Ubuntu LTS desktop over RDP, with persistent workspace volumes across desktop sessions and clipboard and file transfer denied by default. It is in development and not in a release yet, so the status line above does not cover it.`,
         },
       ],
       audienceTitle: "For teams whose agents write files.",
@@ -2003,6 +2011,10 @@ export const tools: {
         {
           q: "What does the Omega Prime Grok Bot template mean?",
           a: "Omega Prime ships an MCP tool host and a Grok Bot template. That template is not proof of a connected Grok account or a published listing. It is a starting point, not evidence that an account is linked or that a listing has been published, and Cursor and Grok Bot imports are unproven until user acceptance testing. Prime capabilities still default off, and the optional Red Team pack stays off unless switched on.",
+        },
+        {
+          q: "How does Omega Prime use the USSR Stack's graph tooling?",
+          a: "Through its one tool roster. The roster covers Ultrathink and Substrate tools alongside its coding, browser, device and connector tools, reached through its MCP tool host, so the same agent that writes code can plan with Ultrathink's graph of thought and work against Substrate's graph-keyed memory and ledger. Which of those tools can actually be called is decided by enabled registrations, seat policy and approval gates, and the Prime capability families still default off.",
         },
         {
           q: "Should I use Omega Prime or Swarm?",
@@ -2065,6 +2077,10 @@ export const tools: {
           a: "Ultrathink intercepts your prompt through each host’s own hook or extension before the coding agent acts on it. It rewrites the request into an XML spec with a dependency graph, expands that spec into a graph of thought organised into parallel execution waves, and drafts clarifying questions about anything ambiguous. The resulting plan is handed to your agent, so Claude Code or another host starts from a structured brief instead of a one-line instruction. Prime Agent has no prompt hook, so its agent calls Ultrathink itself.",
         },
         {
+          q: "What is a Graph State Phase Loop?",
+          a: "A Graph State Phase Loop is how Ultrathink runs a plan. The plan is a graph of thought whose nodes are grouped into phases, and the loop is a finite state machine: it moves through ready, discussing, planning, executing and verifying, can sit in awaiting-decision while a blocking human-in-the-loop question is open, or in blocked or paused, and completes when ship is recorded. Only the transitions the state machine allows can happen, side effects run only after a valid transition, and every transition is recorded, so the state of a piece of work is inspectable instead of inferred from chat. Inside the USSR Stack, the same graph is what Substrate keys by Graph ID and Swarm executes node by node.",
+        },
+        {
           q: "Which coding agents does Ultrathink support?",
           a: `Ultrathink supports ${list(ultrathinkRepo.hosts)}, each tested against a specific host version in its README. A Cursor adapter is in the source but has not been verified in a live session. Planning runs with the host’s own engine by default, such as the Claude CLI, Grok, Muse or the Omp session’s model, and the engine is configurable. The package version is ${repoVersion(ultrathinkRepo)}. Bun 1.2 or newer is required. Each host has its own install step, listed in the README. Inside KanbanOS, Ultrathink is the planning layer.`,
         },
@@ -2093,7 +2109,7 @@ export const tools: {
         {
           eyebrow: "Plan",
           title: "Every prompt becomes a spec.",
-          body: "Each host’s hook or extension intercepts your prompt before the coding agent acts on it and rewrites it into an XML spec with a dependency graph: what has to be built, in what order, and what depends on what. Your agent receives a structured brief, not a one-line instruction.",
+          body: "Each host’s hook or extension intercepts your prompt before the coding agent acts on it and rewrites it into an XML spec with a dependency graph: what has to be built, in what order, and what depends on what. Your agent receives a structured brief, not a one-line instruction. The plan then runs as a Graph State Phase Loop: its phases advance through a finite state machine, and a blocking question holds the loop in an awaiting-decision state until a human answers.",
           points: ["Hook or extension interception", "XML specs", "Dependency graphs"],
         },
         {
