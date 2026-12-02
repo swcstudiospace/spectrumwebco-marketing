@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedValue } from "@tanstack/react-pacer";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import "@/app/listing.css";
 import { ListingBreather, ListingPager, ListingSkeletons, ListingWindow, useFeedLive } from "@/components/listing/ListingGrid";
 import { NewsCompactCard } from "@/components/news/NewsCompactCard";
@@ -241,7 +241,10 @@ export function NewsFeed({ src, basePath, leadSlug, first, pages, total, topTags
 
 type FeedWindowsProps = { windows: FeedStory[][]; scene: string; chapter: string; cta: string };
 
-// Virtual (TanStack) for listing windows: the virtualizer measures every
+// Virtual (TanStack) for listing windows: the WINDOW virtualizer, because the
+// feed scrolls with the page — the element virtualizer ResizeObserver-observes
+// its scroll element, and window is not an Element (it threw and tripped the
+// /news error boundary in production). The virtualizer measures every
 // window and reports the visible range (overscan 2). Off-range windows get
 // content-visibility paint containment instead of DOM removal — removing
 // nodes would break the spine's scene timeline and keyboard/Tab access, so
@@ -255,9 +258,8 @@ const FeedWindows = memo(function FeedWindows({ windows, scene, chapter, cta }: 
   // memo()-ed and the virtualizer is recreated only with window count, so the
   // skip is safe and the component stays correctly memoized.
   // eslint-disable-next-line react-hooks/incompatible-library
-  const virtualizer = useVirtualizer({
+  const virtualizer = useWindowVirtualizer({
     count: windows.length,
-    getScrollElement: () => (typeof window === "undefined" ? null : (window as unknown as HTMLElement)),
     estimateSize: () => 800,
     overscan: 2,
   });
