@@ -9,8 +9,8 @@
     "dev": "next dev",
     "build": "node scripts/build.mjs",
     "start": "next start",
-    "lint": "eslint",
-    "test": "vitest run",
+    "lint": "rslint",
+    "test": "rstest run",
     "typecheck:convex": "tsc -p convex/tsconfig.json",
     "test:e2e": "playwright test",
     "audit:visual": "playwright test -c playwright.audit.config.ts",
@@ -18,7 +18,9 @@
     "build:e2e": "node e2e/support/build.mjs",
     "e2e:fake": "node e2e/support/fake-supabase.mjs",
     "convex:env": "node scripts/convex-env.mjs",
-    "preflight": "node scripts/preflight.mjs"
+    "preflight": "node scripts/preflight.mjs",
+    "lint:eslint": "eslint",
+    "test:vitest": "vitest run"
   },
   "dependencies": {
     "@daily-co/daily-js": "^0.93.0",
