@@ -1,5 +1,5 @@
 import { must } from "@/lib/must";
-import { addBeatViews, nearerOnDesktop } from "@/lib/rigs/states/listing-windows";
+import { addBeatViews, fitOnDesktop, nearerOnDesktop } from "@/lib/rigs/states/listing-windows";
 import { st, type CamTuple, type StateTable } from "@/lib/rigs/states/util";
 import type { PartPose } from "@/lib/rigs/types";
 
@@ -80,7 +80,7 @@ const cams: CamTuple[] = [
 const drive = { wheel: 180 };
 
 export const bookStates: StateTable = {
-  hero: st("Reading", [24, -16, 23.5, 2.9], { formation: "book:orbit", parts: spread(0, "popWheel", 0, 24), spin: { wheel: 120 }, labels: ["book"] }),
+  hero: st("Reading", [24, -16, 21, 2.9], { formation: "book:orbit", parts: spread(0, "popWheel", 0, 24), spin: { wheel: 120 }, labels: ["book"] }),
   intro: st("Opening", [-22, -22, 22.5, 2.7], { formation: "book:fan", parts: spread(0, "popStage", 0, -22), spin: drive, glow: 1.4, light: 9 }),
   end: st("Finished", [28, -14, 22.5, 2.8], {
     dark: true,
@@ -108,7 +108,10 @@ for (let k = 0; k < BOOK.sections; k++) {
   });
 }
 
-nearerOnDesktop(bookStates, 0.92);
+nearerOnDesktop(bookStates, 0.9);
+// Two chapters swing their cubes furthest left at laptop widths; they settle a touch further back so the
+// enlarged framing still keeps clear of the text column (news-stage-geometry.test.ts, blog text overlap).
+fitOnDesktop(bookStates, { s1: [0, 1.02], s7: [0, 1.03] });
 addBeatViews(bookStates, "intro", { body: bodyOf(1) });
 addBeatViews(bookStates, "end", { body: bodyOf(0) });
 for (let k = 0; k < BOOK.sections; k++) addBeatViews(bookStates, `s${k}`, { body: bodyOf(k) });
