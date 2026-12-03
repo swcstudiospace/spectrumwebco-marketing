@@ -269,7 +269,13 @@ const FeedWindows = memo(function FeedWindows({ windows, scene, chapter, cta }: 
   return (
     <div className="listing__windows">
       {windows.map((stories, index) => {
-        const style = visible.has(index) ? undefined : ({ contentVisibility: "auto", containIntrinsicSize: "auto 800px" } as CSSProperties);
+        // The placeholder must be the height the virtualizer measured for this window: a contained window
+        // reserves exactly its real height, so entering or leaving containment changes no geometry. The old
+        // flat 800px guess (against a real ~2322px) collapsed every window the reader scrolled past and made
+        // the boundary between windows jump in both directions. Before a window is first measured, the
+        // estimate stands in; it is off-screen then, so the correction is invisible.
+        const measured = Math.round(virtualizer.measurementsCache[index]?.size ?? 0);
+        const style = visible.has(index) ? undefined : ({ contentVisibility: "auto", containIntrinsicSize: `auto ${measured > 0 ? measured : 800}px` } as CSSProperties);
         return (
           <div
             key={index}
