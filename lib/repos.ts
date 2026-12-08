@@ -133,17 +133,17 @@ export const repos: readonly RepoFact[] = [
     // Last verified values, kept for the record: Realm releases on every green push to main, so copy never prints them.
     version: { value: "0.6.8", source: "package.json" },
     release: "v0.6.8",
-    // The minor of release/milestone.json ({"milestone": "v6.0", "minor": 6}), which the release job reads.
-    releaseLine: "v0.6.x",
+    // The minor of release/milestone.json, which the release job reads.
+    releaseLine: "v0.12.x",
     docsUrl: "https://swcstudiospace.github.io/realm/",
     greptileName: "realm",
     hosts: ["Omp", "Claude Code", "Grok Build", "Hermes Agent", "Muse Code", "Prime Agent"],
     platforms: ["Linux"],
     counts: { tools: 6 },
     status: "pre-release",
-    // README.md#status names the supported line ("currently 0.6.x"); release/milestone.json is the source the release job reads.
-    statusNote: "v0.6.x is the current release line. The default fail-closed mode refuses host edit and Realm write calls while the realm is not active, but it is a guard, not containment of Omp's own tools. Linux is the only verified platform.",
-    verifiedAt: "2026-11-19",
+    // README.md#status names the supported line; release/milestone.json is the source the release job reads.
+    statusNote: "v0.12.x is the current release line. Hosts connect through verified capability sessions over the rcap2 gate (UCAN + SIWS attach): a host's mutations are gated on its live verified session, not a valid token alone, and sessions fail closed with their records retained. The default fail-closed mode refuses host edit and Realm write calls while the realm is not active, but it is a guard, not containment of Omp's own tools. Linux is the only verified platform.",
+    verifiedAt: "2026-12-08",
     sources: ["GitHub API repos/swcstudiospace/realm", "README.md#status", "README.md#hosts", "release/milestone.json", "package.json", "src/contract/tools.schema.json", "LICENSE"],
   },
   {
