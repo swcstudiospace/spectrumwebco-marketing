@@ -3,8 +3,10 @@ name: CI
 # Install, lint, typecheck, unit tests and a production build of the Next.js site, against the
 # committed package-lock.json.
 #
-# The job runs on a GitHub-hosted runner (ubuntu-24.04). setup-node reads the Node version from
-# package.json engines (^24.22.1), the floor scripts/build.mjs enforces; the image default is not used.
+# Self-hosted migration (2026-12-08): the job runs on [self-hosted, vps] (runner vps-1) -
+# GitHub-hosted runners are budget-blocked on this account, and the production Next.js build
+# needs the VPS weight rather than the muse-vm runner. setup-node reads the Node version from
+# package.json engines (^24.22.1), the floor scripts/build.mjs enforces; the runner default is not used.
 #
 # The build runs without CONVEX_DEPLOY_KEY, so scripts/build.mjs builds Next.js only and never
 # deploys Convex functions. No repository secrets are used. The Playwright e2e suite (npm run
@@ -38,7 +40,7 @@ jobs:
   site:
     name: lint, typecheck, test, build
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, vps]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
