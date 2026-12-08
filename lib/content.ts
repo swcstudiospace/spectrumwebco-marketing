@@ -1799,13 +1799,13 @@ export const tools: {
         {
           eyebrow: "Scheduling",
           title: "A continuous scheduler.",
-          body: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32, and telemetry is written to .swarm/events.jsonl.",
-          points: ["swarm_run.py continuous scheduler", "Default 4 in parallel, ceiling 32", "Telemetry in .swarm/events.jsonl"],
+          body: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32, and telemetry is written to .swarm/events.jsonl. Runs are organised by a Workpool object, with its own lifecycle state machine and persistence, and parallelism runs as scheduler waves inside the controller.",
+          points: ["swarm_run.py continuous scheduler", "Default 4 in parallel, ceiling 32", "Telemetry in .swarm/events.jsonl", "Workpool object: lifecycle state machine and persistence"],
         },
         {
           eyebrow: "Run it",
           title: "Simulate first, then execute.",
-          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Swarm can also use Substrate for leases, handoffs, governed memory and events; it runs without it.",
+          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Swarm can also use Substrate for leases, handoffs, governed memory and events; it runs without it. Deepening those connections to Substrate’s resources — its memory, skills and ledger — is the upgrade programme now in progress.",
           points: ["Dry-run simulation before execution", "Omp or Claude Code subagents", "Seven-level validation test protocol", "Graph plans routed to owning specialists"],
         },
         {
@@ -1827,7 +1827,7 @@ export const tools: {
       focus: "substrate",
       repoId: "substrate",
       definition:
-        "Substrate is four planes for coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. Notion and Linear stay the source of truth. It is private and in build, with no public repository. Built by Spectrum Web Co.",
+        "Substrate is four planes for coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. Notion and Linear stay the source of truth. A Cognitive Nexus is rolling out across the planes in stages — shadow, parity, then enforce. It is private and in build, with no public repository. Built by Spectrum Web Co.",
       seo: {
         title: "Substrate: Four Planes for SI Agents",
         description:
@@ -1890,7 +1890,7 @@ export const tools: {
         {
           eyebrow: "Status",
           title: "Private, in build.",
-          body: "Substrate is private and in build. There is no public repository. It can hold events, memory, leases and Graph ID, and Swarm can use it for them when SUBSTRATE_URL is set. Notion and Linear stay the source of truth.",
+          body: "Substrate is private and in build. There is no public repository. It can hold events, memory, leases and Graph ID, and Swarm can use it for them when SUBSTRATE_URL is set. Notion and Linear stay the source of truth. The Cognitive Nexus is rolling out across the four planes: its sidecars are deployed and answering, and Brain recall is running, while the enable proceeds in stages — shadow, then parity, then enforce.",
         },
       ],
       audienceTitle: "For teams outgrowing one terminal.",
@@ -1924,7 +1924,7 @@ export const tools: {
         },
         {
           q: "Which agents can use Realm?",
-          a: `Realm ships an Omp plugin that autostarts per session, and MCP and ACP surfaces over stdio (realm mcp and realm acp) that let ${realmProtocolHosts} use the same sandbox. Per-host setup notes live in the repository’s docs, and for Claude Code the MCP route is claude mcp add realm -- realm mcp --host claude, because capability tokens are enforced by default and a launcher with no --host flag is refused. Hermes Agent’s launcher is realm mcp --host hermes. Muse Code, Prime Agent and Grok Build have the host ids muse-code, prime-agent and grok-build, and realm host install <id> registers each launcher with its --host flag. A Grok Build session that loads the shared Claude Code bundle is attributed claude. The opt-out, capabilityTokens.mode set to off, is only for a launcher that is still bare. ACP setup is not documented for every host, so check the host notes before relying on it.`,
+          a: `Realm ships an Omp plugin that autostarts per session, and MCP and ACP surfaces over stdio (realm mcp and realm acp) that let ${realmProtocolHosts} use the same sandbox. Per-host setup notes live in the repository’s docs, and for Claude Code the MCP route is claude mcp add realm -- realm mcp --host claude, because capability tokens are enforced by default and a launcher with no --host flag is refused. Hermes Agent’s launcher is realm mcp --host hermes. Muse Code, Prime Agent and Grok Build have the host ids muse-code, prime-agent and grok-build, and realm host install <id> registers each launcher with its --host flag. A Grok Build session that loads the shared Claude Code bundle is attributed claude. The opt-out, capabilityTokens.mode set to off, is only for a launcher that is still bare. ACP setup is not documented for every host, so check the host notes before relying on it. Connections now run through the rcap2 gate: a host attaches with a capability session (UCAN + SIWS), Realm verifies that session, and the host’s mutations stay gated on the live verified session — not just a valid token — with sessions failing closed and their records retained.`,
         },
         {
           q: "What does Realm need to run?",
@@ -1955,7 +1955,7 @@ export const tools: {
         {
           eyebrow: "What it is",
           title: "One sandbox, several ways in.",
-          body: `Realm ships an Omp plugin that autostarts per session, a standalone realm command-line tool with a long-running local daemon (realm up, down, status, doctor, mcp and acp), and MCP and ACP surfaces over stdio. The MCP and ACP surfaces let ${realmProtocolHosts} use the same sandbox. A further surface is in development: a Linux desktop in the sandbox, an Ubuntu LTS session served over RDP from the sandbox image, with capability-gated keyboard and mouse input, so an agent can drive a desktop while a human watches in a browser viewer.`,
+          body: `Realm ships an Omp plugin that autostarts per session, a standalone realm command-line tool with a long-running local daemon (realm up, down, status, doctor, mcp and acp), and MCP and ACP surfaces over stdio. The MCP and ACP surfaces let ${realmProtocolHosts} use the same sandbox. Hosts now attach through the rcap2 gate: the launcher opens a capability session (UCAN + SIWS) and Realm verifies it before the host can act, so a host’s mutations are gated on its live verified session rather than a valid token alone. Sessions fail closed, and their records are retained. A further surface is in development: a Linux desktop in the sandbox, an Ubuntu LTS session served over RDP from the sandbox image, with capability-gated keyboard and mouse input, so an agent can drive a desktop while a human watches in a browser viewer.`,
           points: ["Omp plugin, autostarted per session", "realm CLI with a local daemon", "MCP and ACP over stdio", "In development: an Ubuntu LTS desktop in the sandbox, over RDP"],
         },
         {
@@ -1986,7 +1986,7 @@ export const tools: {
       name: "Omega Prime",
       focus: "omega",
       repoId: "omega-prime",
-      definition: `Omega Prime is one Grok programming bot: one Python process, omega-prime ${repoVersion(omegaRepo)}, ${repoSpdx(omegaRepo)}. It runs one conversation loop with an MCP tool host, Hermes and oh-my-pi behaviour ports, and Prime capability families that default off. Built by Spectrum Web Co.`,
+      definition: `Omega Prime is one programming bot that works for Muse and Grok Bot: one Python process, omega-prime ${repoVersion(omegaRepo)}, ${repoSpdx(omegaRepo)}. It runs one conversation loop with an MCP tool host, Hermes and oh-my-pi behaviour ports, and Prime capability families that default off. Built by Spectrum Web Co.`,
       seo: {
         title: "Omega Prime: One Grok Programming Bot",
         description: `Omega Prime is a Grok programming bot in one Python process, package omega-prime ${repoVersion(omegaRepo)} under ${repoSpdx(omegaRepo)}. Prime capabilities default off.`,
@@ -1994,7 +1994,7 @@ export const tools: {
       faq: [
         {
           q: "What is Omega Prime?",
-          a: `Omega Prime is one Grok programming bot: one agent in one Python process, with one conversation loop, an MCP tool host and one tool roster. Hermes and oh-my-pi are behaviour ports inside it. Work starts from operator commands and messages, scheduled cron prompt jobs, and the desk lead intake queue. Heartbeat timers never fire behind the Grok Bot template. Autonomous mode records its limits there but does not count turns or run quality gates; those run in the embedded runtime. It is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release.`,
+          a: `Omega Prime is one Grok programming bot: one agent in one Python process, with one conversation loop, an MCP tool host and one tool roster. Hermes and oh-my-pi are behaviour ports inside it. Work starts from operator commands and messages, scheduled cron prompt jobs, and the desk lead intake queue. Heartbeat timers never fire behind the Grok Bot template. Autonomous mode records its limits there but does not count turns or run quality gates; those run in the embedded runtime. It is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release. It now works for Muse as well as Grok Bot — the same agent, roster and prompts in either host.`,
         },
         {
           q: "How does Omega Prime relate to Hermes and oh-my-pi?",
@@ -2028,7 +2028,7 @@ export const tools: {
         "Hermes and oh-my-pi are behaviour ports, not imported runtimes, and Prime capabilities, including the optional Red Team pack, default off.",
       highlights: [`One Python process, package omega-prime ${repoVersion(omegaRepo)}`, "One conversation loop with an MCP tool host", "Prime capabilities off unless switched on"],
       aboutTitle: "What is Omega Prime?",
-      about: `Omega Prime is one Grok programming bot, licensed ${repoSpdx(omegaRepo)} and pre-release. It is one agent in one Python process with one tool roster, shipped skills and routines, and prompts assembled from its own prompt folder. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. The code is on GitHub.`,
+      about: `Omega Prime is one programming bot that works for Muse and Grok Bot, licensed ${repoSpdx(omegaRepo)} and pre-release. It is one agent in one Python process with one tool roster, shipped skills and routines, and prompts assembled from its own prompt folder. Hermes and oh-my-pi are behaviour ports, not imported upstream runtimes. The code is on GitHub.`,
       sections: [
         {
           eyebrow: "One process",
@@ -2094,15 +2094,15 @@ export const tools: {
         },
         {
           q: "How does Ultrathink connect to Linear, Notion and PR review?",
-          a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses; tracking stays off until you configure it. Its Ship flow is optional and off by default: when enabled, it opens a pull request and runs a Greptile review loop until the review reaches 5/5. It merges only if you enable auto-merge, and deletes the branch only if you enable branch deletion. Inside KanbanOS, Ultrathink is the planning layer, where each request gets one Graph ID, which reaches Linear and Notion once tracking is configured. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
+          a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses; tracking stays off until you configure it. Its Ship flow is optional and off by default: when enabled, it opens a pull request and runs the org’s Muse Code Review programme — review, fix and re-review until the review reaches 5/5, with CI verified green before it merges. It merges only if you enable auto-merge, and deletes the branch only if you enable branch deletion. Inside KanbanOS, Ultrathink is the planning layer, where each request gets one Graph ID, which reaches Linear and Notion once tracking is configured. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
         },
       ],
       status: "open",
       category: "SI · Planning tool",
       blurb: "Rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks its blocking clarifying questions before code is written.",
       pitch:
-        "An optional Ship flow takes the plan through to a Greptile-reviewed pull request, with tasks tracked in Linear and Notion.",
-      highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel execution waves", "Optional Ship flow: PR and Greptile review"],
+        "An optional Ship flow takes the plan through to a pull request reviewed under the org’s Muse Code Review programme, with tasks tracked in Linear and Notion.",
+      highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel execution waves", "Optional Ship flow: PR and code review to 5/5"],
       aboutTitle: "What is Ultrathink?",
       about: `Ultrathink is the planning layer in KanbanOS, released as an open-source plugin under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. It sits in front of the coding agent you already use, including ${list(ultrathinkRepo.hosts)}, and makes sure the work is understood before it is started.`,
       sections: [
@@ -2126,7 +2126,7 @@ export const tools: {
         {
           eyebrow: "Ship",
           title: "From plan to reviewed PR.",
-          body: "The Ship flow is optional and off by default. When enabled, it opens a pull request and runs a Greptile review loop to 5/5, and it merges only if you enable auto-merge. Linear and Notion integrations, also off until configured, keep tasks in step with the plan, so the tracker reflects what the agent is actually doing.",
+          body: "The Ship flow is optional and off by default. When enabled, it opens a pull request and runs the org’s Muse Code Review programme — review, fix and re-review until it reaches 5/5, with CI verified green before merge — and it merges only if you enable auto-merge. Linear and Notion integrations, also off until configured, keep tasks in step with the plan, so the tracker reflects what the agent is actually doing.",
         },
       ],
       audienceTitle: "For anyone who has watched an agent guess.",
