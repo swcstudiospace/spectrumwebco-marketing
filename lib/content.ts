@@ -1805,7 +1805,7 @@ export const tools: {
         {
           eyebrow: "Run it",
           title: "Simulate first, then execute.",
-          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Swarm can also use Substrate for leases, handoffs, governed memory and events; it runs without it. Deepening those connections to Substrate’s resources — its memory, skills and ledger — is the upgrade programme now in progress.",
+          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Swarm can also use Substrate for leases, handoffs, governed memory and events; it runs without it. Those connections are now governed and live: Swarm writes to Substrate with provenance, pulls retrieval into subagent briefs and ledgers its verified events there. Routing its intelligence through Substrate’s Nexus is the programme still in progress.",
           points: ["Dry-run simulation before execution", "Omp or Claude Code subagents", "Seven-level validation test protocol", "Graph plans routed to owning specialists"],
         },
         {
@@ -1890,7 +1890,7 @@ export const tools: {
         {
           eyebrow: "Status",
           title: "Private, in build.",
-          body: "Substrate is private and in build. There is no public repository. It can hold events, memory, leases and Graph ID, and Swarm can use it for them when SUBSTRATE_URL is set. Notion and Linear stay the source of truth. The Cognitive Nexus is rolling out across the four planes: its sidecars are deployed and answering, and Brain recall is running, while the enable proceeds in stages — shadow, then parity, then enforce.",
+          body: "Substrate is private and in build. There is no public repository. It can hold events, memory, leases and Graph ID, and Swarm can use it for them when SUBSTRATE_URL is set. Notion and Linear stay the source of truth. The Cognitive Nexus is rolling out across the four planes: its sidecars are deployed and answering, and Brain recall is running: the KIP 2.0 envelope dialect that blocked the enable is fixed, and the enable proceeds in stages — shadow, then parity, then enforce.",
         },
       ],
       audienceTitle: "For teams outgrowing one terminal.",
@@ -2126,7 +2126,7 @@ export const tools: {
         {
           eyebrow: "Ship",
           title: "From plan to reviewed PR.",
-          body: "The Ship flow is optional and off by default. When enabled, it opens a pull request and runs the org’s Muse Code Review programme — review, fix and re-review until it reaches 5/5, with CI verified green before merge — and it merges only if you enable auto-merge. Linear and Notion integrations, also off until configured, keep tasks in step with the plan, so the tracker reflects what the agent is actually doing.",
+          body: "The Ship flow is optional and off by default. When enabled, it opens a pull request and runs the org’s Muse Code Review programme — review, fix and re-review until it reaches 5/5, with CI verified green before merge — and it merges only if you enable auto-merge. The score is computed by the review driver itself, from a findings ledger and rubric, with a knowledge-base context pack assembled for each pull request; the programme’s security stages run in shadow while they are calibrated. Linear and Notion integrations, also off until configured, keep tasks in step with the plan, so the tracker reflects what the agent is actually doing.",
         },
       ],
       audienceTitle: "For anyone who has watched an agent guess.",
