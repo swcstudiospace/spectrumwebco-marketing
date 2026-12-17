@@ -81,6 +81,17 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
       { key: "stand", text: "Public catalogue" },
     ],
   },
+  katalyst: {
+    rig: "katalyst",
+    mode: "Framework engine",
+    labels: [
+      { key: "core", text: "Rust core" },
+      { key: "pools", text: "Named Pools" },
+      { key: "queue", text: "Queued work" },
+      { key: "shelf", text: "Shipped shelf" },
+      { key: "halo", text: "Halo" },
+    ],
+  },
 };
 
 export async function generateMetadata(props: PageProps<"/products/[slug]">): Promise<Metadata> {
