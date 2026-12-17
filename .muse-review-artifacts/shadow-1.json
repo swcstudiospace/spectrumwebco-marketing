@@ -1,38 +1,71 @@
 {
-  "briefHash": "ba3d3863e42be60001af8d5086ca0380c1a99bdbc97b99a261e2b4b5c8eb4448",
+  "briefHash": "eba22bdb65b20684ff02c28e0f2383c62511636760082aa207207cc525509a51",
   "verdict": {
-    "briefHash": "ba3d3863e42be60001af8d5086ca0380c1a99bdbc97b99a261e2b4b5c8eb4448",
+    "briefHash": "eba22bdb65b20684ff02c28e0f2383c62511636760082aa207207cc525509a51",
     "repo": "swcstudiospace/spectrumwebco-marketing",
     "pr": 289,
-    "headSha": "008f0b887528ceb9b3588f654159e247e1a11097",
+    "headSha": "9119a8472cbf896b940f002030b3733db3893e00",
     "round": 1,
     "score": {
-      "score": 4,
+      "score": 3,
       "rubricVersion": "v2",
       "openBlockers": 0,
-      "openMajors": 0,
+      "openMajors": 2,
       "openMinors": 0,
       "openNits": 0,
       "minorDeduction": 0,
-      "caps": [
-        "required stage(s) did not run (incumbent): capped at 4/5 until run or owner-waived"
-      ],
+      "caps": [],
       "missingStages": [
         "incumbent"
       ],
       "stagesComplete": false
     },
-    "findings": [],
+    "findings": [
+      {
+        "id": "F-1",
+        "repo": "swcstudiospace/spectrumwebco-marketing",
+        "pr": 289,
+        "headSha": "9119a8472cbf896b940f002030b3733db3893e00",
+        "kind": "correctness",
+        "severity": "major",
+        "provenance": "panel:ember",
+        "title": "lib/rigs/registry.ts imports @/lib/rigs/core (buildCoreRig) but lib/rigs/core.ts is not added in this PR, so the new 'core' rig loader cannot resolve and the build/runtime breaks.",
+        "body": "lib/rigs/registry.ts imports @/lib/rigs/core (buildCoreRig) but lib/rigs/core.ts is not added in this PR, so the new 'core' rig loader cannot resolve and the build/runtime breaks.",
+        "disposition": {
+          "status": "open",
+          "round": 1
+        },
+        "roundRaised": 1,
+        "rubricVersion": "v2"
+      },
+      {
+        "id": "F-2",
+        "repo": "swcstudiospace/spectrumwebco-marketing",
+        "pr": 289,
+        "headSha": "9119a8472cbf896b940f002030b3733db3893e00",
+        "kind": "correctness",
+        "severity": "major",
+        "provenance": "panel:ember",
+        "title": "lib/rigs/states/index.ts imports coreStates from @/lib/rigs/states/core but lib/rigs/states/core.ts is not added in this PR, so the state table setup cannot resolve.",
+        "body": "lib/rigs/states/index.ts imports coreStates from @/lib/rigs/states/core but lib/rigs/states/core.ts is not added in this PR, so the state table setup cannot resolve.",
+        "disposition": {
+          "status": "open",
+          "round": 1
+        },
+        "roundRaised": 1,
+        "rubricVersion": "v2"
+      }
+    ],
     "stageRuns": [
       {
         "stage": "kb-context",
         "status": "ran",
-        "detail": "4 parts across 14 files"
+        "detail": "5 parts across 15 files"
       },
       {
         "stage": "ember",
-        "status": "failed",
-        "detail": "ember review transport failed: muse completion failed (muse: workspace root: /home/runner/work/spectrumwebco-marketing/spectrumwebco-marketing (cwd default)\nmuse: warning: rules file at /home/runner/work/spectrumwebco-marketing/spectrumwebco-marketing/AGENTS.md exists, but the workspace is untrusted, so it is skipped for this session; restart with --tru)"
+        "status": "ran",
+        "detail": "score 2 confidence 0.98"
       },
       {
         "stage": "claude",
@@ -52,7 +85,7 @@
       {
         "stage": "opengrep",
         "status": "ran",
-        "detail": "0 finding(s) from 0 match(es) on added lines (14 file(s) scanned, engine cache)"
+        "detail": "0 finding(s) from 0 match(es) on added lines (15 file(s) scanned, engine cache)"
       },
       {
         "stage": "ai-security",
@@ -61,8 +94,8 @@
       },
       {
         "stage": "adversary",
-        "status": "ran",
-        "detail": "0 refutation runs"
+        "status": "failed",
+        "detail": "adversary transport failed: muse completion failed (muse: workspace root: /home/runner/work/spectrumwebco-marketing/spectrumwebco-marketing (cwd default)\nmuse: warning: rules file at /home/runner/work/spectrumwebco-marketing/spectrumwebco-marketing/AGENTS.md exists, but the workspace is untrusted, so it is skipped for this session; restart with --tru)"
       }
     ],
     "panelComplete": false,
@@ -161,20 +194,18 @@
         }
       ]
     },
-    "synthesisAt": 1797496294712,
-    "signature": "9a1906229bbacd189dbcdcfcfd1eef38f6ee6f6c5f4fba565f23675d44519e11"
+    "synthesisAt": 1797496736767,
+    "signature": "6ab87c82ec8b9eb06d505bd33d7a3d89967346bf07a54e11b393e05b0a8fb13d"
   },
   "panelScore": {
-    "score": 4,
+    "score": 3,
     "rubricVersion": "v2",
     "openBlockers": 0,
-    "openMajors": 0,
+    "openMajors": 2,
     "openMinors": 0,
     "openNits": 0,
     "minorDeduction": 0,
-    "caps": [
-      "required stage(s) did not run (incumbent): capped at 4/5 until run or owner-waived"
-    ],
+    "caps": [],
     "missingStages": [
       "incumbent"
     ],
@@ -207,7 +238,7 @@
     {
       "stage": "opengrep",
       "status": "ran",
-      "detail": "0 finding(s) from 0 match(es) on added lines (14 file(s) scanned, engine pinned-download)"
+      "detail": "0 finding(s) from 0 match(es) on added lines (15 file(s) scanned, engine pinned-download)"
     },
     {
       "stage": "ai-security",
@@ -217,7 +248,10 @@
   ],
   "diff": {
     "agreed": [],
-    "panelOnly": [],
+    "panelOnly": [
+      "|correctness|lib/rigs/registry.ts imports @/lib/rigs/core (buildCoreRig) but lib/rigs/core.ts is not added in this PR, so the new 'co",
+      "|correctness|lib/rigs/states/index.ts imports coreStates from @/lib/rigs/states/core but lib/rigs/states/core.ts is not added in this"
+    ],
     "incumbentOnly": [
       "lib/rigs/registry.ts|runtime|Loads @/lib/rigs/core (buildCoreRig) but no lib/rigs/core.ts is added in this PR, so the new \"core\" rig loader has no mo",
       "lib/rigs/states/index.ts|runtime|Imports coreStates from @/lib/rigs/states/core but no lib/rigs/states/core.ts is added in this PR, so the required state"
@@ -233,9 +267,9 @@
     },
     {
       "lens": "ember",
-      "raised": 0,
+      "raised": 2,
       "matched": 0,
-      "precision": 1,
+      "precision": 0,
       "recall": 0
     },
     {
@@ -261,7 +295,7 @@
     }
   ],
   "spend": {
-    "runId": "ci-swcstudiospace/spectrumwebco-marketing-289-008f0b887528",
+    "runId": "ci-swcstudiospace/spectrumwebco-marketing-289-9119a8472cbf",
     "phase": "panel-shadow",
     "estimatedTokens": 96500
   }
