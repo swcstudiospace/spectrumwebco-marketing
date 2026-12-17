@@ -341,6 +341,48 @@ describe("core stage motion parity", () => {
   });
 });
 
+describe("core registry and phase pointer clearance", () => {
+  it("keeps every registry cube clear of the hub drum", () => {
+    const f = must(core.formations["core:registry"], "core:registry formation");
+    const s = must(coreStates.s2, "s2 state");
+    // The hub's outermost face at the registry height is its ports at radius 2.21; a cube's
+    // inward face sits 0.12 (half its 0.24 side) inside its centre.
+    for (const step of stepsFor(BODY_MOVE)) {
+      for (const u of unitsAt(f, step, s)) {
+        expect(Math.hypot(u.x, u.z) - 0.12, `registry unit radius at step ${step}`).toBeGreaterThan(2.21);
+      }
+    }
+  });
+
+  it("keeps phase-loop cubes below the phase pointer at the front bearing", () => {
+    const s = must(coreStates.about, "about state");
+    applyState(core, s);
+    const hub = must(core.parts.hub, "hub part");
+    let pointerBottom = Infinity;
+    let found = 0;
+    hub.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      const params = (o.geometry as { parameters?: { width?: number; height?: number } }).parameters;
+      if (params?.width !== 0.12 || params?.height !== 0.34) return;
+      found++;
+      pointerBottom = o.getWorldPosition(new Vector3()).y - params.height / 2;
+    });
+    expect(found, "phase pointer mesh").toBe(1);
+    const f = must(core.formations["core:loop"], "core:loop formation");
+    let checked = 0;
+    for (const step of stepsFor(must(core.moving["core:loop"], "core:loop moving"))) {
+      for (const u of unitsAt(f, step, s)) {
+        const bearing = Math.atan2(u.x, u.z);
+        const wrapped = Math.atan2(Math.sin(bearing), Math.cos(bearing));
+        if (Math.abs(wrapped) > 0.15) continue;
+        checked++;
+        expect(u.y + 0.12, `loop cube top near the front at step ${step}`).toBeLessThan(pointerBottom);
+      }
+    }
+    expect(checked, "cubes passing the pointer").toBeGreaterThan(0);
+  });
+});
+
 describe("core stage text overlap", () => {
   describe.each(VIEWPORTS.filter(([W]) => W >= 1280))("at %ix%i", (W, H) => {
     it("chapters keep clear of the text column", () => {

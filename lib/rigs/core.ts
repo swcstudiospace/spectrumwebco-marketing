@@ -85,7 +85,7 @@ export function buildCoreRig(): Rig {
   hub.add(cap, k.cyl(0.17, 0.27, 0.54, 12, m.violet, [0, 5.45, 0]));
   const bead = k.beacon(hub, [0, CREST, 0], 0.13, 1.4, 8);
   // The phase pointer: a lit fin over the ring's front, fixed to the hub while the ring turns under it.
-  hub.add(k.box(0.12, 0.34, 0.12, m.crystal, at(0, R.arcR, R.arcY + 0.48)));
+  hub.add(k.box(0.12, 0.34, 0.12, m.crystal, at(0, R.arcR, R.arcY + 0.78)));
   k.anchor("core", hub, [0, CREST + 0.55, 0]);
 
   // The phase-loop ring: a spinner at chamber height carrying fifteen teeth and a block for each phase
@@ -179,7 +179,7 @@ export function buildCoreRig(): Rig {
     const g = n % 3;
     const j = Math.floor(n / 3);
     const a = (j / 9) * TAU + step * TAU * 0.5 * (g === 1 ? -1 : 1);
-    const r = [1.55, 2.3, 3.0][g] as number;
+    const r = [2.45, 2.8, 3.15][g] as number;
     return unit(radial(a, r, 0.85 + g * 0.12 + Math.sin(a * 3) * 0.05), 0, deg(a), 0);
   };
   k.moving["core:registry"] = { ...BODY_MOVE };
