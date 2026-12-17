@@ -12,6 +12,7 @@ export const metadata = pageMetadata({ ...tools.seo, path: "/tools" });
 const labels = [
   { key: "beacon", text: "Toolbench" },
   { key: "toolkit", text: "USSR Toolkit" },
+  { key: "core", text: "Core" },
   { key: "orchestrator", text: "Swarm" },
   { key: "substrate", text: "Substrate" },
   { key: "sandbox", text: "Realm" },
@@ -20,7 +21,7 @@ const labels = [
   { key: "gate", text: "Code Actions" },
 ];
 
-const scenes: Record<Tool["focus"], string> = { toolkit: "toolkit", think: "plan", substrate: "stack", swarm: "agents", realm: "sandbox", omega: "desk", actions: "gate" };
+const scenes: Record<Tool["focus"], string> = { toolkit: "toolkit", core: "core", think: "plan", substrate: "stack", swarm: "agents", realm: "sandbox", omega: "desk", actions: "gate" };
 
 export default function ToolsPage() {
   return (

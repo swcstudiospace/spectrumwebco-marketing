@@ -9,7 +9,7 @@ import type { CaseStudyRepo } from "./case-study-repos";
 
 export const GITHUB_OWNER = "swcstudiospace";
 
-export type RepoId = "ultrathink" | "substrate" | "swarm" | "realm" | "omega-prime" | "ussr-toolkit" | "code-actions";
+export type RepoId = "ultrathink" | "substrate" | "swarm" | "realm" | "omega-prime" | "ussr-toolkit" | "code-actions" | "gsd-pstack";
 export type RepoVisibility = "public" | "private";
 export type RepoStatus = "active" | "pre-release" | "in-build";
 
@@ -183,6 +183,27 @@ export const repos: readonly RepoFact[] = [
     statusNote: "The toolkit is the stack itself — Ultrathink, Substrate, Swarm and Realm bound by Core — not a single repository, so there is no toolkit repo to open; each member's own page carries its code and links.",
     verifiedAt: "2026-12-17",
     sources: ["Org profile README (the toolkit's long-form home)", "The member tool pages on this site"],
+  },
+  {
+    id: "gsd-pstack",
+    toolSlug: "core",
+    name: "Core",
+    github: { repo: "gsd-pstack", formerNames: [] },
+    visibility: "public",
+    license: { spdx: "AGPL-3.0-only", url: AGPL },
+    version: null,
+    release: null,
+    releaseLine: null,
+    docsUrl: null,
+    greptileName: "gsd-pstack",
+    hosts: [],
+    platforms: [],
+
+    counts: { tools: 79 },
+    status: "active",
+    statusNote: null,
+    verifiedAt: "2026-12-17",
+    sources: ["GitHub repository page for gsd-pstack (public; AGPL-3.0-only licence shown there)", "core_validate registry check (79 tools), run against the Core runner", "Core run records, milestones v9-v11"],
   },
   {
     id: "code-actions",

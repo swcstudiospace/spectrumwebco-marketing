@@ -19,6 +19,13 @@ export const toolsStates: StateTable = {
     spin: { toolkitRing: 720 },
     labels: ["toolkit"],
   }),
+  core: st("Core", [54, -14, 24, 2.2], {
+    formation: "tools:core",
+    glow: 1.8,
+    light: 11,
+    spin: { coreRing: 720 },
+    labels: ["core"],
+  }),
   agents: st("Swarm", [4, -12, 23, 2.1], {
     formation: "tools:swarm",
     glow: 1.8,

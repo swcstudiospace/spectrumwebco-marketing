@@ -16,6 +16,7 @@ export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: nu
   engine: { title: "SWC Engine", spec: [`${UNIT_COUNT} units`, "3 service rotors", `${products.items.length} product bays`, "1 collective"] },
   toolkit: { title: "Toolkit Engine", spec: ["1 core", "6 satellites", "phase loop", `${UNIT_COUNT} units`] },
   actions: { title: "Merge Gate", spec: ["1 merge gate", "3 reviewers", "detection as code", "auto-merge at 5/5"], span: 1.1 },
+  core: { title: "Core Engine", spec: ["1 dispatch hub", "6 workbook spokes", "5-phase loop", "verdict-gated"], span: 1 },
   katalyst: { title: "Katalyst Engine", spec: ["1 reactor", "2 pool rings", `${UNIT_COUNT} units`, "emerald core"], span: 1.35 },
   hub: { title: "Service Hub", spec: ["1 mast", "3 service nacelles", "2 live · 1 planned", `${UNIT_COUNT} units`], span: 1.1 },
   launch: { title: "Launch Complex", spec: ["1 pad", "3 stages", "4 satellites", "monthly cadence"] },

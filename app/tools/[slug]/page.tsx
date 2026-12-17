@@ -101,6 +101,15 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
       { key: "seal", text: "Verdict seal" },
     ],
   },
+  core: {
+    rig: "core",
+    mode: "Core Engine",
+    labels: [
+      { key: "core", text: "Core" },
+      { key: "loop", text: "Phase loop" },
+      { key: "spokes", text: "Six workbooks" },
+    ],
+  },
 };
 
 export async function generateMetadata(props: PageProps<"/tools/[slug]">): Promise<Metadata> {

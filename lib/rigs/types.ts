@@ -36,6 +36,7 @@ export type RigName =
   | "casestudy"
   | "toolkit"
   | "actions"
+  | "core"
   | "katalyst";
 
 // `beats` is how many numbered beats the page renders before its fixed scenes; the fixed scenes take the turn the last of them leaves.

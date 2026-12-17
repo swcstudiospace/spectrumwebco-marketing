@@ -162,6 +162,31 @@ export function buildToolsRig(): Rig {
   }
   k.anchor("toolkit", kitRingPart, [0, 1.15, 0]);
 
+  const [cx, , cz] = BENCH.core;
+  const corePad = k.part("corePad");
+  corePad.add(k.cyl(0.95, 1.05, 0.14, 8, m.body, [cx, TOP + 0.07, cz]));
+  corePad.add(k.cyl(0.9, 0.9, 0.04, 8, m.violet, [cx, TOP + 0.16, cz]));
+  corePad.add(k.cyl(0.55, 0.68, 0.55, 8, m.body, [cx, TOP + 0.45, cz]));
+  corePad.add(k.cyl(0.57, 0.57, 0.04, 8, m.violet, [cx, TOP + 0.74, cz]));
+  corePad.add(k.cyl(0.07, 0.07, 0.55, 8, m.metal, [cx, TOP + 1.0, cz]));
+  for (let n = 0; n < 6; n++) {
+    const a = (n / 6) * Math.PI * 2;
+    const dock = k.box(0.22, 0.05, 0.22, m.panel, [cx + Math.sin(a) * 0.92, TOP + 0.2, cz + Math.cos(a) * 0.92]);
+    dock.rotation.y = a;
+    corePad.add(dock);
+  }
+  const coreRingPart = k.part("coreRingPart", { x: cx, y: TOP + 1.55, z: cz });
+  const coreRing = k.spinner("coreRing", new Group());
+  coreRingPart.add(coreRing);
+  coreRing.add(k.torus(0.5, 0.02, m.violet));
+  for (let n = 0; n < 6; n++) {
+    const a = (n / 6) * Math.PI * 2;
+    const node = k.box(0.15, 0.15, 0.15, n % 2 ? m.panel : m.body, [Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5]);
+    node.rotation.y = a;
+    coreRing.add(node);
+  }
+  k.anchor("core", coreRingPart, [0, 1.15, 0]);
+
   const [ax, , az] = BENCH.actions;
   const gatePad = k.part("gatePad");
   gatePad.add(k.cyl(0.95, 1.05, 0.14, 8, m.body, [ax, TOP + 0.07, az]));
@@ -256,6 +281,15 @@ export function buildToolsRig(): Rig {
   };
   k.moving["tools:actions"] = { frames: 24, reach: 1 };
 
+  k.formations["tools:core"] = (n, step) => {
+    const c = BENCH.core;
+    const band = n % 3;
+    const a = (Math.floor(n / 3) / 9) * Math.PI * 2 + band * 0.35 + step * Math.PI * 2 * (band === 1 ? -1 : 1);
+    const r = 1.25 - band * 0.27;
+    return unit([c[0] + Math.sin(a) * r, TOP + 1.5 + band * 0.18 + Math.sin(a * 3) * 0.04, c[2] + Math.cos(a) * r], 20, deg(a), 0, 0.82);
+  };
+  k.moving["tools:core"] = { frames: 24, reach: 1 };
+
   k.formations["tools:ring"] = (n, step) => {
     const a = (n / 27) * Math.PI * 2 + step * Math.PI;
     return unit([Math.sin(a) * (reach + 0.2), 1.1 + Math.sin(a * 3 + step * Math.PI * 4) * 0.3, Math.cos(a) * (reach + 0.2)], 34, deg(a), 17);
@@ -272,6 +306,7 @@ export function buildToolsRig(): Rig {
     () => animate(seal, { rotateY: 360, duration: 9000, ease: "linear", loop: true }),
     () => animate(kitRing, { rotateY: 360, duration: 11000, ease: "linear", loop: true }),
     () => animate(gateSeal, { rotateY: 360, duration: 9000, ease: "linear", loop: true }),
+    () => animate(coreRing, { rotateY: 360, duration: 13000, ease: "linear", loop: true }),
   );
 
   return k.finish();
