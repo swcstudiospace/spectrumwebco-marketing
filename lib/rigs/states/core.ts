@@ -126,4 +126,4 @@ nearerOnDesktop(coreStates, 0.92, ["hero", "faq"]);
 // The get chapter's crown rings reach lowest past the canvas bottom; it settles a touch further back so
 // the enlarged framing still keeps the frame the landing engine keeps (news-stage-geometry.test.ts). The
 // s0 chapter's dispatch cubes ride their spokes to the frame's edge and settle back by the same measure.
-fitOnDesktop(coreStates, { get: [0, 1.06], s0: [0, 1.04], s3: [0, 1.05] });
+fitOnDesktop(coreStates, { get: [0, 1.06], s0: [0, 1.04], s2: [0, 1.06], s3: [0, 1.05] });
