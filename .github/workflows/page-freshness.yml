@@ -1,0 +1,77 @@
+name: Page freshness
+
+# Detection-only freshness check for the tool pages. Once a week (and on manual
+# dispatch) scripts/page-freshness.mjs compares docs/page-freshness-baseline.json
+# — the upstream state the current tool pages were written from — against the
+# live state of the upstream project repos, and prints a Markdown drift report.
+#
+# This workflow never edits the site, opens a PR, or merges anything. When the
+# report shows drift or an unreachable repo, it opens one tracking issue (or
+# comments on the existing open one) carrying the report, and a human decides
+# what copy changes to make. No secrets are used beyond the default
+# GITHUB_TOKEN; the script only reads public repo state through the gh CLI,
+# which is preinstalled on the runner.
+#
+# The repository_dispatch trigger (type "project-released") is accepted for
+# future wiring from the project repos' release workflows; nothing sends it yet,
+# so the weekly schedule is the heartbeat.
+
+on:
+  schedule:
+    # Monday morning in Sydney (21:00 UTC Sunday).
+    - cron: "0 21 * * 0"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [project-released]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  freshness:
+    name: evaluate tool pages against upstream projects
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+
+      - name: Evaluate drift against the baseline
+        id: evaluate
+        run: |
+          node scripts/page-freshness.mjs --out "${RUNNER_TEMP}/page-freshness-report.md"
+          marker="$(grep -o 'page-freshness: [^>]*' "${RUNNER_TEMP}/page-freshness-report.md" | head -1)"
+          echo "Report marker: ${marker}"
+          drift=false
+          case "${marker}" in
+            *"drift=true"*) drift=true ;;
+          esac
+          unreachable="$(echo "${marker}" | sed -n 's/.*unreachable=\([0-9][0-9]*\).*/\1/p')"
+          echo "drift=${drift}" >> "${GITHUB_OUTPUT}"
+          echo "unreachable=${unreachable:-0}" >> "${GITHUB_OUTPUT}"
+
+      - name: Open or update the tracking issue
+        if: steps.evaluate.outputs.drift == 'true' || steps.evaluate.outputs.unreachable != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ runner.temp }}/page-freshness-report.md
+        run: |
+          title="Tool pages freshness: drift detected"
+          existing="$(gh issue list --state open --limit 100 --json number,title | jq -r --arg t "${title}" '.[] | select(.title == $t) | .number' | head -1)"
+          if [ -n "${existing}" ]; then
+            gh issue comment "${existing}" --body-file "${REPORT}"
+            echo "Commented on the existing tracking issue #${existing}."
+          else
+            gh issue create --title "${title}" --body-file "${REPORT}"
+            echo "Opened a new tracking issue."
+          fi
