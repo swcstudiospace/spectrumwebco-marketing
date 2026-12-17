@@ -700,9 +700,9 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
   title: "Products",
   headline: "SI & Web3 products we built",
   seo: {
-    title: "KanbanOS, ClippyOS, Desk Lanes & Auctioning",
+    title: "KanbanOS, ClippyOS, Desk Lanes, Auctioning & Katalyst",
     description:
-      "Four live products from Spectrum Web Co: KanbanOS for SI coding agents, ClippyOS for clipping agencies, Desk Lanes for Grok Bots and Auctioning on Solana.",
+      "Five products from Spectrum Web Co: KanbanOS for SI coding agents, ClippyOS for clipping agencies, Desk Lanes for Grok Bots, Auctioning, and Katalyst.",
   },
   intro:
     "Built by the studio. Services stay primary; these are live (and shipping) products under Spectrum Web Co. Two run agentic operations, two turn attention into a ranked, public game — and the catalogue is still growing.",
@@ -1076,6 +1076,99 @@ export const products: { title: string; headline: string; intro: string; seo: Pa
       liveNote: "The grid is live. Enter it, or claim your weekly RP, at auctioning.lol.",
       url: "https://auctioning.lol",
       primaryCta: "Open Auctioning",
+      secondaryCta: { label: "Talk to us", href: "/contact" },
+    },
+    {
+      slug: "katalyst",
+      name: "Katalyst",
+      definition:
+        "Katalyst is a full-stack React framework. A Rust core runs the Engine kernels, which schedule work into Named Pools; a pooled 3D engine renders scenes from a shared pool instead of per-page setup, and the @swcstudio/ui layer carries the interface. Katalyst is TypeScript-only and runs on React 19. It is built by Spectrum Web Co, and its public deployment is in development.",
+      appCategory: "DeveloperApplication",
+      seo: {
+        title: "Katalyst: Full-Stack React Framework",
+        description:
+          "Katalyst is a full-stack React framework with a Rust core: Named Pools, a pooled 3D engine, the @swcstudio/ui layer, TypeScript-only, on React 19.",
+      },
+      faq: [
+        {
+          q: "What is Katalyst?",
+          a: "Katalyst is a full-stack React framework with a Rust core, built by Spectrum Web Co. Engine kernels schedule work into Named Pools, a pooled 3D engine renders scenes, and the @swcstudio/ui layer provides the interface components. It is TypeScript-only and runs on React 19, so one typed language carries a project from its data layer to its rendered scenes.",
+        },
+        {
+          q: "What has shipped in Katalyst so far?",
+          a: "The v0.2 milestone is complete: the Engine kernels and Named Pools API (PR #10), the Showcase and pooled 3D Engine (PR #11), the @swcstudio/ui layer (PR #12) and the TypeScript-only foundations with hosting proof (PR #13) all merged under PR #14. v0.3.0 moved the framework to React 19 (PR #15), and all six phases of v0.4 Full Stack have merged (PRs #22, #27, #31, #32, #33 and #34), from foundations and capabilities through the default page and scene package to the SOTA closeout.",
+        },
+        {
+          q: "Is Katalyst live yet — can I visit a Katalyst site?",
+          a: "Not yet. Katalyst’s code is public on GitHub and its milestones through v0.4 have merged, but the framework’s public deployment is in development: there is no live public Katalyst site to visit today, and this page does not claim one. What is proven is the framework itself — kernels, pools, the pooled 3D engine and the UI layer, exercised in the repository — while hosting beyond the v0.2 hosting proof is still being finished.",
+        },
+        {
+          q: "How does Katalyst render 3D?",
+          a: "Through its pooled 3D Engine (PR #11): scenes draw from a shared pool of rendered units rather than each page building its own renderer setup, and the v0.4 scene package (PR #31) packages the default page and scenes so a new surface starts from the pool. Named Pools organise the work the engine runs, so rendering capacity is allocated by name instead of contended for.",
+        },
+        {
+          q: "Why is Katalyst TypeScript-only?",
+          a: "The v0.2 foundations (PR #13) made Katalyst TypeScript-only so one typed language covers the framework end to end: the same types describe the data a page loads, the work the kernels schedule and the components @swcstudio/ui renders. The Rust core sits underneath the kernels where throughput matters, and TypeScript is the surface developers write against.",
+        },
+      ],
+      tag: "On GitHub",
+      category: "Framework · React + Rust",
+      blurb: "A full-stack React framework on a Rust core: Named Pools, a pooled 3D engine and one TypeScript surface.",
+      oneLiner: "Full-stack React framework with a Rust core.",
+      pitch:
+        "Katalyst is the framework Spectrum Web Co builds its full-stack work on: a Rust core running Engine kernels and Named Pools, a pooled 3D engine for scenes, and the @swcstudio/ui layer on top — TypeScript-only, on React 19.",
+      highlights: ["Engine kernels + Named Pools", "Pooled 3D engine, shared across pages", "TypeScript-only, on React 19"],
+      aboutTitle: "What is Katalyst?",
+      about:
+        "Katalyst began as the studio’s answer to rebuilding the same full-stack scaffolding on every project. Its v0.2 milestone laid the foundations — kernels, pools, the pooled 3D engine and the UI layer — v0.3.0 moved it to React 19, and the six merged phases of v0.4 made it full stack, from capabilities and the default page to documentation and brand.",
+      sections: [
+        {
+          beat: "lanes",
+          eyebrow: "Named Pools",
+          title: "Work runs in named lanes.",
+          body: "The Engine kernels schedule work into Named Pools (PR #10): each pool is a named lane with its own capacity, so rendering, data and background work are allocated deliberately instead of competing for one queue.",
+          points: ["Engine kernels schedule the work", "Named Pools allocate capacity by name", "Merged in v0.2 (PR #10)"],
+        },
+        {
+          beat: "orbit",
+          eyebrow: "Pooled 3D engine",
+          title: "Scenes from a shared pool.",
+          body: "The pooled 3D Engine (PR #11) renders scenes from a shared pool of units, and the v0.4 scene package (PR #31) packages the default page and scenes so new surfaces start from the pool rather than from a blank renderer.",
+          points: ["Pooled rendering, not per-page setup", "Default page + scene package (PR #31)", "Showcase-proven in v0.2"],
+        },
+        {
+          beat: "blueprint",
+          eyebrow: "Foundations",
+          title: "TypeScript-only, by design.",
+          body: "The v0.2 foundations (PR #13) fixed the blueprint: TypeScript-only across the framework, the @swcstudio/ui layer (PR #12) as the shared interface, and a hosting proof showing the shape of a deployed Katalyst site.",
+          points: ["One typed language end to end", "@swcstudio/ui shared layer", "Hosting proof merged in v0.2"],
+        },
+        {
+          beat: "network",
+          eyebrow: "Full stack",
+          title: "Every layer, one framework.",
+          body: "v0.4 Full Stack merged all six phases (PRs #22, #27, #31, #32, #33, #34): foundations, capabilities, the default page and scene package, the marketing website code, the GitBook migration and brand, and the SOTA closeout — data, pages and docs in one framework.",
+          points: ["Six v0.4 phases, all merged", "Pages, scenes and docs together", "React 19 since v0.3.0 (PR #15)"],
+        },
+        {
+          beat: "dock",
+          eyebrow: "Deployment",
+          title: "At the dock, not yet launched.",
+          body: "Katalyst’s code is public and its milestones are merged, but its public deployment is in development. The v0.2 hosting proof (PR #13) shows how a Katalyst site ships; the live public deployment is still being finished, and this page claims nothing more.",
+          points: ["Code public on GitHub", "Hosting proof merged (PR #13)", "Public deployment in development"],
+        },
+      ],
+      audienceTitle: "Who is Katalyst for?",
+      audience: "Katalyst is for teams building full-stack React products who want rendering, scheduling and interface in one TypeScript framework, with the code public to read before they adopt it.",
+      audienceList: [
+        "React teams tired of stitching framework pieces together",
+        "Products with real 3D scenes, not decorative canvas",
+        "TypeScript teams who want one language end to end",
+        "Builders who read a framework’s code before adopting it",
+      ],
+      liveNote: "Katalyst is on GitHub; its public deployment is in development — there is no live public Katalyst site yet.",
+      url: "https://github.com/swcstudiospace/katalyst",
+      primaryCta: "View Katalyst on GitHub",
       secondaryCta: { label: "Talk to us", href: "/contact" },
     },
   ],
