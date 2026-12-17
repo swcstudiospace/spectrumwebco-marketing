@@ -42,6 +42,7 @@ const loaders: Record<RigName, (variant?: RigVariant) => Promise<Rig>> = {
   casestudy: (variant) => import("@/lib/rigs/casestudy").then((m) => m.buildCasestudyRig(variant)),
   toolkit: () => import("@/lib/rigs/toolkit").then((m) => m.buildToolkitRig()),
   actions: () => import("@/lib/rigs/actions").then((m) => m.buildActionsRig()),
+  katalyst: () => import("@/lib/rigs/katalyst").then((m) => m.buildKatalystRig()),
 };
 
 export function loadRig(name: RigName, variant?: RigVariant): Promise<Rig> {
