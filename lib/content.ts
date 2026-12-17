@@ -1689,7 +1689,7 @@ export type ToolSection = { eyebrow: string; title: string; body: string; points
 export type Tool = {
   slug: string;
   name: string;
-  focus: "swarm" | "substrate" | "realm" | "omega" | "think";
+  focus: "swarm" | "substrate" | "realm" | "omega" | "think" | "toolkit" | "actions";
   repoId: RepoId;
   definition: string;
   seo: PageSeo;
@@ -1715,6 +1715,8 @@ const swarmRepo = repoById("swarm");
 const ultrathinkRepo = publicRepoById("ultrathink");
 const omegaRepo = repoById("omega-prime");
 const realmRepo = repoById("realm");
+const codeActionsRepo = publicRepoById("code-actions");
+const codeActionsCount = repoCount(codeActionsRepo, "actions");
 const swarmCoreCount = repoCount(swarmRepo, "coreAgents");
 const realmToolCount = repoCount(realmRepo, "tools");
 // Omp loads Realm as a plugin; every other registry host reaches the same sandbox over MCP or ACP.
@@ -1738,7 +1740,7 @@ export const tools: {
       "The GSD-Core USSR Stack and Omega Prime: graph engineering for SI agents — Graph State Phase Loops and finite state machines that plan, coordinate and sandbox.",
   },
   intro:
-    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Five tools cover agentic software engineering end to end. Four of them form the GSD-Core USSR Stack: Ultrathink plans before an agent codes, Substrate holds runtime, memory, skills and a ledger across four planes, Swarm runs the software lifecycle behind fail-closed gates, and Realm is the agent sandbox, still pre-release. Omega Prime gives one developer an autonomous programming bot. The stack is graph engineering in practice: Ultrathink turns each request into a graph, and the work moves through that graph as a Graph State Phase Loop, its phases held in a finite state machine — Substrate keeps the graph's memory and ledger, Swarm executes its nodes, and Realm sandboxes them. Four of the five tools have public code; Substrate is private, with early access by request.",
+    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Seven tools cover agentic software engineering end to end. The first presents the stack itself as one system: the USSR Toolkit. Four of the tools form the GSD-Core USSR Stack: Ultrathink plans before an agent codes, Substrate holds runtime, memory, skills and a ledger across four planes, Swarm runs the software lifecycle behind fail-closed gates, and Realm is the agent sandbox, still pre-release. Omega Prime gives one developer an autonomous programming bot, and Muse Code Actions is the org's automation platform: the review gate its repositories merge through. The stack is graph engineering in practice: Ultrathink turns each request into a graph, and the work moves through that graph as a Graph State Phase Loop, its phases held in a finite state machine — Substrate keeps the graph's memory and ledger, Swarm executes its nodes, and Realm sandboxes them. Five of the seven tools have public code; Substrate is private, with early access by request, and the toolkit itself is a method rather than a repository.",
   closing: {
     lead: "Want the USSR Stack wired into your team’s delivery workflow?",
     link: { label: "Talk to us about agentic delivery.", href: "/contact?interest=ship" },
@@ -1746,78 +1748,156 @@ export const tools: {
   stack: { name: "GSD-Core USSR Stack", members: ["ultrathink", "substrate", "swarm", "realm"] },
   items: [
     {
-      slug: "swarm",
-      name: "Swarm",
-      focus: "swarm",
-      repoId: "swarm",
-      definition: `Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists. ${swarmCoreCount - 1} of them are core SDLC specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation, and ${swarmAgentCount - swarmCoreCount} are cloud-native, cluster and Web3 specialists. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code ${repoLicenceClause(swarmRepo)}.`,
+      slug: "ussr-toolkit",
+      name: "USSR Toolkit",
+      focus: "toolkit",
+      repoId: "ussr-toolkit",
+      definition:
+        "The USSR Toolkit is Spectrum Web Co's agent tooling taken as one system: Ultrathink plans each programme, Substrate holds its memory and ledger, Swarm executes it and Realm sandboxes the work, all bound together by Core — GSD-Core's outer loop executed in poteto-mode — and gated by the org's Muse Code Review. Every programme runs as a Graph State Phase Loop, a finite state machine walked phase by phase, so long-running autonomous work stays planned, gated and remembered instead of drifting. There is no single toolkit repository: each member tool keeps its own page and its own code, and this page is the map.",
       seo: {
-        title: `Swarm: ${swarmAgentCount} SI Agents Across the SDLC`,
-        description: `Swarm coordinates ${swarmAgentCount} SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. Public code, ${repoLicence(swarmRepo)}.`,
+        title: "USSR Toolkit: The Stack as One System",
+        description:
+          "Ultrathink, Substrate, Swarm and Realm bound by Core into one gated system: Graph State Phase Loops, finite state machines and receipts over claims.",
       },
       faq: [
         {
-          q: "How does Swarm work?",
-          a: `Swarm works as a roster of ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, that take a business request through the software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to specialists. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover requirements, design, backend, frontend and data engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Three further groups extend the roster: cloud-native specialists (A16 to A20: cloud architecture, platform engineering, supply chain, event-driven systems and FinOps), cluster specialists (A21 to A25: Kubernetes operations, GitOps, mesh networking, cluster security and resilience) and Web3 specialists (A26 to A30: smart contracts, contract audit, chain infrastructure, dApp and wallet integration, and custody compliance). Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.`,
+          q: "What is the USSR Toolkit?",
+          a: "It is the name for Spectrum Web Co's agent tooling used as one system rather than as separate tools. Ultrathink plans, Substrate remembers, Swarm executes and Realm sandboxes; Core (gsd-pstack) binds them into programmes, and the org's Muse Code Review gates every merge. Each member keeps its own repository and its own page on this site; the toolkit is the method that runs them together.",
         },
         {
-          q: "How many agents does Swarm have?",
-          a: `Swarm has ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover the software lifecycle. Three further groups of five extend the roster: cloud-native (A16 to A20), cluster (A21 to A25) and Web3 (A26 to A30).`,
+          q: "What is a Graph State Phase Loop?",
+          a: "A Graph State Phase Loop (GSPL) is how every programme in the toolkit runs. A prompt is uplifted into an XML spec and a graph of thought; the graph becomes phases; each phase is planned, executed, verified against receipts and gated before the loop advances, and the outcome is recorded into memory, where it steers the next loop. Underneath, a finite state machine allows only named transitions, so a phase can be ready, executing, blocked or awaiting a human decision — never just 'probably done'.",
         },
         {
-          q: "How does Swarm schedule runs and record telemetry?",
-          a: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32. Telemetry is written to .swarm/events.jsonl.",
+          q: "What does Core add to the toolkit?",
+          a: "Core is gsd-pstack: GSD-Core supplies the outer loop — milestones, phases and .planning/ state kept on disk — and pstack supplies poteto-mode, the execution discipline inside each phase. Core's runner dispatches work orders against a registry of 79 tools and records a unit as complete only when its verdict is backed by command evidence; self-attested verdicts are refused. It is the binding layer: without it the four tools are a set of parts, and with it they run programmes end to end.",
         },
         {
-          q: "Which agent hosts does Swarm run on, including Claude Code?",
-          a: `Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option, which accepts auto, claude, grok or omp. The default, auto, never picks omp, so omp must be requested. Grok is accepted as a name, but its dispatch is refused until its single-prompt interface supports the runner's stdin assignment, although the agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as swarm.v1 envelopes, signed when a signing key is configured, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Swarm can use Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
+          q: "Which tools are members of the USSR Toolkit?",
+          a: "Four tools, four jobs. Ultrathink is the planning layer: it rewrites each prompt into an XML spec and a graph of thought before code is written. Substrate is the memory fabric: runtime, memory, skills and a ledger across four planes. Swarm runs the software development lifecycle with a fleet of specialised agents behind fail-closed gates. Realm is the agent sandbox: a persistent, policy-gated environment each session attaches to. The org's Muse Code Review gate watches over all of them.",
         },
         {
-          q: "How does Swarm use graph engineering?",
-          a: "Swarm executes graphs. A graph plan can be fed to its orch_from_graph script, which routes each node to the specialist that owns that kind of work — a Solidity file to the smart-contract agent, a chart to the GitOps agent — and the run's correlation_id maps onto the Graph ID that Substrate keys the graph by. Task state is held in a lifecycle state machine in the SQLite Task Store, and quality gates decide whether work moves forward: work that cannot pass a gate loops back for rework, and work still unresolved after two automatic rework loops and arbitration escalates to a human.",
+          q: "Is the USSR Toolkit open source?",
+          a: "Mostly. Ultrathink, Swarm and Realm are public under the AGPL, and the org's Code Actions platform is public too; Substrate is private, with early access by request. The toolkit itself is a working method rather than a single codebase, so there is no one repository to clone: its long-form documentation lives in the org's profile, and each member's page on this site links to its own code.",
         },
         {
-          q: "Is the Swarm code public, and is it ready for production teams?",
-          a: `The Swarm code is public on GitHub ${repoLicenceClause(swarmRepo)} and in active development. Its manifest version is ${repoVersion(swarmRepo)} and it has no GitHub release. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.`,
+          q: "Who runs the USSR Toolkit?",
+          a: "One operator sets each task, holds the human gates and answers blocking decisions one at a time; agents and bots — Muse by default, and any host that speaks the Core surfaces — do the execution under the toolkit's own discipline. It is built for programmes that run for hours to days at a time, where context rots and claims outrun evidence unless the machinery keeps them honest.",
         },
       ],
       status: "open",
-      category: "SI · Multi-agent orchestration",
-      blurb: `A roster of ${swarmAgentCount} specialised SI agents runs the software lifecycle under one orchestrator, with fail-closed gates and human escalation.`,
-      pitch:
-        "When a signing key is configured, task assignments and gate verdicts are signed and checked, and runtime policy caps autonomy from L0 to L4, so every step stays traceable to the request.",
-      highlights: [`${swarmAgentCount} specialised agents under the A01 Orchestrator`, "Single-writer artifacts and fail-closed gates", "Autonomy levels L0–L4 enforced at runtime"],
-      aboutTitle: "What is Swarm?",
-      about: `The code is public on GitHub ${repoLicenceClause(swarmRepo)}, and the manifest version is ${repoVersion(swarmRepo)} with no GitHub release. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, and correlation tracking from business request to release.`,
+      category: "SI · The stack",
+      blurb:
+        "Ultrathink, Substrate, Swarm and Realm bound by Core into one gated system for programmes that run for hours to days — planned, executed, verified and remembered as finite-state machines.",
+      pitch: "The same system that plans, builds and gates every Spectrum Web Co programme, including this website.",
+      highlights: ["Graph State Phase Loops on finite state machines", "Core-bound: GSD outer loop, poteto-mode execution", "Merges gated at 5/5 with green CI"],
+      aboutTitle: "One stack, working as one system.",
+      about:
+        "The toolkit exists because long-running autonomous work fails in predictable ways: context rots, claims outrun evidence, and 'done' stops meaning done. Its answer is machinery, not vigilance: state lives in files and ledgers rather than in conversation memory, every phase is verified against receipts, and a red gate stops the loop — checks are never weakened to make a phase pass. The loop is the working method of every active programme in the org, from the stack's own development to this website.",
       sections: [
         {
-          eyebrow: "The team",
-          title: `One orchestrator, ${swarmAgentCount - 1} specialists.`,
-          body: "The A01 Orchestrator plans each request and delegates to specialist agents for requirements, design, engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation, with cloud-native, cluster and Web3 groups extending the roster. Each specialist owns its own artifacts, independent work runs in parallel, and correlation tracking ties every output back to the business request that started it.",
-          points: ["Single-writer artifact ownership", "Parallel execution and autonomous delegation", "Correlation tracking from request to release"],
+          eyebrow: "The loop",
+          title: "Programmes run as Graph State Phase Loops.",
+          body: "A prompt is uplifted into an XML spec and a graph of thought; the graph becomes phases, and the phases become tracked issues. Each phase is then executed inside the plan, verified against receipts — commands run and exit codes observed, not claims — gated, and recorded into memory before the loop advances. A finite state machine underneath allows only named transitions, so the state of every phase is inspectable: ready, discussing, planning, executing, verifying, blocked, awaiting a decision, or shipped.",
+          points: ["Prompt to XML spec and graph of thought", "Phases as tracked issues", "Verify, gate, record — one pass per phase"],
         },
         {
-          eyebrow: "Scheduling",
-          title: "A continuous scheduler.",
-          body: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32, and telemetry is written to .swarm/events.jsonl. Runs are organised by a Workpool object, with its own lifecycle state machine and persistence, and parallelism runs as scheduler waves inside the controller.",
-          points: ["swarm_run.py continuous scheduler", "Default 4 in parallel, ceiling 32", "Telemetry in .swarm/events.jsonl", "Workpool object: lifecycle state machine and persistence"],
+          eyebrow: "The binding",
+          title: "Core holds the toolkit together.",
+          body: "Core (gsd-pstack) is the layer the four tools plug into. GSD-Core owns the outer loop: milestones, a roadmap, phases, and the .planning/ state files that let any session resume a programme exactly where the last one stopped. Inside each phase, pstack's poteto-mode does the executing. Core's runner dispatches work orders against a registry of 79 tools, and completion is verdict-gated: a unit counts as done when its evidence checks out, never when it merely says so.",
+          points: ["GSD-Core outer loop", "poteto-mode execution inside each phase", "79-tool registry, verdict-gated runner"],
         },
         {
-          eyebrow: "Run it",
-          title: "Simulate first, then execute.",
-          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Swarm can also use Substrate for leases, handoffs, governed memory and events; it runs without it. Those connections are now governed and live: Swarm writes to Substrate with provenance, pulls retrieval into subagent briefs and ledgers its verified events there. Routing its intelligence through Substrate’s Nexus is the programme still in progress.",
-          points: ["Dry-run simulation before execution", "Omp or Claude Code subagents", "Seven-level validation test protocol", "Graph plans routed to owning specialists"],
+          eyebrow: "The members",
+          title: "Four tools, four jobs.",
+          body: "Each member does one job and exposes it to the others through the stack's own surfaces. Ultrathink plans before code exists. Substrate holds the runtime, memory, skills and ledger the work runs on. Swarm executes the lifecycle with specialised agents, single-writer artifacts and fail-closed quality gates. Realm gives every session a persistent sandbox behind a capability gate. Over all of it sits the org's review gate: no member's work merges unreviewed.",
+          points: ["Ultrathink — plans before code", "Substrate — memory, skills and ledger", "Swarm — executes the lifecycle", "Realm — the agent sandbox"],
         },
         {
-          eyebrow: "Traceability",
-          title: "From request to release, one thread.",
-          body: "Correlation tracking follows work from the business request that started it through to release. Because each artifact has a single writer, and task assignments and gate verdicts are signed when a signing key is configured, you can see which agent produced what and trace any release back to the request behind it, without reconstructing the story from terminal logs.",
-          points: ["Correlation from business request to release", "Signed task assignments and gate verdicts, when keyed", "One owner per artifact"],
+          eyebrow: "The discipline",
+          title: "Receipts over claims.",
+          body: "The toolkit's rules are few and they bind the machines first. Gates fail closed: a red check stops the loop, and checks are never weakened, skipped or reworded to report success. Verification means a command was run and its exit code observed. Human gates stay human — deploys, deletions, licences and money are the operator's calls, prepared by agents and decided by the human. And when a gate does fail, the failure is recorded in the open, where the next loop can learn from it.",
+          points: ["Fail-closed gates, never weakened", "Exit codes over claims", "Human gates stay human"],
         },
       ],
-      audienceTitle: "Built for engineering teams that ship with agents.",
-      audience: "Swarm is for engineering organisations that want parallel SI agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
-      audienceList: ["Teams already running SI coding agents", "Platform and developer-experience teams", "Engineering leaders who need auditable agent governance", "Studios shipping several products at once"],
+      audienceTitle: "For teams whose agents work longer than a chat.",
+      audience:
+        "The toolkit is for anyone running agent programmes that last hours to days — long enough for context to rot and 'done' to drift — who needs planning, memory, sandboxes and gates that actually work together.",
+      audienceList: ["Operators running multi-day agent programmes", "Teams adopting SI coding agents seriously", "Leads who need merge gates with receipts", "Builders of agent systems"],
+      secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
+    },
+    {
+      slug: "ultrathink",
+      name: "Ultrathink",
+      focus: "think",
+      repoId: "ultrathink",
+      definition: `Ultrathink is an open-source planning plugin for SI (Super Intelligence) coding agents: it rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel waves and drafts clarifying questions, with the blocking ones asked before the agent writes code. Published as ${ultrathinkRepo.github.repo} (formerly ${list(ultrathinkRepo.github.formerNames)}). Built by Spectrum Web Co in Sydney.`,
+      seo: {
+        title: "Ultrathink: Planning for SI Coding Agents",
+        description:
+          `Ultrathink rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and drafts up to four clarifying questions. ${repoSpdx(ultrathinkRepo)}.`,
+      },
+      faq: [
+        {
+          q: "How does Ultrathink plan prompts before coding starts?",
+          a: "Ultrathink intercepts your prompt through each host’s own hook or extension before the coding agent acts on it. It rewrites the request into an XML spec with a dependency graph, expands that spec into a graph of thought organised into parallel execution waves, and drafts clarifying questions about anything ambiguous. The resulting plan is handed to your agent, so Claude Code or another host starts from a structured brief instead of a one-line instruction. Prime Agent has no prompt hook, so its agent calls Ultrathink itself.",
+        },
+        {
+          q: "What is a Graph State Phase Loop?",
+          a: "A Graph State Phase Loop is how Ultrathink runs a plan. The plan is a graph of thought whose nodes are grouped into phases, and the loop is a finite state machine: it moves through ready, discussing, planning, executing and verifying, can sit in awaiting-decision while a blocking human-in-the-loop question is open, or in blocked or paused, and completes when ship is recorded. Only the transitions the state machine allows can happen, side effects run only after a valid transition, and every transition is recorded, so the state of a piece of work is inspectable instead of inferred from chat. Inside the USSR Stack, the same graph is what Substrate keys by Graph ID and Swarm executes node by node.",
+        },
+        {
+          q: "Which coding agents does Ultrathink support?",
+          a: `Ultrathink supports ${list(ultrathinkRepo.hosts)}, each tested against a specific host version in its README. A Cursor adapter is in the source but has not been verified in a live session. Planning runs with the host’s own engine by default, such as the Claude CLI, Grok, Muse or the Omp session’s model, and the engine is configurable. The package version is ${repoVersion(ultrathinkRepo)}. Bun 1.2 or newer is required. Each host has its own install step, listed in the README. Inside KanbanOS, Ultrathink is the planning layer.`,
+        },
+        {
+          q: "How do I install and configure Ultrathink?",
+          a: `Install Ultrathink by cloning the repository once. In Claude Code, run claude plugin marketplace add <clone>, then claude plugin install ultrathink@ultrathink. Every other host loads Ultrathink from the same clone, with its own step in the README: a symlink for Grok Build and Hermes Agent, muse plugins install for Muse Code, omp plugin link for Omp, and bun scripts/setup.ts apply for Prime Agent. You need Bun 1.2 or newer. Planning uses the host’s own engine by default. Configuration is optional: three JSON files are merged key by key, with later files winning, namely ~/.config/ultrathink/config.json, then ~/.claude/ultrathink.json, then a project’s .claude/ultrathink.json. Credentials are kept in a separate store. When a prompt does not need planning, skip it with the /ultrathink-quick command or a raw: prefix, and the message goes straight through to your agent unchanged.`,
+        },
+        {
+          q: "What is Ultrathink’s licence, and which version is published?",
+          a: `Ultrathink is free software licensed under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. The latest GitHub Release is ${ultrathinkRepo.release}. Use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.`,
+        },
+        {
+          q: "How does Ultrathink connect to Linear, Notion and PR review?",
+          a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses; tracking stays off until you configure it. Its Ship flow is optional and off by default: when enabled, it opens a pull request and runs the org’s Muse Code Review programme — review, fix and re-review until the review reaches 5/5, with CI verified green before it merges. It merges only if you enable auto-merge, and deletes the branch only if you enable branch deletion. Inside KanbanOS, Ultrathink is the planning layer, where each request gets one Graph ID, which reaches Linear and Notion once tracking is configured. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
+        },
+      ],
+      status: "open",
+      category: "SI · Planning tool",
+      blurb: "Rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks its blocking clarifying questions before code is written.",
+      pitch:
+        "An optional Ship flow takes the plan through to a pull request reviewed under the org’s Muse Code Review programme, with tasks tracked in Linear and Notion.",
+      highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel execution waves", "Optional Ship flow: PR and code review to 5/5"],
+      aboutTitle: "What is Ultrathink?",
+      about: `Ultrathink is the planning layer in KanbanOS, released as an open-source plugin under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. It sits in front of the coding agent you already use, including ${list(ultrathinkRepo.hosts)}, and makes sure the work is understood before it is started.`,
+      sections: [
+        {
+          eyebrow: "Plan",
+          title: "Every prompt becomes a spec.",
+          body: "Each host’s hook or extension intercepts your prompt before the coding agent acts on it and rewrites it into an XML spec with a dependency graph: what has to be built, in what order, and what depends on what. Your agent receives a structured brief, not a one-line instruction. The plan then runs as a Graph State Phase Loop: its phases advance through a finite state machine, and a blocking question holds the loop in an awaiting-decision state until a human answers.",
+          points: ["Hook or extension interception", "XML specs", "Dependency graphs"],
+        },
+        {
+          eyebrow: "Ask",
+          title: "Up to four questions, blocking ones first.",
+          body: "Ultrathink drafts up to four clarifying (HITL) questions. Blocking ones are asked once, before any code is written; the rest go ahead with their recommended default.",
+        },
+        {
+          eyebrow: "Track",
+          title: "Notion and Linear, when tracking is on.",
+          body: "With tracking on, each prompt gets one Notion Task row on the Agent Task Graph board. Each graph node gets a Linear issue and a Notion Issue row, and each rationale step gets a Linear sub-issue and a Notion Sub-Issue row. A node’s Linear issue is blocked by the issues of the nodes it depends on.",
+          points: ["One Notion Task row per prompt", "Linear issue and Notion Issue per graph node", "Blocked by the nodes it depends on"],
+        },
+        {
+          eyebrow: "Ship",
+          title: "From plan to reviewed PR.",
+          body: "The Ship flow is optional and off by default. When enabled, it opens a pull request and runs the org’s Muse Code Review programme — review, fix and re-review until it reaches 5/5, with CI verified green before merge — and it merges only if you enable auto-merge. The score is computed by the review driver itself, from a findings ledger and rubric, with a knowledge-base context pack assembled for each pull request; the programme’s security stages run in shadow while they are calibrated. Linear and Notion integrations, also off until configured, keep tasks in step with the plan, so the tracker reflects what the agent is actually doing.",
+        },
+      ],
+      audienceTitle: "For anyone who has watched an agent guess.",
+      audience: "Ultrathink is for developers and engineering teams who want SI coding agents to plan, ask and then execute, with the plan visible in the tools the team already uses.",
+      audienceList: ["Claude Code and Grok Build users", "Teams tracking work in Linear or Notion", "Leads who want pull requests reviewed before merge", "Anyone tired of rework from vague prompts"],
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
       partOf: "kanbanos",
     },
@@ -1897,6 +1977,82 @@ export const tools: {
       audience: "Substrate is for teams running several SI coding agents in parallel who need shared memory, shared skills and an audit trail of who did what.",
       audienceList: ["Teams on multiple agent runtimes", "Platform teams building agent workflows", "Operators who need an auditable record of agent work", "Security teams that need attributable agent actions"],
       secondaryCta: { label: "Talk to us about early access", href: "/contact?interest=ship" },
+      partOf: "kanbanos",
+    },
+    {
+      slug: "swarm",
+      name: "Swarm",
+      focus: "swarm",
+      repoId: "swarm",
+      definition: `Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists. ${swarmCoreCount - 1} of them are core SDLC specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation, and ${swarmAgentCount - swarmCoreCount} are cloud-native, cluster and Web3 specialists. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code ${repoLicenceClause(swarmRepo)}.`,
+      seo: {
+        title: `Swarm: ${swarmAgentCount} SI Agents Across the SDLC`,
+        description: `Swarm coordinates ${swarmAgentCount} SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. Public code, ${repoLicence(swarmRepo)}.`,
+      },
+      faq: [
+        {
+          q: "How does Swarm work?",
+          a: `Swarm works as a roster of ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, that take a business request through the software development lifecycle: plan, build, verify, ship and maintain. The A01 Orchestrator plans the work and delegates to specialists. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover requirements, design, backend, frontend and data engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation. Three further groups extend the roster: cloud-native specialists (A16 to A20: cloud architecture, platform engineering, supply chain, event-driven systems and FinOps), cluster specialists (A21 to A25: Kubernetes operations, GitOps, mesh networking, cluster security and resilience) and Web3 specialists (A26 to A30: smart contracts, contract audit, chain infrastructure, dApp and wallet integration, and custody compliance). Independent tasks run in parallel, delegation happens autonomously within policy, and correlation tracking links every artifact back to the original business request, so any release can be traced to the reason it was built.`,
+        },
+        {
+          q: "How many agents does Swarm have?",
+          a: `Swarm has ${swarmAgentCount} specialised agents, A01 to A${swarmAgentCount}. The ${swarmCoreCount} core agents, A01 to A${swarmCoreCount}, cover the software lifecycle. Three further groups of five extend the roster: cloud-native (A16 to A20), cluster (A21 to A25) and Web3 (A26 to A30).`,
+        },
+        {
+          q: "How does Swarm schedule runs and record telemetry?",
+          a: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32. Telemetry is written to .swarm/events.jsonl.",
+        },
+        {
+          q: "Which agent hosts does Swarm run on, including Claude Code?",
+          a: `Swarm runs its agents as Omp or Claude Code subagents through its run script's runtime option, which accepts auto, claude, grok or omp. The default, auto, never picks omp, so omp must be requested. Grok is accepted as a name, but its dispatch is refused until its single-prompt interface supports the runner's stdin assignment, although the agents are also generated for Grok Build and Cursor. Cursor cloud sessions are advisory and unsigned, because they have no signing key. Task assignments and gate verdicts travel as swarm.v1 envelopes, signed when a signing key is configured, and task state is held in a SQLite Task Store with a lifecycle state machine you can inspect at any point. Orchestration is driven from the command line with plan and run scripts, with dry-run simulation to preview a plan. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. With SUBSTRATE_URL set, Swarm can use Substrate for leases, handoffs, governed memory and events, and it runs without it.`,
+        },
+        {
+          q: "How does Swarm use graph engineering?",
+          a: "Swarm executes graphs. A graph plan can be fed to its orch_from_graph script, which routes each node to the specialist that owns that kind of work — a Solidity file to the smart-contract agent, a chart to the GitOps agent — and the run's correlation_id maps onto the Graph ID that Substrate keys the graph by. Task state is held in a lifecycle state machine in the SQLite Task Store, and quality gates decide whether work moves forward: work that cannot pass a gate loops back for rework, and work still unresolved after two automatic rework loops and arbitration escalates to a human.",
+        },
+        {
+          q: "Is the Swarm code public, and is it ready for production teams?",
+          a: `The Swarm code is public on GitHub ${repoLicenceClause(swarmRepo)} and in active development. Its manifest version is ${repoVersion(swarmRepo)} and it has no GitHub release. It does ship more than code: architecture documentation, a seven-level validation test protocol, and deployment and scalability guides, so a platform team can evaluate how it behaves before trusting it with real work. A sensible adoption path is to start with dry-run simulation, run at a low autonomy level on a contained repository, and raise autonomy only as the gates prove themselves on your codebase. Teams that want it wired into their own delivery workflow can talk to Spectrum Web Co about Ship a Product.`,
+        },
+      ],
+      status: "open",
+      category: "SI · Multi-agent orchestration",
+      blurb: `A roster of ${swarmAgentCount} specialised SI agents runs the software lifecycle under one orchestrator, with fail-closed gates and human escalation.`,
+      pitch:
+        "When a signing key is configured, task assignments and gate verdicts are signed and checked, and runtime policy caps autonomy from L0 to L4, so every step stays traceable to the request.",
+      highlights: [`${swarmAgentCount} specialised agents under the A01 Orchestrator`, "Single-writer artifacts and fail-closed gates", "Autonomy levels L0–L4 enforced at runtime"],
+      aboutTitle: "What is Swarm?",
+      about: `The code is public on GitHub ${repoLicenceClause(swarmRepo)}, and the manifest version is ${repoVersion(swarmRepo)} with no GitHub release. It covers the whole lifecycle in one governed system, from requirements and design through backend, frontend and data engineering to QA, code review, security, DevOps, release, observability, maintenance and documentation, and correlation tracking from business request to release.`,
+      sections: [
+        {
+          eyebrow: "The team",
+          title: `One orchestrator, ${swarmAgentCount - 1} specialists.`,
+          body: "The A01 Orchestrator plans each request and delegates to specialist agents for requirements, design, engineering, QA, code review, security, DevOps, release management, observability, maintenance and documentation, with cloud-native, cluster and Web3 groups extending the roster. Each specialist owns its own artifacts, independent work runs in parallel, and correlation tracking ties every output back to the business request that started it.",
+          points: ["Single-writer artifact ownership", "Parallel execution and autonomous delegation", "Correlation tracking from request to release"],
+        },
+        {
+          eyebrow: "Scheduling",
+          title: "A continuous scheduler.",
+          body: "Command Center v2.2 runs a continuous scheduler, swarm_run.py. It defaults to 4 in parallel, with a ceiling of 32, and telemetry is written to .swarm/events.jsonl. Runs are organised by a Workpool object, with its own lifecycle state machine and persistence, and parallelism runs as scheduler waves inside the controller.",
+          points: ["swarm_run.py continuous scheduler", "Default 4 in parallel, ceiling 32", "Telemetry in .swarm/events.jsonl", "Workpool object: lifecycle state machine and persistence"],
+        },
+        {
+          eyebrow: "Run it",
+          title: "Simulate first, then execute.",
+          body: "Orchestration runs from the command line with plan and run scripts, as Omp or Claude Code subagents. Dry-run simulation shows the plan before anything executes, and task state lives in an inspectable SQLite state machine. The repository includes an in-repo ACP message fabric, and parallel disjoint lanes are reviewed once with Greptile after they merge. It ships architecture docs, a seven-level validation protocol and deployment and scalability guides. With SUBSTRATE_URL set, Swarm can also use Substrate for leases, handoffs, governed memory and events; it runs without it. Those connections are now governed and live: Swarm writes to Substrate with provenance, pulls retrieval into subagent briefs and ledgers its verified events there. Routing its intelligence through Substrate’s Nexus is the programme still in progress.",
+          points: ["Dry-run simulation before execution", "Omp or Claude Code subagents", "Seven-level validation test protocol", "Graph plans routed to owning specialists"],
+        },
+        {
+          eyebrow: "Traceability",
+          title: "From request to release, one thread.",
+          body: "Correlation tracking follows work from the business request that started it through to release. Because each artifact has a single writer, and task assignments and gate verdicts are signed when a signing key is configured, you can see which agent produced what and trace any release back to the request behind it, without reconstructing the story from terminal logs.",
+          points: ["Correlation from business request to release", "Signed task assignments and gate verdicts, when keyed", "One owner per artifact"],
+        },
+      ],
+      audienceTitle: "Built for engineering teams that ship with agents.",
+      audience: "Swarm is for engineering organisations that want parallel SI agents across the software lifecycle without giving up code review, traceability or human control over what ships.",
+      audienceList: ["Teams already running SI coding agents", "Platform and developer-experience teams", "Engineering leaders who need auditable agent governance", "Studios shipping several products at once"],
+      secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
       partOf: "kanbanos",
     },
     {
@@ -2061,79 +2217,81 @@ export const tools: {
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
     },
     {
-      slug: "ultrathink",
-      name: "Ultrathink",
-      focus: "think",
-      repoId: "ultrathink",
-      definition: `Ultrathink is an open-source planning plugin for SI (Super Intelligence) coding agents: it rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel waves and drafts clarifying questions, with the blocking ones asked before the agent writes code. Published as ${ultrathinkRepo.github.repo} (formerly ${list(ultrathinkRepo.github.formerNames)}). Built by Spectrum Web Co in Sydney.`,
+      slug: "claude-code-actions",
+      name: "Muse Code Actions",
+      focus: "actions",
+      repoId: "code-actions",
+      definition: `Muse Code Actions is the organisation's automation platform: GitHub Actions workflows and reusable building blocks that put a model inside the pipeline under deterministic control — Muse proposes, deterministic steps dispose. Its centre is the Muse Code Review gate, live across the org's repositories: review, a fix loop, a verdict check, and auto-merge only at a genuine 5/5 with CI green. The catalogue holds ${codeActionsCount} actions in seven families, each published at its own proof level — live, scaffold or designed — and the platform is published under ${repoSpdx(codeActionsRepo)}.`,
       seo: {
-        title: "Ultrathink: Planning for SI Coding Agents",
+        title: "Muse Code Actions: The Org's Review Gate",
         description:
-          `Ultrathink rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and drafts up to four clarifying questions. ${repoSpdx(ultrathinkRepo)}.`,
+          "The org's automation platform: a 35-action catalogue at honest proof levels, the Muse Code Review gate merging at 5/5 with green CI, and Detection-as-Code.",
       },
       faq: [
         {
-          q: "How does Ultrathink plan prompts before coding starts?",
-          a: "Ultrathink intercepts your prompt through each host’s own hook or extension before the coding agent acts on it. It rewrites the request into an XML spec with a dependency graph, expands that spec into a graph of thought organised into parallel execution waves, and drafts clarifying questions about anything ambiguous. The resulting plan is handed to your agent, so Claude Code or another host starts from a structured brief instead of a one-line instruction. Prime Agent has no prompt hook, so its agent calls Ultrathink itself.",
+          q: "What is Muse Code Actions?",
+          a: "It is the organisation's CI/CD automation platform: workflow templates, reusable workflows and composite actions, hosted in the org's .github repository, that put a model inside the pipeline under strict deterministic control. It is bot-agnostic — Muse is the default bot — and every action inherits the same laws: the model proposes and deterministic steps dispose, mutations land as pull requests rather than writes to protected branches, and the actor is always a named bot identity, never a personal token.",
         },
         {
-          q: "What is a Graph State Phase Loop?",
-          a: "A Graph State Phase Loop is how Ultrathink runs a plan. The plan is a graph of thought whose nodes are grouped into phases, and the loop is a finite state machine: it moves through ready, discussing, planning, executing and verifying, can sit in awaiting-decision while a blocking human-in-the-loop question is open, or in blocked or paused, and completes when ship is recorded. Only the transitions the state machine allows can happen, side effects run only after a valid transition, and every transition is recorded, so the state of a piece of work is inspectable instead of inferred from chat. Inside the USSR Stack, the same graph is what Substrate keys by Graph ID and Swarm executes node by node.",
+          q: "How does the review gate decide whether a pull request merges?",
+          a: "Each gated repository carries a small caller workflow that imports the one reviewer implementation, pinned by commit — there are no reviewer forks. The driver reviews the pull request, runs a fix loop on its own head, and posts the verdict as a check. It arms auto-merge only when the score is a genuine 5/5, computed by the driver itself from a findings ledger and a rubric, and the pull request's own CI is green on its own head. A knowledge-base context pack is assembled for each pull request, and the programme's security stages — SCA, Opengrep and an AI chained-exploit pass — run in shadow while they are calibrated.",
         },
         {
-          q: "Which coding agents does Ultrathink support?",
-          a: `Ultrathink supports ${list(ultrathinkRepo.hosts)}, each tested against a specific host version in its README. A Cursor adapter is in the source but has not been verified in a live session. Planning runs with the host’s own engine by default, such as the Claude CLI, Grok, Muse or the Omp session’s model, and the engine is configurable. The package version is ${repoVersion(ultrathinkRepo)}. Bun 1.2 or newer is required. Each host has its own install step, listed in the README. Inside KanbanOS, Ultrathink is the planning layer.`,
+          q: "What is in the catalogue, and what is actually live?",
+          a: "The catalogue holds 35 actions in seven families: Platform, Security, Compliance and policy, Release, Quality, Operations and Knowledge. Every entry carries a published proof level, and the levels are quoted per entry, never for a whole family. Live today: the Review gate, Work-Order Emission with its session-lane Drainer, and the Summons Router. Triage stands at scaffold — landed, design-stage code. The remaining entries, including the four Detection actions and the release and quality families, are designed: specified in the catalogue, with their build waves pending.",
         },
         {
-          q: "How do I install and configure Ultrathink?",
-          a: `Install Ultrathink by cloning the repository once. In Claude Code, run claude plugin marketplace add <clone>, then claude plugin install ultrathink@ultrathink. Every other host loads Ultrathink from the same clone, with its own step in the README: a symlink for Grok Build and Hermes Agent, muse plugins install for Muse Code, omp plugin link for Omp, and bun scripts/setup.ts apply for Prime Agent. You need Bun 1.2 or newer. Planning uses the host’s own engine by default. Configuration is optional: three JSON files are merged key by key, with later files winning, namely ~/.config/ultrathink/config.json, then ~/.claude/ultrathink.json, then a project’s .claude/ultrathink.json. Credentials are kept in a separate store. When a prompt does not need planning, skip it with the /ultrathink-quick command or a raw: prefix, and the message goes straight through to your agent unchanged.`,
+          q: "What is Detection-as-Code?",
+          a: "Detections live in their own public repository: Sigma rules with fixtures, bindings and coverage, checked by a five-stage pipeline that runs as CI. The four Detection actions in the catalogue — authoring, pipeline, deploy-and-promote and tuning — are that repository's automation surface, and they are designed tier today. Detection pull requests are human-merge-only: the platform's one deliberate exception to gate auto-merge, kept because a detection is a security judgement, not a style fix.",
         },
         {
-          q: "What is Ultrathink’s licence, and which version is published?",
-          a: `Ultrathink is free software licensed under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. The latest GitHub Release is ${ultrathinkRepo.release}. Use /ultrathink-quick or the raw: prefix for trivial requests that do not need a plan. If you modify Ultrathink and offer it to others over a network, review the AGPL’s source-availability terms first.`,
+          q: "Which bot acts on a repository, and under what identity?",
+          a: "A named bot identity: by default the Muse Bot, muse-code-review[bot], acting through the GitHub App 'Muse Code Review' — never a personal access token. Behind the bot, the models form an ordered provider tier list: Muse first, then Qwen, then OpenRouter, with fallback on exhaustion only, so a rate limit degrades the reviewer instead of silently swapping it. Any agent or bot that runs Core can use the same gates.",
         },
         {
-          q: "How does Ultrathink connect to Linear, Notion and PR review?",
-          a: "Ultrathink can optionally sync planned tasks to Linear and Notion, so the plan your agent works from is visible in the trackers your team already uses; tracking stays off until you configure it. Its Ship flow is optional and off by default: when enabled, it opens a pull request and runs the org’s Muse Code Review programme — review, fix and re-review until the review reaches 5/5, with CI verified green before it merges. It merges only if you enable auto-merge, and deletes the branch only if you enable branch deletion. Inside KanbanOS, Ultrathink is the planning layer, where each request gets one Graph ID, which reaches Linear and Notion once tracking is configured. Teams that do not need tracking or the Ship flow can leave both switched off and use Ultrathink purely for planning.",
+          q: "How does a repository adopt the gate?",
+          a: "Three steps: add the caller workflow from the org's workflow templates, enrol the repository's auth profile, and the gate starts on the next pull request. Review-only is a supported first posture, and merge mode is switched on per repository. Copying a caller template into your repository does not relicense your code — the caller is a configuration that invokes the org's review machinery; the platform's AGPL terms govern the platform's own content and any derivatives of its reusable workflows.",
         },
       ],
       status: "open",
-      category: "SI · Planning tool",
-      blurb: "Rewrites each prompt into an XML spec, builds a graph of thought with parallel waves and asks its blocking clarifying questions before code is written.",
-      pitch:
-        "An optional Ship flow takes the plan through to a pull request reviewed under the org’s Muse Code Review programme, with tasks tracked in Linear and Notion.",
-      highlights: ["Prompt to XML spec and dependency graph", "Graph-of-thought parallel execution waves", "Optional Ship flow: PR and code review to 5/5"],
-      aboutTitle: "What is Ultrathink?",
-      about: `Ultrathink is the planning layer in KanbanOS, released as an open-source plugin under ${repoSpdx(ultrathinkRepo)}. The package version is ${repoVersion(ultrathinkRepo)}. It sits in front of the coding agent you already use, including ${list(ultrathinkRepo.hosts)}, and makes sure the work is understood before it is started.`,
+      category: "SI · Code automation",
+      blurb:
+        "The org's automation platform: models inside the pipeline under deterministic control, a review gate that merges only at 5/5 with green CI, and a 35-action catalogue at honest proof levels.",
+      pitch: "The same gate that reviewed and merged the pull requests behind this website.",
+      highlights: ["Review gate live across the org", "35 actions, seven families, proof levels published", "Detection-as-Code in a public repository"],
+      aboutTitle: "Models propose. Deterministic steps dispose.",
+      about: `Code Actions is hosted in the org's .github repository — its CI/CD home — and published under ${repoSpdx(codeActionsRepo)}. The repository distributes the org's workflow templates, reusable workflows and composite actions, and carries the organisation profile; it runs no pipelines itself. Each repository runs its own workflows, and the platform supplies the gates they share.`,
       sections: [
         {
-          eyebrow: "Plan",
-          title: "Every prompt becomes a spec.",
-          body: "Each host’s hook or extension intercepts your prompt before the coding agent acts on it and rewrites it into an XML spec with a dependency graph: what has to be built, in what order, and what depends on what. Your agent receives a structured brief, not a one-line instruction. The plan then runs as a Graph State Phase Loop: its phases advance through a finite state machine, and a blocking question holds the loop in an awaiting-decision state until a human answers.",
-          points: ["Hook or extension interception", "XML specs", "Dependency graphs"],
+          eyebrow: "Triage",
+          title: "Work arrives, classified.",
+          body: "Everything enters as an issue or a pull request, and the platform's first job is to sort it: classification, labels drawn only from an allowlist, deduplication and a first response. Labelled lanes route the work — a fix label sends a bug into reproduction, a feature label sends a request into an Ultrathink uplift that produces a tracked issue graph and no code. Honest tiering applies here as everywhere in the catalogue: triage itself stands at scaffold, landed design-stage code, and the fix and feature lanes are designed.",
+          points: ["Allowlist labels only", "Dedupe before response", "Labelled lanes into the gate"],
         },
         {
-          eyebrow: "Ask",
-          title: "Up to four questions, blocking ones first.",
-          body: "Ultrathink drafts up to four clarifying (HITL) questions. Blocking ones are asked once, before any code is written; the rest go ahead with their recommended default.",
+          eyebrow: "Review",
+          title: "One reviewer implementation, every repo.",
+          body: "The review gate is the platform's core, and it is live. A per-repo caller workflow imports the single reviewer implementation from Ultrathink, pinned at an exact commit, so every repository is judged by the same code. The driver reviews, runs the fix loop on the pull request's own head, and posts its verdict as a check; behind it, a three-tier provider hierarchy — Muse, then Qwen, then OpenRouter — keeps the gate running on exhaustion-only fallback. A Substrate knowledge-base pack is assembled for each pull request, so the reviewer reads the estate's own record, not just the diff.",
+          points: ["Review, fix loop, verdict check", "KB context pack per pull request", "Pinned reviewer — no forks"],
         },
         {
-          eyebrow: "Track",
-          title: "Notion and Linear, when tracking is on.",
-          body: "With tracking on, each prompt gets one Notion Task row on the Agent Task Graph board. Each graph node gets a Linear issue and a Notion Issue row, and each rationale step gets a Linear sub-issue and a Notion Sub-Issue row. A node’s Linear issue is blocked by the issues of the nodes it depends on.",
-          points: ["One Notion Task row per prompt", "Linear issue and Notion Issue per graph node", "Blocked by the nodes it depends on"],
+          eyebrow: "Detection",
+          title: "Detection as code.",
+          body: "The Security family's foundation is a repository of detections kept like code: Sigma rules, a vendored SigmaHQ subset under its own licence with attribution, fixtures that prove each rule fires, bindings and a coverage record. A five-stage pipeline runs as CI over every change. The four Detection actions — author, pipeline, deploy-and-promote, tune — are the automation surface over that repository, fed by intel intake; they are designed tier, and until they land, detection pull requests are written and merged by humans.",
+          points: ["Sigma rules with fixtures and coverage", "Five-stage pipeline as CI", "Detection PRs: human merge only"],
         },
         {
-          eyebrow: "Ship",
-          title: "From plan to reviewed PR.",
-          body: "The Ship flow is optional and off by default. When enabled, it opens a pull request and runs the org’s Muse Code Review programme — review, fix and re-review until it reaches 5/5, with CI verified green before merge — and it merges only if you enable auto-merge. The score is computed by the review driver itself, from a findings ledger and rubric, with a knowledge-base context pack assembled for each pull request; the programme’s security stages run in shadow while they are calibrated. Linear and Notion integrations, also off until configured, keep tasks in step with the plan, so the tracker reflects what the agent is actually doing.",
+          eyebrow: "Auto-merge",
+          title: "Merges at 5/5, or not at all.",
+          body: "Merge discipline is the platform's law, stated once and inherited by every action: a pull request merges only at a genuine 5/5 review score with all CI green on its own head — or at an explicit human gate where the catalogue says so, recorded in the open. Nothing writes to a protected branch directly; every mutation arrives as a pull request and earns its merge. The estate even red-teams its own pipeline: inert adversarial fixtures for pwn-requests, injection and gate abuse must be caught by the guards they name.",
+          points: ["Genuine 5/5 and green CI", "Nothing writes to protected branches", "Red Team CI/CD fixtures"],
         },
       ],
-      audienceTitle: "For anyone who has watched an agent guess.",
-      audience: "Ultrathink is for developers and engineering teams who want SI coding agents to plan, ask and then execute, with the plan visible in the tools the team already uses.",
-      audienceList: ["Claude Code and Grok Build users", "Teams tracking work in Linear or Notion", "Leads who want pull requests reviewed before merge", "Anyone tired of rework from vague prompts"],
+      audienceTitle: "For orgs that let models near their pipeline.",
+      audience:
+        "Code Actions is for engineering organisations that want model-driven review, triage and detection with deterministic guardrails: named bot identities, published proof levels, and merges that happen only when the evidence says so.",
+      audienceList: ["Orgs running GitHub Actions at scale", "Teams that want AI review behind a hard gate", "Security teams adopting Detection-as-Code", "Maintainers tired of bot noise without verdicts"],
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
-      partOf: "kanbanos",
     },
   ],
 };

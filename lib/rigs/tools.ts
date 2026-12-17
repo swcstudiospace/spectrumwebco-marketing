@@ -145,6 +145,35 @@ export function buildToolsRig(): Rig {
   }
   k.anchor("graph", haloPart, [tx + 1.3, TOP + 1.9, tz]);
 
+  const [kx, , kz] = BENCH.toolkit;
+  const kitPad = k.part("toolkitPad");
+  kitPad.add(k.cyl(0.95, 1.05, 0.14, 8, m.body, [kx, TOP + 0.07, kz]));
+  kitPad.add(k.cyl(0.9, 0.9, 0.04, 8, m.violet, [kx, TOP + 0.16, kz]));
+  kitPad.add(k.cyl(0.12, 0.12, 1.1, 10, m.metal, [kx, TOP + 0.7, kz]));
+  const kitRingPart = k.part("kitRing", { x: kx, y: TOP + 1.55, z: kz });
+  const kitRing = k.spinner("toolkitRing", new Group());
+  kitRingPart.add(kitRing);
+  kitRing.add(k.torus(0.8, 0.02, m.violet));
+  for (let n = 0; n < 6; n++) {
+    const a = (n / 6) * Math.PI * 2;
+    const node = k.box(0.16, 0.16, 0.16, n % 2 ? m.panel : m.body, [Math.sin(a) * 0.8, 0, Math.cos(a) * 0.8]);
+    node.rotation.y = a;
+    kitRing.add(node);
+  }
+  k.anchor("toolkit", kitRingPart, [0, 1.15, 0]);
+
+  const [ax, , az] = BENCH.actions;
+  const gatePad = k.part("gatePad");
+  gatePad.add(k.cyl(0.95, 1.05, 0.14, 8, m.body, [ax, TOP + 0.07, az]));
+  gatePad.add(k.cyl(0.9, 0.9, 0.04, 8, m.violet, [ax, TOP + 0.16, az]));
+  for (const s of [-1, 1]) gatePad.add(k.box(0.14, 1.7, 0.14, m.body, [ax + s * 0.55, TOP + 0.85, az]));
+  gatePad.add(k.box(1.5, 0.16, 0.2, m.violet, [ax, TOP + 1.78, az]));
+  const sealPart = k.part("gateSealPart", { x: ax, y: TOP + 1.05, z: az });
+  const gateSeal = k.spinner("gateSeal", new Group());
+  sealPart.add(gateSeal);
+  gateSeal.add(k.torus(0.42, 0.03, m.panel));
+  k.anchor("gate", gatePad, [ax, TOP + 2.3, az]);
+
   k.units();
 
   k.formations["tools:bench"] = (n, step) => {
@@ -209,6 +238,24 @@ export function buildToolsRig(): Rig {
   };
   k.moving["tools:graph"] = { frames: 24, reach: 1 };
 
+  k.formations["tools:toolkit"] = (n, step) => {
+    const c = BENCH.toolkit;
+    const band = n % 3;
+    const a = (Math.floor(n / 3) / 9) * Math.PI * 2 + band * 0.35 + step * Math.PI * 2 * (band === 1 ? -1 : 1);
+    const r = 1.25 - band * 0.27;
+    return unit([c[0] + Math.sin(a) * r, TOP + 1.7 + band * 0.18 + Math.sin(a * 3) * 0.04, c[2] + Math.cos(a) * r], 20, deg(a), 0, 0.82);
+  };
+  k.moving["tools:toolkit"] = { frames: 24, reach: 1 };
+
+  // Cubes file down the runway toward the gate, three abreast in nine rows.
+  k.formations["tools:actions"] = (n, step) => {
+    const c = BENCH.actions;
+    const lane = (n % 3) - 1;
+    const row = Math.floor(n / 3);
+    return unit([c[0] + lane * 0.3, TOP + 0.24 + Math.sin(step * Math.PI * 2 + n) * 0.03, c[2] + 1.35 - row * 0.34], 0, lane * 12, 0, 0.8);
+  };
+  k.moving["tools:actions"] = { frames: 24, reach: 1 };
+
   k.formations["tools:ring"] = (n, step) => {
     const a = (n / 27) * Math.PI * 2 + step * Math.PI;
     return unit([Math.sin(a) * (reach + 0.2), 1.1 + Math.sin(a * 3 + step * Math.PI * 4) * 0.3, Math.cos(a) * (reach + 0.2)], 34, deg(a), 17);
@@ -223,6 +270,8 @@ export function buildToolsRig(): Rig {
     () => animate(crystal, { rotateY: 360, duration: 10000, ease: "linear", loop: true }),
     () => animate(slabs.map((s) => s.position), { x: (_: unknown, i = 0) => [bx - 0.04 * (i % 2 ? 1 : -1), bx + 0.04 * (i % 2 ? 1 : -1)], duration: 2600, ease: "inOut(2)", loop: true, alternate: true }),
     () => animate(seal, { rotateY: 360, duration: 9000, ease: "linear", loop: true }),
+    () => animate(kitRing, { rotateY: 360, duration: 11000, ease: "linear", loop: true }),
+    () => animate(gateSeal, { rotateY: 360, duration: 9000, ease: "linear", loop: true }),
   );
 
   return k.finish();

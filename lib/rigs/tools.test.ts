@@ -16,11 +16,13 @@ vi.stubGlobal("document", {
 
 // Chapter order on /tools: station, scene key, the label anchor the index page binds to it.
 const CHAPTERS = [
-  { station: "swarm", scene: "agents", anchor: "orchestrator" },
+  { station: "toolkit", scene: "toolkit", anchor: "toolkit" },
+  { station: "think", scene: "plan", anchor: "spec" },
   { station: "substrate", scene: "stack", anchor: "substrate" },
+  { station: "swarm", scene: "agents", anchor: "orchestrator" },
   { station: "sandbox", scene: "sandbox", anchor: "sandbox" },
   { station: "omega", scene: "desk", anchor: "harness" },
-  { station: "think", scene: "plan", anchor: "spec" },
+  { station: "actions", scene: "gate", anchor: "gate" },
 ] as const;
 const MAX_ORBIT_STEP = 25;
 
@@ -37,8 +39,8 @@ afterAll(() => {
 });
 
 describe("toolbench stations", () => {
-  it("counts five tools and four public repos", () => {
-    expect(rigMeta.tools.spec).toEqual(expect.arrayContaining(["5 tools", "4 public repos"]));
+  it("counts seven tools and five public repos", () => {
+    expect(rigMeta.tools.spec).toEqual(expect.arrayContaining(["7 tools", "5 public repos"]));
   });
 
   it("lays the stations out left to right in chapter order", () => {

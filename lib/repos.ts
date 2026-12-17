@@ -9,7 +9,7 @@ import type { CaseStudyRepo } from "./case-study-repos";
 
 export const GITHUB_OWNER = "swcstudiospace";
 
-export type RepoId = "ultrathink" | "substrate" | "swarm" | "realm" | "omega-prime";
+export type RepoId = "ultrathink" | "substrate" | "swarm" | "realm" | "omega-prime" | "ussr-toolkit" | "code-actions";
 export type RepoVisibility = "public" | "private";
 export type RepoStatus = "active" | "pre-release" | "in-build";
 
@@ -165,6 +165,44 @@ export const repos: readonly RepoFact[] = [
     statusNote: "No tagged release has been published yet.",
     verifiedAt: "2026-10-26",
     sources: ["GitHub API repos/swcstudiospace/Omega-Prime", "README.md", "LICENSE", "pyproject.toml:version"],
+  },
+  {
+    id: "ussr-toolkit",
+    toolSlug: "ussr-toolkit",
+    name: "USSR Toolkit",
+    visibility: "private",
+    license: null,
+    version: null,
+    release: null,
+    releaseLine: null,
+    docsUrl: null,
+    hosts: [],
+    platforms: [],
+    counts: {},
+    status: "active",
+    statusNote: "The toolkit is the stack itself — Ultrathink, Substrate, Swarm and Realm bound by Core — not a single repository, so there is no toolkit repo to open; each member's own page carries its code and links.",
+    verifiedAt: "2026-12-17",
+    sources: ["Org profile README (the toolkit's long-form home)", "The member tool pages on this site"],
+  },
+  {
+    id: "code-actions",
+    toolSlug: "claude-code-actions",
+    name: "Muse Code Actions",
+    github: { repo: ".github", formerNames: [] },
+    visibility: "public",
+    license: { spdx: "AGPL-3.0-only", url: AGPL },
+    version: null,
+    release: null,
+    releaseLine: null,
+    docsUrl: `https://github.com/${GITHUB_OWNER}/.github/tree/main/docs`,
+    greptileName: ".github",
+    hosts: [],
+    platforms: [],
+    counts: { actions: 35 },
+    status: "active",
+    statusNote: null,
+    verifiedAt: "2026-12-17",
+    sources: ["GitHub API repos/swcstudiospace/.github", "README.md (the Code Actions platform document)", "docs/ (catalogue and architecture)", "LICENSE"],
   },
 ];
 

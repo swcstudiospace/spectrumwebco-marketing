@@ -14,6 +14,8 @@ import { isPublicRepo, repoById, repoCount, repos } from "@/lib/repos";
 // lib/motion/arc.ts arcPoints, lib/motion/spine.ts heroSway); every other rig keeps straight transits and a resting hero.
 export const rigMeta: Record<RigName, { title: string; spec: string[]; span?: number; phoneSpan?: number; arcTransit?: ArcTransit }> = {
   engine: { title: "SWC Engine", spec: [`${UNIT_COUNT} units`, "3 service rotors", `${products.items.length} product bays`, "1 collective"] },
+  toolkit: { title: "Toolkit Engine", spec: ["1 core", "6 satellites", "phase loop", `${UNIT_COUNT} units`] },
+  actions: { title: "Merge Gate", spec: ["1 merge gate", "3 reviewers", "detection as code", "auto-merge at 5/5"], span: 1.1 },
   hub: { title: "Service Hub", spec: ["1 mast", "3 service nacelles", "2 live · 1 planned", `${UNIT_COUNT} units`], span: 1.1 },
   launch: { title: "Launch Complex", spec: ["1 pad", "3 stages", "4 satellites", "monthly cadence"] },
   sorter: { title: "Talent Sorter", spec: ["1 hopper", "1 scanner", "5 shortlisted", "1 seat filled"], span: 1.7 },

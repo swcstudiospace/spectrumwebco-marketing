@@ -72,6 +72,15 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
       { key: "seat", text: "Single seat" },
     ],
   },
+  "ussr-toolkit": {
+    rig: "toolkit",
+    mode: "Toolkit engine",
+    labels: [
+      { key: "toolkit", text: "USSR Toolkit" },
+      { key: "loop", text: "Phase loop" },
+      { key: "satellites", text: "Six members" },
+    ],
+  },
   ultrathink: {
     rig: "prism",
     mode: "Planning prism",
@@ -81,6 +90,15 @@ const rigs: Record<string, { rig: RigName; mode: string; labels: StageLabel[] }>
       { key: "questions", text: "Clarifying questions" },
       { key: "graph", text: "Graph of thought" },
       { key: "ship", text: "Ship · PR · review" },
+    ],
+  },
+  "claude-code-actions": {
+    rig: "actions",
+    mode: "Merge gate",
+    labels: [
+      { key: "gate", text: "Merge gate" },
+      { key: "track", text: "Runway" },
+      { key: "seal", text: "Verdict seal" },
     ],
   },
 };
