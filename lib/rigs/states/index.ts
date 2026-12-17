@@ -35,6 +35,8 @@ import { paperStates } from "@/lib/rigs/states/paper";
 import { gridStates } from "@/lib/rigs/states/grid";
 import type { StateTable } from "@/lib/rigs/states/util";
 import { vaultStates } from "@/lib/rigs/states/vault";
+import { toolkitStates } from "@/lib/rigs/states/toolkit";
+import { actionsStates } from "@/lib/rigs/states/actions";
 import type { RigName, RigState } from "@/lib/rigs/types";
 
 const tables: Record<Exclude<RigName, "engine">, StateTable> = {
@@ -72,6 +74,8 @@ const tables: Record<Exclude<RigName, "engine">, StateTable> = {
   grid: gridStates,
   catalogue: catalogueStates,
   casestudy: casestudyStates,
+  toolkit: toolkitStates,
+  actions: actionsStates,
 };
 
 export function stateFor(rig: RigName, key: string): RigState {
