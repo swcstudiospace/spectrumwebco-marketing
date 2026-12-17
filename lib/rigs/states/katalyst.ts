@@ -65,5 +65,5 @@ export const katalystStates: StateTable = {
   }),
 };
 
-nearerOnDesktop(katalystStates, 0.92);
+nearerOnDesktop(katalystStates, 0.87, []);
 fitOnDesktop(katalystStates, { audience: [0, 1.15] });

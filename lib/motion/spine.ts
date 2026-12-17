@@ -102,7 +102,7 @@ export type BeatTiming = { start: number; span: number; end: number; hold: numbe
  * along arcPoints when the rig opts into `arc`), then the state's hold where it lasts over 40px. `timing[c]` times
  * states[c]; timing[0] (the hero) is not read.
  */
-export function unitTracks(rig: Rig, states: RigState[], timing: BeatTiming[], from: Unit[], arc?: ArcTransit): Segment[][] {
+export function unitTracks(rig: Rig, states: RigState[], timing: BeatTiming[], from: Unit[], arc?: ArcTransit, holdCyclePx?: number): Segment[][] {
   const tracks: Segment[][] = from.map(() => []);
   const cursor = from.map((u) => ({ ...u }));
   for (let c = 1; c < states.length; c++) {
@@ -118,7 +118,7 @@ export function unitTracks(rig: Rig, states: RigState[], timing: BeatTiming[], f
       });
     }
     if (hold > 40) {
-      const held = holdPoints(rig, next, cursor);
+      const held = holdPoints(rig, next, cursor, holdCyclePx ? Math.max(1, Math.round(hold / holdCyclePx)) : 1);
       if (held) {
         cursor.forEach((_, n) => {
           tracks[n].push({ t0: end, t1: end + hold, points: held[n], ease: linear });
@@ -129,6 +129,12 @@ export function unitTracks(rig: Rig, states: RigState[], timing: BeatTiming[], f
   }
   return tracks;
 }
+
+// The newer pages' rigs keep their cubes moving through holds of any length: the hold cycle repeats in
+// ping-pong passes of about HOLD_CYCLE_VH of scroll, so cube speed no longer depends on chapter height.
+// Rigs outside this set keep the single-pass hold exactly as before.
+const CONTINUOUS_HOLD_RIGS: ReadonlySet<string> = new Set(["katalyst", "toolkit", "actions", "core", "tools"]);
+const HOLD_CYCLE_VH = 0.8;
 
 // The hero hold of an arc rig plays on the clock, not on scroll (the hero chapter scrolls out within 5% of a viewport):
 // a sine ping-pong through its keyframes, out and back once per HERO_CYCLE ms, fading out as each cube's first transit
@@ -168,8 +174,13 @@ function breathe(u: Unit, n: number, step: number): Unit {
   };
 }
 
-/** The keyframes each unit plays through a moving hold: its formation sampled across the authored reach. */
-export function holdPoints(rig: Rig, next: RigState, from: Unit[]): Unit[][] | null {
+/**
+ * The keyframes each unit plays through a moving hold: its formation sampled across the authored reach.
+ * With `passes` > 1 the sampled cycle ping-pongs (forward, back, forward again), so a long hold keeps the
+ * cubes moving at the same scroll rate as a short one instead of stretching a single pass ever thinner.
+ * The default single pass is the historical behaviour, pinned exactly by spine-tracks.test.ts.
+ */
+export function holdPoints(rig: Rig, next: RigState, from: Unit[], passes = 1): Unit[][] | null {
   const authored = next.formation ? rig.moving[next.formation] : undefined;
   const move = authored ?? (next.formation ? AMBIENT : undefined);
   if (!move || !unitsOf(rig, next)) return null;
@@ -178,7 +189,13 @@ export function holdPoints(rig: Rig, next: RigState, from: Unit[]): Unit[][] | n
     const units = unitsOf(rig, next, step) as Unit[];
     return authored ? units : units.map((u, n) => breathe(u, n, step));
   });
-  return from.map((start, n) => [start, ...series.map((f) => ({ ...start, x: f[n].x, y: f[n].y, z: f[n].z, rotateX: f[n].rotateX, rotateY: f[n].rotateY }))]);
+  return from.map((start, n) => {
+    const keys = series.map((f) => ({ ...start, x: f[n].x, y: f[n].y, z: f[n].z, rotateX: f[n].rotateX, rotateY: f[n].rotateY }));
+    if (passes <= 1 || keys.length < 2) return [start, ...keys];
+    const points: Unit[] = [start, ...keys];
+    for (let p = 1; p < passes; p++) points.push(...(p % 2 === 1 ? [...keys].reverse() : keys).slice(1));
+    return points;
+  });
 }
 
 function isRigVariant(value: unknown): value is RigVariant {
@@ -811,7 +828,7 @@ function startEngine(spine: HTMLElement, stage: HTMLElement, rigName: RigName, r
       if (arriving.length) tl.add(arriving, { opacity: 1, duration: vh * 0.12, delay: stagger(Math.min(vh * 0.04, (vh * 0.16) / arriving.length)) }, end - vh * 0.16);
     }
     if (rig) {
-      unitTracks(rig, states, timing, instances.map((u, n) => startUnits?.[n] ?? u), arc).forEach((track, n) => (tracks[n] = track));
+      unitTracks(rig, states, timing, instances.map((u, n) => startUnits?.[n] ?? u), arc, CONTINUOUS_HOLD_RIGS.has(rigName) ? vh * HOLD_CYCLE_VH : undefined).forEach((track, n) => (tracks[n] = track));
       hero = arc && startUnits ? holdPoints(rig, first, startUnits) : null;
     }
 

@@ -40,10 +40,10 @@ const VIEWPORTS: [width: number, height: number][] = [
   [1024, 768],
 ];
 const DRIFTS = [0, 4, 8, 12];
-// The span the rig's meta entry will carry when the page integration registers it (the stadium
-// product rig's span); until then phoneSpanOf would resolve the default 1, so checking at 1.35 is
-// the stricter narrow-canvas case. Circuit, the sibling product rig this suite anchors to, is 1.7.
-const KATALYST_SPAN = 1.35;
+// The span the rig's meta entry carries (lib/rigs/meta.ts), mirrored here so this suite checks the
+// narrow-canvas case exactly as the page renders it. Circuit, the sibling product rig this suite
+// anchors to, is 1.7.
+const KATALYST_SPAN = 1.5;
 const CIRCUIT_SPAN = 1.7;
 
 const katalyst = buildKatalystRig();

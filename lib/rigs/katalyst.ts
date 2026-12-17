@@ -150,14 +150,14 @@ export function buildKatalystRig(): Rig {
     const row = Math.floor(n / 9);
     const i = n % 9;
     const s = SHELF_STEPS[row] ?? SHELF_STEPS[0];
-    return unit([(i - 4) * 0.29, DECK + s.h + 0.12 + Math.sin(step * Math.PI * 2 + i * 0.6) * 0.02, s.z], 0, ((i % 3) - 1) * 12, 0);
+    return unit([(i - 4) * 0.29, DECK + s.h + 0.12 + Math.sin(step * Math.PI * 2 + i * 0.6) * 0.02, s.z], 0, ((i % 3) - 1) * 12 + step * 60, 0);
   };
   k.moving["katalyst:lit"] = LANDING_BODY;
 
-  k.formations["katalyst:dock"] = (n) => {
+  k.formations["katalyst:dock"] = (n, step) => {
     const row = Math.floor(n / 9);
     const i = n % 9;
-    return unit([(i - 4) * 0.42, DECK + 0.12, [2.02, 1.64, 1.26][row] ?? 1.26], 0, 0, 0);
+    return unit([(i - 4) * 0.42, DECK + 0.12 + Math.sin(step * Math.PI * 2 + n * 0.6) * 0.03, [2.02, 1.64, 1.26][row] ?? 1.26], 0, step * 90, 0);
   };
   k.moving["katalyst:dock"] = LANDING_BODY;
 
