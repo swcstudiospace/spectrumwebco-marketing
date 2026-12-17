@@ -18,12 +18,12 @@ export const CORE = {
 };
 
 /** Spoke `i` berthed against the hub, its workbook docked. */
-export function spokeDocked(i: number): PartPose {
+export function spokeDocked(_i: number): PartPose {
   return { y: CORE.spokeY, z: CORE.spokeR };
 }
 
 /** Spoke `i` run out and lifted, carrying a work order. */
-export function spokeOut(i: number): PartPose {
+export function spokeOut(_i: number): PartPose {
   return { y: CORE.spokeY + CORE.spokeLift, z: CORE.spokeOut };
 }
 
