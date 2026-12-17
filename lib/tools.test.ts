@@ -26,7 +26,7 @@ describe("tool pages and the repository registry", () => {
   });
 
   it("lists the tools in the published order", () => {
-    expect(tools.items.map((tool) => tool.slug)).toEqual(["ussr-toolkit", "ultrathink", "substrate", "swarm", "realm", "omega", "claude-code-actions"]);
+    expect(tools.items.map((tool) => tool.slug)).toEqual(["ussr-toolkit", "core", "ultrathink", "substrate", "swarm", "realm", "omega", "claude-code-actions"]);
   });
 
   it("gives every tool exactly the sections its rig expects", () => {

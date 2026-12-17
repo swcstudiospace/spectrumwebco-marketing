@@ -1689,7 +1689,7 @@ export type ToolSection = { eyebrow: string; title: string; body: string; points
 export type Tool = {
   slug: string;
   name: string;
-  focus: "swarm" | "substrate" | "realm" | "omega" | "think" | "toolkit" | "actions";
+  focus: "swarm" | "substrate" | "realm" | "omega" | "think" | "toolkit" | "actions" | "core";
   repoId: RepoId;
   definition: string;
   palLine: string;
@@ -1717,7 +1717,9 @@ const ultrathinkRepo = publicRepoById("ultrathink");
 const omegaRepo = repoById("omega-prime");
 const realmRepo = repoById("realm");
 const codeActionsRepo = publicRepoById("code-actions");
+const coreRepo = publicRepoById("gsd-pstack");
 const codeActionsCount = repoCount(codeActionsRepo, "actions");
+const coreToolCount = repoCount(coreRepo, "tools");
 const swarmCoreCount = repoCount(swarmRepo, "coreAgents");
 const realmToolCount = repoCount(realmRepo, "tools");
 // Omp loads Realm as a plugin; every other registry host reaches the same sandbox over MCP or ACP.
@@ -1741,7 +1743,7 @@ export const tools: {
       "The GSD-Core USSR Stack and Omega Prime: graph engineering for SI agents — Graph State Phase Loops and finite state machines that plan, coordinate and sandbox.",
   },
   intro:
-    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Seven tools cover agentic software engineering end to end. The first presents the stack itself as one system: the USSR Toolkit. Four of the tools form the GSD-Core USSR Stack: Ultrathink plans before an agent codes, Substrate holds runtime, memory, skills and a ledger across four planes, Swarm runs the software lifecycle behind fail-closed gates, and Realm is the agent sandbox, still pre-release. Omega Prime gives one developer an autonomous programming bot, and Muse Code Actions is the org's automation platform: the review gate its repositories merge through. The stack is graph engineering in practice: Ultrathink turns each request into a graph, and the work moves through that graph as a Graph State Phase Loop, its phases held in a finite state machine — Substrate keeps the graph's memory and ledger, Swarm executes its nodes, and Realm sandboxes them. Five of the seven tools have public code; Substrate is private, with early access by request, and the toolkit itself is a method rather than a repository.",
+    "Spectrum Web Co builds its own agent tooling first and runs it under its products. Eight tools cover agentic software engineering end to end. The first presents the stack itself as one system: the USSR Toolkit, and the second is Core, the programme runner the rest are built on: GSD-Core's outer loop executed in poteto-mode, dispatching the other tools as work orders and gating every unit on its verdict. Four of the tools form the GSD-Core USSR Stack: Ultrathink plans before an agent codes, Substrate holds runtime, memory, skills and a ledger across four planes, Swarm runs the software lifecycle behind fail-closed gates, and Realm is the agent sandbox, still pre-release. Omega Prime gives one developer an autonomous programming bot, and Muse Code Actions is the org's automation platform: the review gate its repositories merge through. The stack is graph engineering in practice: Ultrathink turns each request into a graph, and the work moves through that graph as a Graph State Phase Loop, its phases held in a finite state machine — Substrate keeps the graph's memory and ledger, Swarm executes its nodes, and Realm sandboxes them. Six of the eight tools have public code; Substrate is private, with early access by request, and the toolkit itself is a method rather than a repository.",
   closing: {
     lead: "Want the USSR Stack wired into your team’s delivery workflow?",
     link: { label: "Talk to us about agentic delivery.", href: "/contact?interest=ship" },
@@ -1827,6 +1829,84 @@ export const tools: {
         "The toolkit is for anyone running agent programmes that last hours to days — long enough for context to rot and 'done' to drift — who needs planning, memory, sandboxes and gates that actually work together.",
       audienceList: ["Operators running multi-day agent programmes", "Teams adopting SI coding agents seriously", "Leads who need merge gates with receipts", "Builders of agent systems"],
       secondaryCta: { label: "Talk to us about agentic delivery", href: "/contact?interest=ship" },
+    },
+    {
+      slug: "core",
+      name: "Core",
+      focus: "core",
+      repoId: "gsd-pstack",
+      definition: `Core is Spectrum Web Co's programme runner: GSD-Core supplies the outer loop — discuss, plan, execute, verify, ship — and pstack supplies poteto-mode, the execution discipline inside each phase. The runner dispatches work orders to a host against a registry of ${coreToolCount} tools, and it is the single writer of the run record: a unit counts as complete only when its verdict is backed by command evidence, self-attested verdicts are refused, and a fan-out join re-executes the evidence before it counts. Programme state lives in .planning/ files on disk, so any session can resume a programme exactly where the last one stopped. Published as ${coreRepo.github.repo}. Built by Spectrum Web Co in Sydney.`,
+      palLine: "The programme runner: GSD-Core's outer loop in poteto-mode, verdict-gated.",
+      seo: {
+        title: "Core: The Programme Runner",
+        description: `Core (gsd-pstack) runs Spectrum Web Co's programmes: a ${coreToolCount}-tool registry, work-order dispatch and verdict-gated completion, with state kept on disk.`,
+      },
+      faq: [
+        {
+          q: "What is Core?",
+          a: "Core is gsd-pstack, the programme runner Spectrum Web Co's agent work executes through. GSD-Core owns the outer loop — milestones, phases, and the discuss, plan, execute, verify, ship cycle — and pstack's poteto-mode is the execution discipline inside each phase. The other tools on this site are dispatched through it: Ultrathink's plans become its phases, Swarm's agents execute its work orders, Substrate holds its memory, and Realm sandboxes its sessions.",
+        },
+        {
+          q: "How does Core decide a unit of work is done?",
+          a: "By evidence, not by assertion. The runner records a unit complete only when its verdict is backed by command evidence — commands run and exit codes observed. A verdict a unit attests about itself is refused, and when fan-out work joins back together, the join re-executes the command evidence before the result counts. The run record the runner writes is the single source of truth for what finished.",
+        },
+        {
+          q: "What is poteto-mode?",
+          a: "poteto-mode is the execution discipline Core runs inside each phase, supplied by pstack, the execution layer created by Lauren Tan ('poteto'). Where GSD-Core's loop decides what phase a programme is in and what happens next, poteto-mode governs how the work inside the phase is carried out: the phase's workbook steps run in order, each step's output is checked, and the phase does not advance on a claim.",
+        },
+        {
+          q: "What is in Core's tool registry?",
+          a: `The registry is the catalogue of tools the runner may dispatch against, validated as a whole by Core's own core_validate check; it currently holds ${coreToolCount} tools — the stack's own surfaces, its tracking and review connections, and the workbooks' helper tools. Milestones v9 to v11 added run-tree views over the dispatch chain, a read-only HTTP bridge across it, and fan-out dispatch that runs one work order across several workbooks at once.`,
+        },
+        {
+          q: "What state does Core keep, and where?",
+          a: "Programme state lives on disk, in the project's .planning/ files: the roadmap, the current position, and one record per phase. Nothing about a programme's state exists only in a chat transcript. That is what lets a programme survive its sessions: a new session — Muse, another host, or the operator — reads the state files and resumes at the recorded position, with the run record showing what already has evidence behind it.",
+        },
+        {
+          q: "Is Core open source?",
+          a: "Yes. Core is published as gsd-pstack under the AGPL, and this page's facts are read from the repository and the runner's own records. The registry count is re-checked whenever Core validates its registry; the version of record for what Core did on any given programme is its run record, not this page.",
+        },
+      ],
+      status: "open",
+      category: "SI · Programme runner",
+      blurb:
+        "GSD-Core's outer loop executed in poteto-mode: the runner every Spectrum Web Co programme is dispatched, gated and recorded through.",
+      pitch: "The same runner that dispatched, gated and recorded the programme that built this page.",
+      highlights: [`${coreToolCount} tools in the registry, validated`, "Verdict-gated completion — evidence or it didn't happen", ".planning/ state on disk, resumable by any session"],
+      aboutTitle: "The layer the stack runs on.",
+      about:
+        "Programmes outlive the sessions that run them: context windows close, agents stop, days pass. Core's answer is to keep the programme in files and records rather than in any session's memory — milestones, phases and state in .planning/ on disk, a run record the runner alone writes, and completion that means evidence was produced and checked. It is the layer the USSR Toolkit's tools plug into, and the reason a programme can be picked up by a different session, on a different day, without losing its place.",
+      sections: [
+        {
+          eyebrow: "The loop",
+          title: "Discuss, plan, execute, verify, ship.",
+          body: "GSD-Core's outer loop is the shape of every programme Core runs. A milestone is discussed and planned into phases; each phase executes, is verified against its receipts, and ships before the loop advances. The loop is a state machine, not a habit: a phase is in one named state at a time, transitions are recorded in the run record, and a phase that fails verification goes back rather than forward.",
+          points: ["Five phases, in order", "Milestones and phases as the units", "Every transition recorded"],
+        },
+        {
+          eyebrow: "The dispatch",
+          title: "Work orders out, evidence back.",
+          body: "Core's runner turns a phase into work orders and dispatches them to a host — Muse by default — against the tool registry. Work can fan out across workbooks in parallel and joins back into a single verdict, and the run-tree views added across v9 to v11 make the whole dispatch chain inspectable: which order ran, under which tool, with what evidence attached.",
+          points: ["Work-order dispatch to the host", "Fan-out across workbooks, one join verdict", "Run-tree views over the chain"],
+        },
+        {
+          eyebrow: "The verdict",
+          title: "Completion is verdict-gated.",
+          body: "A unit of work in Core is not done when its executor says so. The runner accepts a completion only with command evidence behind the verdict; self-attested verdicts are refused outright, and a fan-out join re-executes the evidence before the joined result counts. Gates work the same way at programme scale: review scores and green checks are computed from the record, never asserted by the worker that produced the work.",
+          points: ["Command evidence or it didn't happen", "Self-attested verdicts refused", "Joins re-execute the evidence"],
+        },
+        {
+          eyebrow: "The registry",
+          title: `${coreToolCount} tools, one validated registry.`,
+          body: "The runner dispatches against a single registry of tools — the stack's own surfaces, its connectors and the workbooks' helpers — validated as a whole by core_validate, so a dispatch can only name tools that exist and check out. Workbooks and playbooks are served from the same registry, and a read-only HTTP bridge exposes the dispatch chain to observers without giving them the pen.",
+          points: [`${coreToolCount} tools, registry-validated`, "Workbooks served from the registry", "Read-only bridge over the dispatch chain"],
+        },
+      ],
+      audienceTitle: "For operators whose programmes outlive a session.",
+      audience:
+        "Core is for anyone running agent work measured in days rather than prompts — work with phases, gates and a record — who needs the next session to start from the record, not from a retelling.",
+      audienceList: ["Operators running multi-day agent programmes", "Teams whose agent work needs an audit trail", "Builders wiring tools into one runner", "Leads who sign off on evidence, not summaries"],
+      secondaryCta: { label: "See the toolkit Core binds", href: "/tools/ussr-toolkit" },
     },
     {
       slug: "ultrathink",
