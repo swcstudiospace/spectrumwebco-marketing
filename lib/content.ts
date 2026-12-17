@@ -1692,6 +1692,7 @@ export type Tool = {
   focus: "swarm" | "substrate" | "realm" | "omega" | "think" | "toolkit" | "actions";
   repoId: RepoId;
   definition: string;
+  palLine: string;
   seo: PageSeo;
   faq: Faq[];
   status: "open" | "build";
@@ -1754,6 +1755,7 @@ export const tools: {
       repoId: "ussr-toolkit",
       definition:
         "The USSR Toolkit is Spectrum Web Co's agent tooling taken as one system: Ultrathink plans each programme, Substrate holds its memory and ledger, Swarm executes it and Realm sandboxes the work, all bound together by Core — GSD-Core's outer loop executed in poteto-mode — and gated by the org's Muse Code Review. Every programme runs as a Graph State Phase Loop, a finite state machine walked phase by phase, so long-running autonomous work stays planned, gated and remembered instead of drifting. There is no single toolkit repository: each member tool keeps its own page and its own code, and this page is the map.",
+      palLine: "The stack as one system: Ultrathink plans, Substrate remembers, Swarm executes, Realm sandboxes.",
       seo: {
         title: "USSR Toolkit: The Stack as One System",
         description:
@@ -1832,6 +1834,7 @@ export const tools: {
       focus: "think",
       repoId: "ultrathink",
       definition: `Ultrathink is an open-source planning plugin for SI (Super Intelligence) coding agents: it rewrites each prompt into an XML spec with a dependency graph, builds a graph of thought with parallel waves and drafts clarifying questions, with the blocking ones asked before the agent writes code. Published as ${ultrathinkRepo.github.repo} (formerly ${list(ultrathinkRepo.github.formerNames)}). Built by Spectrum Web Co in Sydney.`,
+      palLine: "Planning plugin: turns each prompt into an XML spec and a graph of thought before code is written.",
       seo: {
         title: "Ultrathink: Planning for SI Coding Agents",
         description:
@@ -1908,6 +1911,7 @@ export const tools: {
       repoId: "substrate",
       definition:
         "Substrate is four planes for coding agents: runtime, memory, skills and ledger. The task key is the Graph ID. Agent-to-substrate is MCP and client-to-agent is ACP. Notion and Linear stay the source of truth. A Cognitive Nexus is rolling out across the planes in stages — shadow, parity, then enforce. It is private and in build, with no public repository. Built by Spectrum Web Co.",
+      palLine: "Four planes for coding agents: runtime, memory, skills and a ledger.",
       seo: {
         title: "Substrate: Four Planes for SI Agents",
         description:
@@ -1985,6 +1989,7 @@ export const tools: {
       focus: "swarm",
       repoId: "swarm",
       definition: `Swarm coordinates ${swarmAgentCount} specialised SI agents, A01 to A${swarmAgentCount}, across the software development lifecycle: one orchestrator, A01, that plans and delegates to ${swarmAgentCount - 1} specialists. ${swarmCoreCount - 1} of them are core SDLC specialists for requirements, design, engineering, QA, code review, security, DevOps, release, observability, maintenance and documentation, and ${swarmAgentCount - swarmCoreCount} are cloud-native, cluster and Web3 specialists. Each artifact type has one single writer, except source code, which several coding agents write in separate paths, and gate verdicts, which the four gate owners write. Quality gates fail closed. Work still unresolved after two automatic rework loops and arbitration, or high-risk work, escalates to a human. Public code ${repoLicenceClause(swarmRepo)}.`,
+      palLine: "Coordinates a fleet of specialised SI agents across the software lifecycle, behind fail-closed gates.",
       seo: {
         title: `Swarm: ${swarmAgentCount} SI Agents Across the SDLC`,
         description: `Swarm coordinates ${swarmAgentCount} SI coding agents across the SDLC with single-writer artifacts, fail-closed gates and human escalation. Public code, ${repoLicence(swarmRepo)}.`,
@@ -2061,6 +2066,7 @@ export const tools: {
       focus: "realm",
       repoId: "realm",
       definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release. Its default policy is fail-closed: while the realm is not active it refuses host edit and Realm write calls. That is a guard, not containment of Omp’s own tools. A Linux desktop inside the sandbox is in development. Built by Spectrum Web Co in Sydney.`,
+      palLine: "The agent sandbox of the GSD-Core USSR Stack: fail-closed and pre-release.",
       seo: {
         title: "Realm: Agent Sandbox for SI Coding Agents",
         description: `Realm is the open-source agent sandbox in the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default, a Linux desktop in development.`,
@@ -2143,6 +2149,7 @@ export const tools: {
       focus: "omega",
       repoId: "omega-prime",
       definition: `Omega Prime is one programming bot that works for Muse and Grok Bot: one Python process, omega-prime ${repoVersion(omegaRepo)}, ${repoSpdx(omegaRepo)}. It runs one conversation loop with an MCP tool host, Hermes and oh-my-pi behaviour ports, and Prime capability families that default off. Built by Spectrum Web Co.`,
+      palLine: "One autonomous programming bot that works for Muse and Grok Bot.",
       seo: {
         title: "Omega Prime: One Grok Programming Bot",
         description: `Omega Prime is a Grok programming bot in one Python process, package omega-prime ${repoVersion(omegaRepo)} under ${repoSpdx(omegaRepo)}. Prime capabilities default off.`,
@@ -2222,6 +2229,7 @@ export const tools: {
       focus: "actions",
       repoId: "code-actions",
       definition: `Muse Code Actions is the organisation's automation platform: GitHub Actions workflows and reusable building blocks that put a model inside the pipeline under deterministic control — Muse proposes, deterministic steps dispose. Its centre is the Muse Code Review gate, live across the org's repositories: review, a fix loop, a verdict check, and auto-merge only at a genuine 5/5 with CI green. The catalogue holds ${codeActionsCount} actions in seven families, each published at its own proof level — live, scaffold or designed — and the platform is published under ${repoSpdx(codeActionsRepo)}.`,
+      palLine: "The org's GitHub Actions platform: the Muse Code Review gate its repositories merge through.",
       seo: {
         title: "Muse Code Actions: The Org's Review Gate",
         description:

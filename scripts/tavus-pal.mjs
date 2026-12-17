@@ -163,7 +163,7 @@ function knowledge() {
     "### Our tools (agentic software engineering). Page facts.",
     ...tools.items.map(
       (tool) =>
-        `- ${tool.name}: ${sentences(tool.definition, 1)} Page: ${domain}/tools/${tool.slug}.`,
+        `- ${tool.name}: ${tool.palLine} Page: ${domain}/tools/${tool.slug}.`,
     ),
     "",
     "### Booking and contact",
