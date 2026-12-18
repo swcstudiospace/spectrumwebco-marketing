@@ -2324,13 +2324,13 @@ export const tools: {
       definition: `Omega Prime is one programming bot that works for Muse and Grok Bot: one Python process, omega-prime ${repoVersion(omegaRepo)}, ${repoSpdx(omegaRepo)}. It runs one conversation loop with an MCP tool host, Hermes and oh-my-pi behaviour ports, and Prime capability families that default off. Built by Spectrum Web Co.`,
       palLine: "Autonomous programming bot for Muse and Grok Bot.",
       seo: {
-        title: "Omega Prime: One Grok Programming Bot",
-        description: `Omega Prime is a Grok programming bot in one Python process, package omega-prime ${repoVersion(omegaRepo)} under ${repoSpdx(omegaRepo)}. Prime capabilities default off.`,
+        title: "Omega Prime: One Muse Programming Bot",
+        description: `Omega Prime is a programming bot for Muse in one Python process — the same bot also works for Grok Bot — package omega-prime ${repoVersion(omegaRepo)} under ${repoSpdx(omegaRepo)}. Prime capabilities default off.`,
       },
       faq: [
         {
           q: "What is Omega Prime?",
-          a: `Omega Prime is one Grok programming bot: one agent in one Python process, with one conversation loop, an MCP tool host and one tool roster. Hermes and oh-my-pi are behaviour ports inside it. Work starts from operator commands and messages, scheduled cron prompt jobs, and the desk lead intake queue. Heartbeat timers never fire behind the Grok Bot template. Autonomous mode records its limits there but does not count turns or run quality gates; those run in the embedded runtime. It is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release. It now works for Muse as well as Grok Bot — the same agent, roster and prompts in either host.`,
+          a: `Omega Prime is one programming bot for Muse: one agent in one Python process, with one conversation loop, an MCP tool host and one tool roster. Hermes and oh-my-pi are behaviour ports inside it. Work starts from operator commands and messages, scheduled cron prompt jobs, and the desk lead intake queue. Heartbeat timers never fire behind the Grok Bot template. Autonomous mode records its limits there but does not count turns or run quality gates; those run in the embedded runtime. It is package omega-prime ${repoVersion(omegaRepo)}, licensed ${repoSpdx(omegaRepo)}, and pre-release. It also works for Grok Bot — the same agent, roster and prompts in either host.`,
         },
         {
           q: "How does Omega Prime relate to Hermes and oh-my-pi?",
@@ -2349,7 +2349,7 @@ export const tools: {
           a: "Omega Prime ships an MCP tool host and a Grok Bot template. That template is not proof of a connected Grok account or a published listing. It is a starting point, not evidence that an account is linked or that a listing has been published, and Cursor and Grok Bot imports are unproven until user acceptance testing. Prime capabilities still default off, and the optional Red Team pack stays off unless switched on.",
         },
         {
-          q: "How does Omega Prime use the USSR Stack's graph tooling?",
+          q: "How does Omega Prime use the USSR Toolkit's graph tooling?",
           a: "Through its one tool roster. The roster covers Ultrathink and Substrate tools alongside its coding, browser, device and connector tools, reached through its MCP tool host, so the same agent that writes code can plan with Ultrathink's graph of thought and work against Substrate's graph-keyed memory and ledger. Which of those tools can actually be called is decided by enabled registrations, seat policy and approval gates, and the Prime capability families still default off.",
         },
         {
@@ -2359,7 +2359,7 @@ export const tools: {
       ],
       status: "open",
       category: "SI · Programming agent",
-      blurb: "One Grok programming bot in one Python process: a conversation loop with an MCP tool host. Hermes and oh-my-pi are behaviour ports, and Prime capabilities default off.",
+      blurb: "One programming bot for Muse in one Python process: a conversation loop with an MCP tool host. The same bot also works for Grok Bot. Hermes and oh-my-pi are behaviour ports, and Prime capabilities default off.",
       pitch:
         "Hermes and oh-my-pi are behaviour ports, not imported runtimes, and Prime capabilities, including the optional Red Team pack, default off.",
       highlights: [`One Python process, package omega-prime ${repoVersion(omegaRepo)}`, "One conversation loop with an MCP tool host", "Prime capabilities off unless switched on"],
