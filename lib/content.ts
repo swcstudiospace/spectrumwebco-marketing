@@ -2238,16 +2238,16 @@ export const tools: {
       name: "Realm",
       focus: "realm",
       repoId: "realm",
-      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Stack. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release. Its default policy is fail-closed: while the realm is not active it refuses host edit and Realm write calls. That is a guard, not containment of Omp’s own tools. A Linux desktop inside the sandbox is in development. Built by Spectrum Web Co in Sydney.`,
-      palLine: "The USSR Stack's agent sandbox: fail-closed, pre-release.",
+      definition: `Realm, the home of AI Generated Code, is the agent sandbox of the GSD-Core USSR Toolkit. It runs an agent’s execution and file mutations inside a locked-down sandbox. It is open source under ${repoSpdx(realmRepo)} and pre-release. Its default policy is fail-closed: while the realm is not active it refuses host edit and Realm write calls. That is a guard, not containment of Omp’s own tools. A Linux desktop inside the sandbox is in development. Built by Spectrum Web Co in Sydney.`,
+      palLine: "The USSR Toolkit's agent sandbox: fail-closed, pre-release.",
       seo: {
         title: "Realm: Agent Sandbox for SI Coding Agents",
-        description: `Realm is the open-source agent sandbox in the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default, a Linux desktop in development.`,
+        description: `Realm is the open-source agent sandbox in the GSD-Core USSR Toolkit: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default, a Linux desktop in development.`,
       },
       faq: [
         {
           q: "What is Realm?",
-          a: `Realm, the home of AI Generated Code, is the agent sandbox component of the GSD-Core USSR Stack, which is Ultrathink, Substrate, Swarm and Realm. It runs an agent’s execution and file mutations inside a locked-down sandbox. It ships an Omp plugin, a standalone realm command-line tool with a long-running local daemon, and MCP and ACP surfaces so other agent hosts can use the same sandbox. The code is public on GitHub under ${repoSpdx(realmRepo)}. In development is a Linux desktop inside the sandbox: an Ubuntu LTS desktop session that an agent can control programmatically and a human can open in a browser viewer.`,
+          a: `Realm, the home of AI Generated Code, is the agent sandbox component of the GSD-Core USSR Toolkit, which is Ultrathink, Substrate, Swarm and Realm. It runs an agent’s execution and file mutations inside a locked-down sandbox. It ships an Omp plugin, a standalone realm command-line tool with a long-running local daemon, and MCP and ACP surfaces so other agent hosts can use the same sandbox. The code is public on GitHub under ${repoSpdx(realmRepo)}. In development is a Linux desktop inside the sandbox: an Ubuntu LTS desktop session that an agent can control programmatically and a human can open in a browser viewer.`,
         },
         {
           q: "Does Realm contain my agent by default?",
@@ -2271,7 +2271,7 @@ export const tools: {
         },
         {
           q: "How does Realm relate to Ultrathink, Substrate and Swarm?",
-          a: "Realm is the agent sandbox component of the GSD-Core USSR Stack, alongside Ultrathink (planning), Substrate (runtime, memory, skills and ledger) and Swarm (the SDLC agents). Each has its own page on this site. Realm’s README does not document a runtime coupling to the other three, so treat it as a component of the same stack rather than a dependency of them.",
+          a: "Realm is the agent sandbox component of the GSD-Core USSR Toolkit, alongside Ultrathink (planning), Substrate (runtime, memory, skills and ledger) and Swarm (the SDLC agents). Each has its own page on this site. Realm’s README does not document a runtime coupling to the other three, so treat it as a component of the same toolkit rather than a dependency of them.",
         },
         {
           q: "What tools does an agent get inside Realm?",
@@ -2280,17 +2280,17 @@ export const tools: {
       ],
       status: "open",
       category: "SI · Agent sandbox",
-      blurb: `The agent sandbox for the GSD-Core USSR Stack: ${realmToolCount} tools, an Omp plugin, MCP and ACP, and a fail-closed default policy that is a guard, not containment of Omp’s own tools.`,
+      blurb: `The agent sandbox for the GSD-Core USSR Toolkit: ${realmToolCount} tools, an Omp plugin, MCP and ACP, and a fail-closed default policy that is a guard, not containment of Omp’s own tools.`,
       pitch:
         "The user can see whether the realm is active or disconnected.",
       highlights: ["Agent execution and file mutations in a sandbox", "Fail-closed policy by default; advisory is an explicit opt-in", "Omp plugin, CLI, MCP and ACP surfaces"],
       aboutTitle: "What is Realm?",
-      about: `Realm is the agent sandbox component of the GSD-Core USSR Stack. It is open source under ${repoSpdx(realmRepo)}, pre-release, and on the ${repoReleaseLine(realmRepo)} release line, with the current release under Releases on its GitHub repository. It sits between an agent and the files it changes. Under the default fail-closed policy, every file mutation either lands inside the realm under policy or fails closed. That guard is not containment of Omp’s own tools.`,
+      about: `Realm is the agent sandbox component of the GSD-Core USSR Toolkit. It is open source under ${repoSpdx(realmRepo)}, pre-release, and on the ${repoReleaseLine(realmRepo)} release line, with the current release under Releases on its GitHub repository. It sits between an agent and the files it changes. Under the default fail-closed policy, every file mutation either lands inside the realm under policy or fails closed. That guard is not containment of Omp’s own tools.`,
       sections: [
         {
           eyebrow: "What it is",
           title: "One sandbox, several ways in.",
-          body: `Realm ships an Omp plugin that autostarts per session, a standalone realm command-line tool with a long-running local daemon (realm up, down, status, doctor, mcp and acp), and MCP and ACP surfaces over stdio. The MCP and ACP surfaces let ${realmProtocolHosts} use the same sandbox. Hosts now attach through the rcap2 gate: the launcher opens a capability session (UCAN + SIWS) and Realm verifies it before the host can act, so a host’s mutations are gated on its live verified session rather than a valid token alone. Sessions fail closed, and their records are retained. A further surface is in development: a Linux desktop in the sandbox, an Ubuntu LTS session served over RDP from the sandbox image, with capability-gated keyboard and mouse input, so an agent can drive a desktop while a human watches in a browser viewer.`,
+          body: `Realm ships an Omp plugin that autostarts per session, a standalone realm command-line tool with a long-running local daemon (realm up, down, status, doctor, mcp and acp), and MCP and ACP surfaces over stdio. The MCP and ACP surfaces let ${realmProtocolHosts} use the same sandbox. Hosts now attach through the rcap2 gate: the launcher opens a capability session (UCAN + SIWS) and Realm verifies it before the host can act, so a host’s mutations are gated on its live verified session rather than a valid token alone. Sessions fail closed, and their records are retained. The daemon keeps a hash-chained checkpoint ledger of tool calls, with reverse-order replay from the chain, and checkpoints can be anchored on Solana devnet — live-proven on-chain there; mainnet anchoring is not claimed. A further surface is in development: a Linux desktop in the sandbox, an Ubuntu LTS session served over RDP from the sandbox image, with capability-gated keyboard and mouse input, so an agent can drive a desktop while a human watches in a browser viewer.`,
           points: ["Omp plugin, autostarted per session", "realm CLI with a local daemon", "MCP and ACP over stdio", "In development: an Ubuntu LTS desktop in the sandbox, over RDP"],
         },
         {
