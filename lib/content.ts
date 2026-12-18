@@ -2242,7 +2242,7 @@ export const tools: {
       palLine: "The USSR Toolkit's agent sandbox: fail-closed, pre-release.",
       seo: {
         title: "Realm: Agent Sandbox for SI Coding Agents",
-        description: `Realm is the open-source agent sandbox in the GSD-Core USSR Toolkit: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default, a Linux desktop in development.`,
+        description: `Realm is the agent sandbox in the GSD-Core USSR Toolkit: ${realmToolCount} tools, an Omp plugin, MCP and ACP, fail-closed by default, a Linux desktop in development.`,
       },
       faq: [
         {
@@ -2325,7 +2325,7 @@ export const tools: {
       palLine: "Autonomous programming bot for Muse and Grok Bot.",
       seo: {
         title: "Omega Prime: One Muse Programming Bot",
-        description: `Omega Prime is a programming bot for Muse in one Python process — the same bot also works for Grok Bot — package omega-prime ${repoVersion(omegaRepo)} under ${repoSpdx(omegaRepo)}. Prime capabilities default off.`,
+        description: `Omega Prime is a programming bot for Muse in one Python process that also works for Grok Bot. Package omega-prime ${repoVersion(omegaRepo)} under ${repoSpdx(omegaRepo)}.`,
       },
       faq: [
         {
