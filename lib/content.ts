@@ -1949,7 +1949,7 @@ export const tools: {
         },
         {
           q: "What is in Core's tool registry?",
-          a: `The registry is the catalogue of tools the runner may dispatch against, validated as a whole by Core's own core_validate check; it currently holds ${coreToolCount} tools — the stack's own surfaces, its tracking and review connections, and the workbooks' helper tools. Milestones v9 to v11 added run-tree views over the dispatch chain, a read-only HTTP bridge across it, and fan-out dispatch that runs one work order across several workbooks at once.`,
+          a: `The registry is the catalogue of tools the runner may dispatch against, validated as a whole by Core's own core_validate check; it currently holds ${coreToolCount} tools — the stack's own surfaces, its tracking and review connections, and the workbooks' helper tools. The runner carries run-tree views over the dispatch chain, a read-only HTTP bridge across it, and fan-out dispatch that runs one work order across several workbooks at once.`,
         },
         {
           q: "What state does Core keep, and where?",
@@ -1979,7 +1979,7 @@ export const tools: {
         {
           eyebrow: "The dispatch",
           title: "Work orders out, evidence back.",
-          body: "Core's runner turns a phase into work orders and dispatches them to a host — Muse by default — against the tool registry. Work can fan out across workbooks in parallel and joins back into a single verdict, and the run-tree views added across v9 to v11 make the whole dispatch chain inspectable: which order ran, under which tool, with what evidence attached.",
+          body: "Core's runner turns a phase into work orders and dispatches them to a host — Muse by default — against the tool registry. Work can fan out across workbooks in parallel and joins back into a single verdict, and the run-tree views over the dispatch chain make the whole dispatch chain inspectable: which order ran, under which tool, with what evidence attached.",
           points: ["Work-order dispatch to the host", "Fan-out across workbooks, one join verdict", "Run-tree views over the chain"],
         },
         {
