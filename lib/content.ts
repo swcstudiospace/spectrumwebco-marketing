@@ -1833,7 +1833,7 @@ export const tools: {
   seo: {
     title: "USSR Toolkit and Omega Prime: SI Agent Tooling",
     description:
-      "The GSD-Core USSR Toolkit and Omega Prime: graph engineering for SI agents — Graph State Phase Loops and finite state machines that plan, coordinate and sandbox.",
+      "GSD-Core USSR Toolkit and Omega Prime: graph engineering for SI agents — Graph State Phase Loops and finite state machines that plan, coordinate and sandbox.",
   },
   intro:
     "Spectrum Web Co builds its own agent tooling first and runs it under its products. Eight tools cover agentic software engineering end to end. The first presents the stack itself as one system: the USSR Toolkit, and the second is Core, the programme runner the rest are built on: GSD-Core's outer loop executed in poteto-mode, dispatching the other tools as work orders and gating every unit on its verdict. Four of the tools form the GSD-Core USSR Toolkit: Ultrathink plans before an agent codes, Substrate holds runtime, memory, skills and a ledger across four planes, Swarm runs the software lifecycle behind fail-closed gates, and Realm is the agent sandbox, still pre-release. Omega Prime gives one developer an autonomous programming bot, and Muse Code Actions is the org's automation platform: the review gate its repositories merge through. The stack is graph engineering in practice: Ultrathink turns each request into a graph, and the work moves through that graph as a Graph State Phase Loop, its phases held in a finite state machine — Substrate keeps the graph's memory and ledger, Swarm executes its nodes, and Realm sandboxes them. Six of the eight tools have public code; Substrate is private, with early access by request, and the toolkit itself is a method rather than a repository.",
