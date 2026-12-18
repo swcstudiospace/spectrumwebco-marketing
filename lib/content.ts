@@ -2097,7 +2097,7 @@ export const tools: {
         },
         {
           q: "Which runtimes and protocols does Substrate support?",
-          a: "Agent-to-substrate is MCP, the Model Context Protocol. Client-to-agent is ACP, the Agent Client Protocol, as the repository documents it. The task key is the Graph ID. Swarm can use Substrate for events, memory, leases, handoffs and the Graph ID when SUBSTRATE_URL is set, and it runs without it. There is no public repository.",
+          a: "Agent-to-substrate is MCP, the Model Context Protocol. Client-to-agent is ACP, the Agent Client Protocol, as the repository documents it. The task key is the Graph ID. Swarm reaches Substrate through a governed client whose writes carry provenance, using it for events, memory, leases, handoffs and the Graph ID when SUBSTRATE_URL is set, and it runs without it. There is no public repository.",
         },
         {
           q: "Does Substrate sandbox SI coding agents?",
@@ -2105,7 +2105,7 @@ export const tools: {
         },
         {
           q: "What has shipped in Substrate?",
-          a: "v1.1 shipped swarm identities, graph_bind and governed swarm memory. v1.2 shipped swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, is closed with accepted debt.",
+          a: "v1.1 shipped swarm identities, graph_bind and governed swarm memory. v1.2 shipped swarm leases, where a lease reaches only its holder, signed handoffs, workspace install and a lessons bank. v1.3, build-plan completion, is closed with accepted debt. The current milestone line adds a verifiable ledger — receipts, as-of reads and anchor proofs — and time-travel recall, much of it behind feature flags, and Substrate now assembles the knowledge-base context packs that the org's Muse Code Review host serves on live pull requests.",
         },
         {
           q: "What is the Graph State Phase Loop in Substrate?",
