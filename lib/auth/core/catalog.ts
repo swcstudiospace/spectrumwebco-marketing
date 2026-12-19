@@ -2,12 +2,12 @@
 // ./errors.ts, the wallet panel and the sign-in screen), and only for a wallet failure, so the wallet codes, table and
 // copy stay out of the /login chunk. The server imports it statically: the event route validates against
 // authErrorCodes, and the login page resolves the copy of a wallet failure it receives in the URL.
-import { oauthCodes } from "../oauth/codes";
-import { oauthMessages } from "../oauth/messages";
-import { smsCodes } from "../sms/codes";
-import { smsMessages } from "../sms/messages";
-import { supabaseCodes as walletSupabaseCodes, walletCodes } from "../wallet/codes";
-import { walletMessages } from "../wallet/messages";
+import { oauthCodes } from "@/lib/auth/oauth/codes";
+import { oauthMessages } from "@/lib/auth/oauth/messages";
+import { smsCodes } from "@/lib/auth/sms/codes";
+import { smsMessages } from "@/lib/auth/sms/messages";
+import { supabaseCodes as walletSupabaseCodes, walletCodes } from "@/lib/auth/wallet/codes";
+import { walletMessages } from "@/lib/auth/wallet/messages";
 import { commonCodes, failure, type AuthErrorCode } from "./errors";
 import { commonMessages } from "./messages";
 import type { AuthFailure, AuthMessage } from "./types";

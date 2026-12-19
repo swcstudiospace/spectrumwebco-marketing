@@ -1,6 +1,6 @@
-import type { AuthErrorCode } from "../core/errors";
-import { clearPending, defaultStorage, loadPending, newPending, PENDING_KEY, savePending, type PendingDeps, type PendingFlow } from "../core/pending";
-import type { AuthFlowPhase, AuthMethod } from "../core/types";
+import type { AuthErrorCode } from "@/lib/auth/core/errors";
+import { clearPending, defaultStorage, loadPending, newPending, PENDING_KEY, savePending, type PendingDeps, type PendingFlow } from "@/lib/auth/core/pending";
+import type { AuthFlowPhase, AuthMethod } from "@/lib/auth/core/types";
 import type { Chain } from "./links";
 
 // "ready" is the relay's pause between its two taps: connected, message prepared, waiting for the visitor to tap Sign in.

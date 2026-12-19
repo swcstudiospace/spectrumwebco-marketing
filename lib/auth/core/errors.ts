@@ -1,8 +1,8 @@
-import { callbackCodes, supabaseCodes as oauthTable, type OAuthCode } from "../oauth/codes";
-import { oauthMessages } from "../oauth/messages";
-import { supabaseCodes as smsTable, type SmsCode } from "../sms/codes";
-import { smsMessages } from "../sms/messages";
-import type { WalletCode } from "../wallet/codes";
+import { callbackCodes, supabaseCodes as oauthTable, type OAuthCode } from "@/lib/auth/oauth/codes";
+import { oauthMessages } from "@/lib/auth/oauth/messages";
+import { supabaseCodes as smsTable, type SmsCode } from "@/lib/auth/sms/codes";
+import { smsMessages } from "@/lib/auth/sms/messages";
+import type { WalletCode } from "@/lib/auth/wallet/codes";
 import { refId } from "./log";
 import { commonMessages, emailQuotaMessage } from "./messages";
 import type { AuthFailure, AuthMessage, AuthMethod } from "./types";

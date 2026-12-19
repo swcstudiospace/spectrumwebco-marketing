@@ -8,14 +8,20 @@ Use stable **Node.js `^24.22.1`** (24.x, at least 24.22.1) with **bundled Undici
 
 Check the runtime before installing dependencies. CI runs the dependency-free check below before `npm ci`; the build checks it before reading deployment configuration or spawning build/deploy work, and preflight checks it before loading dependencies. An older or incompatible runtime is rejected.
 
-Runtime verification boundary (2026-10-31): the bounded checks used an official, checksum-verified **temporary Node 24.22.2 / bundled Undici 7.30.1** runtime. This was not a global host upgrade: the host's Node 24.18 remained unchanged and is intentionally rejected. Application verification of source `28e19a9` passed credential-free preflight (196 test files, 4,032 tests and a keyless normal Next.js build); lint had zero errors and one warning in `lib/meetings-plan-sms.test.ts`, which these commits do not touch. The 68 local HTTP/SSR checks were run on `f56f7f9` and are not repeated for `28e19a9`. These checks do not establish the deployed runtime's patch level. Formal quality, security, release and lifecycle approvals, plus live-provider, device and deployed acceptance, are separate requirements.
+CI (`.github/workflows/ci.yml`) is the source of truth for verification: install, lint, typecheck, unit tests and a keyless production build on the pinned Node. A host below the floor is rejected by `node scripts/build.mjs --check-runtime`, so results from it do not count.
 
 ```bash
 node scripts/build.mjs --check-runtime
 npm install
 npm run dev      # http://localhost:3000
 npm run build && npm start
-npm run lint
+npm run lint             # rslint
+npm run lint:eslint      # eslint-config-next: Next.js, react-hooks, a11y rules
+npm run typecheck        # route types + tsc
+npm run typecheck:convex
+npm test                 # rstest unit tests
+npm run test:e2e         # Playwright, builds and starts the app against a fake Supabase
+npm run preflight        # all gates in one go
 ```
 
 ## Environment
@@ -70,15 +76,18 @@ The browser support helpers also set fixed navigation and wait timeouts of `6000
 ## Structure
 
 ```
-app/                     routes (/, /services, /services/[slug], /products, /products/[slug], /about, /blog, /blog/[slug], /blog/rss.xml, /contact, /privacy, /terms, /api/contact)
-content/blog/            blog posts as Markdown files
-components/              server components (EngineStage, Spine, Cube, Hud, header/footer) + MotionRuntime (client)
-lib/content.ts           every word of site copy, in one place
-lib/blog.ts              reads, parses and renders the Markdown posts
-lib/engine/              the home page SWC Engine (parts, scene presets, viewport, palette)
-lib/rigs/                one 3D object ("rig") per page, built on a shared kit, plus pure state tables
-lib/iso.ts               isometric projection used by the no-WebGL fallback
-lib/motion/              anime.js runtime (vanilla, driven by data attributes)
+app/                     routes and route handlers (pages under app/*, JSON and webhook handlers under app/api/*)
+components/              React components: server components, client islands, and the meeting room (components/draft)
+lib/                     application logic: content.ts (all site copy), blog.ts (markdown), auth/, rigs/ (3D objects), motion/
+convex/                  Convex backend functions and their tests (typechecked by npm run typecheck:convex)
+emails/                  react-email templates
+content/                 markdown for blog, news, guides and case studies
+docs/                    engineering notes, the Ming knowledge base (docs/ming), security records (docs/security)
+scripts/                 build, preflight, audit and operator scripts
+e2e/                     Playwright specs and the fake Supabase
+supabase/                database migrations and SQL functions
+tests/                   rstest shims shared by the unit tests
+public/                  static assets and .well-known
 ```
 
 ## Writing a blog post

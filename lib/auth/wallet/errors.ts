@@ -1,5 +1,5 @@
-import { isAuthErrorCode, walletSupabaseCodes } from "../core/catalog";
-import { supabaseFailure, type AuthErrorCode } from "../core/errors";
+import { isAuthErrorCode, walletSupabaseCodes } from "@/lib/auth/core/catalog";
+import { supabaseFailure, type AuthErrorCode } from "@/lib/auth/core/errors";
 import { providerErrorCodes, type WalletCode } from "./codes";
 
 export type WalletStep = "connecting" | "handoff" | "signing" | "verifying";
