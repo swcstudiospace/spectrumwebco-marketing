@@ -20,7 +20,9 @@
     "convex:env": "node scripts/convex-env.mjs",
     "preflight": "node scripts/preflight.mjs",
     "lint:eslint": "eslint",
-    "test:vitest": "vitest run"
+    "test:vitest": "vitest run",
+    "build:rsbuild": "rsbuild build",
+    "docs:lessons": "rspress build"
   },
   "dependencies": {
     "@daily-co/daily-js": "^0.93.0",
