@@ -33,7 +33,7 @@ The exception entry lists the packages it covers; an advisory showing up on any 
 
 ### viem 2.58.14 transitive stack (reviewed)
 
-The ws fix rides on viem 2.57.13 -> 2.58.14, which stays inside the existing semver range and also moves nested ox 0.14.59 -> 0.16.7 and adds mppx, fastslhdsa and @noble/post-quantum 0.4.1 to the lockfile. `npm audit --omit=dev` reports no advisory for ox, mppx, fastslhdsa or @noble/post-quantum, and `package.json` ranges are unchanged. This is the lockfile-only `npm update convex ws viem semver` above; the transitive additions are recorded here as the review note for that wallet-crypto dependency move.
+The ws fix rides on viem 2.57.13 -> 2.58.14, which stays inside the existing semver range and also moves nested ox 0.14.59 -> 0.16.7 and adds mppx, fastslhdsa and @noble/post-quantum 0.4.1 to the lockfile. `npm audit --omit=dev` reports no advisory for ox, mppx, fastslhdsa or @noble/post-quantum, and `package.json` ranges are unchanged. This is the lockfile-only `npm update convex ws viem semver` above; the transitive additions are recorded here as the review note for that wallet-crypto dependency move. The convex 1.52.0 lockfile entry states engines.node >=22; package.json already requires ^24.22.1 (the Node 24.22.1 runtime in .nvmrc and CI), so this repo's floor is unchanged.
 
 ## Upgraded
 

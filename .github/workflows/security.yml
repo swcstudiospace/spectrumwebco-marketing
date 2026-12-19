@@ -36,19 +36,18 @@ jobs:
     with:
       dependency-audit: true
       # Run the base-branch gate script and exception list so a pull request cannot waive an
-      # advisory it introduces (or weaken the gate itself).
+      # advisory it introduces (or weaken the gate itself). Fail closed if the base lacks the gate.
       audit-command: |
         set -euo pipefail
         git fetch --quiet --depth=1 origin main:refs/remotes/origin/main
-        if git cat-file -e origin/main:scripts/audit-gate.mjs 2>/dev/null; then
-          mkdir -p .trusted-base
-          git show origin/main:scripts/audit-gate.mjs > .trusted-base/audit-gate.mjs
-          git show origin/main:docs/security/audit-exceptions.json > .trusted-base/audit-exceptions.json
-          node .trusted-base/audit-gate.mjs --exceptions .trusted-base/audit-exceptions.json
-        else
-          # One-time bootstrap: the base branch does not have the gate yet (the PR that adds it).
-          node scripts/audit-gate.mjs
+        if ! git cat-file -e origin/main:scripts/audit-gate.mjs 2>/dev/null; then
+          echo "::error::origin/main has no scripts/audit-gate.mjs; refusing to run a PR-head gate copy"
+          exit 2
         fi
+        mkdir -p .trusted-base
+        git show origin/main:scripts/audit-gate.mjs > .trusted-base/audit-gate.mjs
+        git show origin/main:docs/security/audit-exceptions.json > .trusted-base/audit-exceptions.json
+        node .trusted-base/audit-gate.mjs --exceptions .trusted-base/audit-exceptions.json
       runtime: node
       runtime-version: "24.22.1"
       secret-scan: true
