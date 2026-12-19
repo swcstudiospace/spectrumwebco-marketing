@@ -70,12 +70,13 @@ describe("POST /api/csp-report", () => {
     expect((await post({ "csp-report": { "blocked-uri": "x".repeat(20_000) } }, "application/csp-report")).status).toBe(413);
   });
 
-  it("rate limits one client after 60 reports in a window", async () => {
+  it("rate limits one client after 60 reports and ignores forged x-forwarded-for prefixes", async () => {
     const report = { "csp-report": { "effective-directive": "img-src", "blocked-uri": "https://x.example/a.png" } };
     for (let i = 0; i < 60; i += 1) {
-      expect((await post(report, "application/csp-report", "203.0.113.7")).status).toBe(204);
+      expect((await post(report, "application/csp-report", `198.51.100.${i}, 203.0.113.7`)).status).toBe(204);
     }
-    expect((await post(report, "application/csp-report", "203.0.113.7")).status).toBe(429);
-    expect((await post(report, "application/csp-report")).status).toBe(204);
+    // The limiter reads the last hop the platform appends: rotating the client-controlled prefix cannot escape the bucket.
+    expect((await post(report, "application/csp-report", "192.0.2.55, 203.0.113.7")).status).toBe(429);
+    expect((await post(report, "application/csp-report", "203.0.113.8")).status).toBe(204);
   });
 });

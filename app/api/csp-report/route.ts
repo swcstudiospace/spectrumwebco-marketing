@@ -1,5 +1,7 @@
-import { readBoundedText } from "@/lib/auth/core/body";
+// Rate limit trust boundary: lib/auth/core/rate-limit.ts keys on the rightmost x-forwarded-for hop (the
+// client address the platform appends), so a client rotating its own header prefix shares one bucket.
 import { createLimiter } from "@/lib/auth/core/rate-limit";
+import { readBoundedText } from "@/lib/auth/core/body";
 
 export const runtime = "nodejs";
 
