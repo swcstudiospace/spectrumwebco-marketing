@@ -16,13 +16,13 @@ progress:
   completed_plans: 0
   percent: 0
   progress_basis: "v2.3 phases 64-70; one plan per phase, so total_plans = total_phases and completed_plans = completed_phases; a phase and its plan count as complete only when every PR for that phase has merged (phase 69 needs both #301 and #302); percent = completed_phases / total_phases. As of 2026-12-19 none of #296-#303 has merged, so 0/7 is current: the integration-worktree pass under 'Verified this run' is a local pre-merge check, not merged work, and PR #305 is not a v2.3 phase PR (it is recorded as a gate deviation, not completed work)"
-progress_migration: "2026-12-19: counters reset for v2.3 (phases 64-70); current_phase moved from 39 (v2.2) to 64 (first v2.3 phase); v2.2 bookkeeping kept unchanged in previous_milestone_progress"
+progress_migration: "2026-12-19: counters reset for v2.3 (phases 64-70); current_phase moved from 39 (v2.2) to 64 (first v2.3 phase); v2.2 bookkeeping moved to previous_milestone_progress unchanged except total_plans: the old value 1 was impossible next to completed_plans 44, the true v2.2 plan total was never recorded, so it is null (unknown)"
 previous_milestone_progress:
   milestone: v2.2
   archived: 2026-11-28
   total_phases: 31
   completed_phases: 18
-  total_plans: 1
+  total_plans: null
   completed_plans: 44
   percent: 58
   progress_basis: historical_execution_bookkeeping_not_current_verification
