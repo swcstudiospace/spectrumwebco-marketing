@@ -5,6 +5,7 @@ import { must } from "@/lib/must";
 import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
 import { auMobile } from "@/lib/phone";
 import {
+  type SmsResult,
   SMS_MAX_PER_CALL,
 
   sendSms,
@@ -205,12 +206,10 @@ async function sendSmsKind(kind: string, conversationId: string) {
   // successful claim reporting a duplicate answers "already texted".
   if (!planClaim.ok || !planClaim.value.ok) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   if (planClaim.value.duplicate) return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
-  const result = await sendSms(to, text, config, smsIdempotencyKey(kind, conversationId)).catch(() => ({
-    ok: false as const,
-    status: 0,
-    reason: "send failed",
-    blocked: false,
-  }));
+  // sendSms is async (lib/sms.ts): a throw becomes a rejected promise, caught here as a failed send.
+  const result: SmsResult = await sendSms(to, text, config, smsIdempotencyKey(kind, conversationId)).catch(
+    (): SmsResult => ({ ok: false, status: 0, reason: "send failed", blocked: false }),
+  );
   const sent = result.ok;
   const blocked = !result.ok && result.blocked;
   if (sent) {
