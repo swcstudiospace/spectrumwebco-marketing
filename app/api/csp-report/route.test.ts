@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { POST } from "./route";
 
-// Each request comes from its own address, so the module-level rate limiter never trips across tests.
+// Each request comes from its own address unless a test passes one, so the module-level rate limiter only trips on purpose.
 let client = 0;
 
-function post(body: unknown, contentType: string) {
+function post(body: unknown, contentType: string, address?: string) {
   client += 1;
   return POST(
     new Request("https://www.spectrumweb.co/api/csp-report", {
       method: "POST",
-      headers: { "content-type": contentType, "x-forwarded-for": `198.51.100.${client}` },
+      headers: { "content-type": contentType, "x-forwarded-for": address ?? `198.51.100.${client}` },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
@@ -62,10 +62,20 @@ describe("POST /api/csp-report", () => {
   it("rejects malformed and non-CSP bodies without logging", async () => {
     expect((await post("{", "application/csp-report")).status).toBe(400);
     expect((await post({ hello: "world" }, "application/json")).status).toBe(400);
+    expect((await post([{ type: "deprecation", body: { id: "x" } }], "application/reports+json")).status).toBe(400);
     expect(log).not.toHaveBeenCalled();
   });
 
   it("rejects a body over the size bound", async () => {
     expect((await post({ "csp-report": { "blocked-uri": "x".repeat(20_000) } }, "application/csp-report")).status).toBe(413);
+  });
+
+  it("rate limits one client after 60 reports in a window", async () => {
+    const report = { "csp-report": { "effective-directive": "img-src", "blocked-uri": "https://x.example/a.png" } };
+    for (let i = 0; i < 60; i += 1) {
+      expect((await post(report, "application/csp-report", "203.0.113.7")).status).toBe(204);
+    }
+    expect((await post(report, "application/csp-report", "203.0.113.7")).status).toBe(429);
+    expect((await post(report, "application/csp-report")).status).toBe(204);
   });
 });
