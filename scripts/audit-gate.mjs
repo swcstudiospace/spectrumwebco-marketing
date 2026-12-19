@@ -61,7 +61,6 @@ function nodesForAdvisory(report, id, packageName) {
     for (const via of vuln.via) {
       if (typeof via !== "object" || via === null) continue;
       if (advisoryId(via, outer) !== id) continue;
-      if (Array.isArray(vuln.nodes)) for (const node of vuln.nodes) collected.add(node);
       for (const key of [via.dependency, via.name]) {
         if (typeof key === "string" && key.trim() !== "") {
           const depNodes = report?.vulnerabilities?.[key]?.nodes;
@@ -206,6 +205,7 @@ function main() {
     shell: process.platform === "win32",
   });
   if (run.error) fail(`npm audit could not run: ${run.error.message}`);
+  if (run.status === null) fail(`npm audit did not run (status null): ${(run.stderr || "").slice(0, 500)}`);
   if (typeof run.stdout !== "string" || run.stdout.trim() === "") {
     fail(`npm audit produced no JSON report (exit ${run.status}): ${(run.stderr || "").slice(0, 500)}`);
   }
@@ -221,6 +221,7 @@ function main() {
   for (const a of accepted) console.log(`excepted  ${a.id}  ${a.severity}  ${a.packages.join(", ")}`);
   for (const id of stale) console.log(`::warning::audit exception ${id} matches no advisory any more: remove it from docs/security/audit-exceptions.json`);
   for (const id of inactive) console.log(`::notice::audit exception ${id} matches a non-blocking advisory; no exception is needed while it stays below high/critical`);
+  // Both dates are UTC YYYY-MM-DD (toISOString is UTC; recheckBy is documented as a UTC date).
   const expired = new Date().toISOString().slice(0, 10) > exceptions.recheckBy;
   if (expired) console.error(`audit-gate: audit exceptions expired on ${exceptions.recheckBy}: recheck is required (see ${exceptions.record ?? "docs/security/dependency-exceptions.md"})`);
   for (const a of blocking) {

@@ -199,13 +199,16 @@ describe("audit gate CLI exit codes", () => {
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
   });
 
-  function harness(fixture: string, exceptions: string) {
+  function harness(fixture: string, exceptions: string, options: { exitCode?: number; stderr?: string } = {}) {
     const dir = mkdtempSync(path.join(tmpdir(), "audit-gate-test-"));
     dirs.push(dir);
     const bin = path.join(dir, "bin");
     mkdirSync(bin);
     const stub = path.join(dir, "fake-npm.cjs");
-    writeFileSync(stub, 'const fs = require("node:fs");process.stdout.write(fs.readFileSync(process.env.NPM_AUDIT_FIXTURE, "utf8"));\n');
+    writeFileSync(
+      stub,
+      'const fs = require("node:fs");process.stdout.write(fs.readFileSync(process.env.NPM_AUDIT_FIXTURE, "utf8"));if (process.env.NPM_AUDIT_STDERR) process.stderr.write(process.env.NPM_AUDIT_STDERR);process.exitCode = Number(process.env.NPM_AUDIT_EXIT ?? "0");\n',
+    );
     const npm = path.join(bin, "npm");
     writeFileSync(npm, `#!${process.execPath}\nrequire(${JSON.stringify(stub)});\n`);
     chmodSync(npm, 0o755);
@@ -222,7 +225,13 @@ describe("audit gate CLI exit codes", () => {
         spawnSync(process.execPath, [path.join(scriptDir, "audit-gate.mjs"), ...args], {
           cwd: repoRoot,
           encoding: "utf8",
-          env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}`, NPM_AUDIT_FIXTURE: fixturePath },
+          env: {
+            ...process.env,
+            PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}`,
+            NPM_AUDIT_FIXTURE: fixturePath,
+            NPM_AUDIT_EXIT: String(options.exitCode ?? 0),
+            NPM_AUDIT_STDERR: options.stderr ?? "",
+          },
         }),
     };
   }
@@ -246,6 +255,17 @@ describe("audit gate CLI exit codes", () => {
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("excepted  GHSA-aaaa-aaaa-aaaa");
+  });
+
+  it("handles npm audit exiting 1 with valid JSON and stderr", () => {
+    const { run, exceptionsPath } = harness(
+      highReport,
+      JSON.stringify({ recheckBy: "2099-01-01", advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"] }] }),
+      { exitCode: 1, stderr: "npm warn deprecated\n" },
+    );
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(0);
+    expect(res.stderr).not.toContain("invalid JSON");
   });
 
   it("warns about a stale exception and still exits 0", () => {
