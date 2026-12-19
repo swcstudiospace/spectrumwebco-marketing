@@ -68,11 +68,12 @@ jobs:
     env:
       # Pinned reviewer source: a 40-hex commit of swcstudiospace/ultrathink
       # whose src/ship/muse-ci.ts grades this repository. Never a branch.
-      # Five-bot hierarchy driver (ultrathink #551, src/ship/review-hierarchy.ts):
+      # Five-bot hierarchy driver (ultrathink d88edb35: #551 five-bot review
+      # chain + #556 ai-security through the same hierarchy):
       # Muse > Claude > DeepSeek > Qwen > OpenRouter on any failure. Claude and
       # DeepSeek call their APIs; a leg whose secret is absent is skipped
       # ("<leg>: skipped (no <KEY>)", covered by review-hierarchy.test.ts).
-      REVIEWER_REF: "5a16401eabf643dbfbd4b7fa9008e67dd58b82b2"
+      REVIEWER_REF: "d88edb35086d20a50f5220ab277cd56d753d76ef"
     steps:
       - name: Resolve pull request
         id: pr
@@ -334,10 +335,17 @@ jobs:
           MUSE_BOT_PRIVATE_KEY: ${{ secrets.MUSE_BOT_PRIVATE_KEY }}
           # Five-bot review hierarchy (swcstudiospace/.github
           # docs/three-bot-review.md): Muse > Claude > DeepSeek > Qwen >
-          # OpenRouter; ordered fallback, sticky per run. The pinned
-          # REVIEWER_REF (5a16401e) reads these env vars.
-          # QWEN_AUTH_JSON is consumed by its own install step above.
+          # OpenRouter; ordered fallback, sticky per run. Claude and DeepSeek
+          # call their APIs; a leg whose secret is absent skips cleanly.
+          # Secret exposure is bounded by the job guard above: this workflow
+          # never uses pull_request_target, and the `if:` admits a pull_request
+          # only from a same-repository head (the author already has write
+          # access), so fork PRs never receive these secrets. The step runs
+          # only the pinned reviewer source at REVIEWER_REF, never target-tree
+          # code, with this env. QWEN_AUTH_JSON is consumed by its own install
+          # step above.
           ULTRATHINK_REVIEW_HIERARCHY: "on"
+          MUSE_SECURITY_AI_HIERARCHY: "on"
           ULTRATHINK_CLAUDE_REVIEW_MODEL: ${{ vars.ULTRATHINK_CLAUDE_REVIEW_MODEL || 'claude-haiku-5-5' }}
           ULTRATHINK_DEEPSEEK_REVIEW_MODEL: ${{ vars.ULTRATHINK_DEEPSEEK_REVIEW_MODEL || 'deepseek-v4-flash-vision-exp' }}
           ULTRATHINK_OPENROUTER_MODEL: ${{ vars.ULTRATHINK_OPENROUTER_MODEL || 'meta/muse-ember-1.1:free' }}
