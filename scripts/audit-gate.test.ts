@@ -207,7 +207,7 @@ describe("audit gate CLI exit codes", () => {
     const stub = path.join(dir, "fake-npm.cjs");
     writeFileSync(
       stub,
-      'const fs = require("node:fs");fs.appendFileSync(process.env.NPM_AUDIT_MARKER, "called\n");process.stdout.write(fs.readFileSync(process.env.NPM_AUDIT_FIXTURE, "utf8"));if (process.env.NPM_AUDIT_STDERR) process.stderr.write(process.env.NPM_AUDIT_STDERR);process.exitCode = Number(process.env.NPM_AUDIT_EXIT ?? "0");\n',
+      'const fs = require("node:fs");fs.appendFileSync(process.env.NPM_AUDIT_MARKER, "called\\n");process.stdout.write(fs.readFileSync(process.env.NPM_AUDIT_FIXTURE, "utf8"));if (process.env.NPM_AUDIT_STDERR) process.stderr.write(process.env.NPM_AUDIT_STDERR);process.exitCode = Number(process.env.NPM_AUDIT_EXIT ?? "0");\n',
     );
     const npm = path.join(bin, "npm");
     writeFileSync(npm, `#!${process.execPath}\nrequire(${JSON.stringify(stub)});\n`);

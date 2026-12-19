@@ -32,8 +32,9 @@ function isIsoDate(value) {
 
 /**
  * Advisory id from an advisory URL such as https://github.com/advisories/GHSA-xxxx-xxxx-xxxx.
- * Advisories without a url key on their source id when present (the same advisory repeated under
- * several dependents then merges); the package name is only a last-resort key.
+ * Only github.com/advisories/<id> URLs yield a GHSA id; other URLs fall back to
+ * unidentified:<source>:<title> (or the package name) and cannot be matched by URL.
+ * The same unidentified advisory repeated under several dependents merges on source+title.
  */
 function advisoryId(via, packageName) {
   const source = via?.source ?? via?.name;
