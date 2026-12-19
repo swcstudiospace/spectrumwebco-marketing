@@ -180,7 +180,7 @@ export async function startRoom(visit: Visit) {
     throw err;
   }
   if (!res.ok) {
-    let detail = "";
+    let detail: string;
     try {
       detail = (await res.text()).replace(/\s+/g, " ").slice(0, 160);
     } catch {
@@ -281,7 +281,7 @@ export async function startConsentedVoice(visit: Visit) {
     throw err;
   }
   if (!res.ok) {
-    let detail = "";
+    let detail: string;
     try {
       detail = (await res.text()).replace(/\s+/g, " ").slice(0, 160);
     } catch {
