@@ -31,7 +31,7 @@
 
 **Process risk and follow-up (tracked, issue #308):** mitigate the five-bot pipeline's design risks (least-privilege per-leg provider secrets; verdict provenance and prompt-injection controls) and enable branch protection on `main` requiring the Muse Review verdict check plus code CI checks. Until then each merge is owner-verified manually (merge record above); the LLM verdict is advisory to that human gate, not an autonomous merge authority.
 
-**Remaining order:** #297, #298, #300, #301 (after #296/#297), #303 (after #296/#298), #304 (this planning PR).
+**Remaining order:** #297, #298, #301 (after #296/#297), #303 (after #296/#298), #304 (this planning PR).
 
 ## Phases
 
