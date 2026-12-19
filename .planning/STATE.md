@@ -28,7 +28,7 @@ previous_milestone_progress:
   current_refresh_status: gaps_found
   current_phase: 39
   current_phase_name: Production SMS Enablement
-current_phase: 65
+current_phase: 65 # v2.3 current phase (PR #297)
 current_phase_name: Repo health and supply-chain baseline
 ---
 
