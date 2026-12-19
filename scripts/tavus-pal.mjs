@@ -962,7 +962,7 @@ async function api(method, path, body) {
     throw err;
   });
   const text = await res.text();
-  let data = null;
+  let data;
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
@@ -1259,7 +1259,7 @@ async function main() {
   // With --skip-documents, keep whatever tagged documents already exist rather than uploading or recrawling.
   const documentIds = skipDocuments ? (await listTaggedDocuments()).map((doc) => doc.document_id) : await upsertDocuments();
   // Presentation accepts PDFs and images only. Markdown knowledge docs are not slides.
-  let presentationPairs = [];
+  let presentationPairs;
   if (!skipDocuments) presentationPairs = await upsertPresentations();
   else {
     const tagged = await listTaggedDocuments();

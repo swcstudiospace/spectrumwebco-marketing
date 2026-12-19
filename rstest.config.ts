@@ -56,6 +56,14 @@ export default defineConfig({
   testEnvironment: "node",
   testTimeout: 15_000,
   hookTimeout: 15_000,
+  // Report-only: `npm run test:coverage` writes ./coverage (gitignored). No thresholds yet, so
+  // nothing gates on it; set them once the first run shows the real baseline.
+  coverage: {
+    provider: "istanbul",
+    reporters: ["text-summary", "lcov"],
+    include: ["lib/**/*.{ts,tsx}", "app/**/*.{ts,tsx}", "components/**/*.tsx", "convex/**/*.ts"],
+    exclude: ["**/node_modules/**", "**/*.d.ts", "**/*.test.{ts,tsx,mts}", "convex/_generated/**"],
+  },
   resolve: resolveAlias,
   tools: projectTools,
   projects: [

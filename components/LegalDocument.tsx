@@ -6,6 +6,7 @@ import type { LegalDoc } from "@/lib/legal";
 import { isDark } from "@/lib/rigs/states";
 import type { RigName } from "@/lib/rigs/types";
 import { pageSchema } from "@/lib/schema";
+import { pad } from "@/lib/motion/dom";
 
 type LegalDocumentProps = {
   doc: LegalDoc;
@@ -15,8 +16,6 @@ type LegalDocumentProps = {
   labels: { key: string; text: string }[];
   other: { label: string; href: string };
 };
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 export function LegalDocument({ doc, path, rig, mode, labels, other }: LegalDocumentProps) {
   const scene = (k: number) => `s${Math.min(k, 15)}`;
