@@ -3,10 +3,9 @@ import { chunkSection } from "@/lib/case-study-reading";
 import { isDark } from "@/lib/rigs/states";
 import { beatViewScene } from "@/lib/rigs/states/listing-windows";
 import type { RigName } from "@/lib/rigs/types";
+import { pad } from "@/lib/motion/dom";
 
 type ArticleSection = { id: string; title: string; html: string };
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 // One beat per unit. A sticky block (a heading, or a paragraph ending in ":") joins the block after it, so it
 // sits alone only when it ends the section. Splits fall only between top-level blocks, so a list, table or pre
