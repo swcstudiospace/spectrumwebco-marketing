@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { CSP_REPORT_GROUP, CSP_REPORT_PATH, ENFORCED_CSP, reportOnlyCsp } from "./lib/csp";
 
 const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
@@ -50,6 +51,17 @@ const nextConfig: NextConfig = {
           // HSTS: this site is served over HTTPS only. Camera and microphone stay with this origin for the Tavus room; other powerful features are off.
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()" },
+          // lib/csp.ts: the enforced part only closes object/base vectors; the full allow-list is report-only until a nonce or hash strategy exists.
+          { key: "Content-Security-Policy", value: ENFORCED_CSP },
+          // Read during `next build`, the same pass that inlines NEXT_PUBLIC_ values into the client bundle, so the
+          // allow-list names exactly the Convex and Supabase origins the client can reach: an origin unset here is one
+          // the client has no URL for and never connects to. lib/csp.test.ts checks this wiring.
+          {
+            key: "Content-Security-Policy-Report-Only",
+            value: reportOnlyCsp({ convexUrl: process.env.NEXT_PUBLIC_CONVEX_URL, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL }),
+          },
+          // Names the report-to group of the report-only policy; app/api/csp-report/route.ts collects the reports.
+          { key: "Reporting-Endpoints", value: `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"` },
         ],
       },
     ];
