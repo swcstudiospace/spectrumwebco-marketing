@@ -11,6 +11,7 @@ export interface AuditClassification {
   blocking: AuditAdvisory[];
   accepted: AuditAdvisory[];
   stale: string[];
+  inactive: string[];
 }
 
 export function classify(

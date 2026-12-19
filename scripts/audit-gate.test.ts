@@ -124,9 +124,10 @@ describe("audit gate classify", () => {
     expect(wrong.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa"]);
   });
 
-  it("flags an exception whose advisory is no longer blocking as stale", () => {
+  it("lists an exception whose advisory is only moderate as inactive, not stale", () => {
     const out = classify(report, { advisories: [{ id: "GHSA-cccc-cccc-cccc", packages: ["semver"] }] });
-    expect(out.stale).toEqual(["GHSA-cccc-cccc-cccc"]);
+    expect(out.stale).toEqual([]);
+    expect(out.inactive).toEqual(["GHSA-cccc-cccc-cccc"]);
     expect(out.accepted).toEqual([]);
   });
 
@@ -174,8 +175,8 @@ describe("audit gate classify", () => {
     const trailing = { vulnerabilities: { zod: { via: [{ ...advisory("GHSA-aaaa-aaaa-aaaa", "high"), url: "https://github.com/advisories/GHSA-aaaa-aaaa-aaaa/" }] } } };
     const plain = { vulnerabilities: { zod: { via: [advisory("GHSA-aaaa-aaaa-aaaa", "high")] } } };
     expect(classify(trailing, { advisories: [] }).blocking[0].id).toBe(classify(plain, { advisories: [] }).blocking[0].id);
-    const other = { vulnerabilities: { zod: { via: [{ ...advisory("x", "high"), url: "https://example.com/vulns/ABC-123" }] } } };
-    expect(classify(other, { advisories: [] }).blocking[0].id).toBe("ABC-123");
+    const other = { vulnerabilities: { zod: { via: [{ ...advisory("x", "high"), url: "https://example.com/vulns/index.html" }] } } };
+    expect(classify(other, { advisories: [] }).blocking[0].id).toBe("unidentified:1");
   });
 
   it("merges unidentified advisories by source id regardless of via order", () => {
@@ -231,7 +232,7 @@ describe("audit gate CLI exit codes", () => {
   });
 
   it("exits 1 when a high advisory has no exception", () => {
-    const { run, exceptionsPath } = harness(highReport, JSON.stringify({ advisories: [] }));
+    const { run, exceptionsPath } = harness(highReport, JSON.stringify({ recheckBy: "2099-01-01", advisories: [] }));
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(1);
     expect(res.stderr).toContain("1 high/critical advisory");
@@ -240,7 +241,7 @@ describe("audit gate CLI exit codes", () => {
   it("exits 0 when the exception covers the advisory", () => {
     const { run, exceptionsPath } = harness(
       highReport,
-      JSON.stringify({ advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"] }] }),
+      JSON.stringify({ recheckBy: "2099-01-01", advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"] }] }),
     );
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(0);
@@ -248,10 +249,10 @@ describe("audit gate CLI exit codes", () => {
   });
 
   it("warns about a stale exception and still exits 0", () => {
-    const { run, exceptionsPath } = harness("{\"vulnerabilities\":{}}", JSON.stringify({ advisories: [{ id: "GHSA-dddd-dddd-dddd", packages: ["zod"] }] }));
+    const { run, exceptionsPath } = harness("{\"vulnerabilities\":{}}", JSON.stringify({ recheckBy: "2099-01-01", advisories: [{ id: "GHSA-dddd-dddd-dddd", packages: ["zod"] }] }));
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(0);
-    expect(res.stdout).toContain("no longer matches a blocking advisory");
+    expect(res.stdout).toContain("matches no advisory");
   });
 
   it("exits 2 for a missing --exceptions path", () => {
@@ -277,6 +278,7 @@ describe("audit gate CLI exit codes", () => {
 
   it("exits 2 on duplicate advisory ids", () => {
     const dup = JSON.stringify({
+      recheckBy: "2099-01-01",
       advisories: [
         { id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"] },
         { id: "GHSA-aaaa-aaaa-aaaa", packages: ["ws"] },
@@ -295,7 +297,7 @@ describe("audit gate CLI exit codes", () => {
     });
     const { run, exceptionsPath } = harness(
       reportWithNodes,
-      JSON.stringify({ advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"], versions: { zod: ["3.25.76"] } }] }),
+      JSON.stringify({ recheckBy: "2099-01-01", advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"], versions: { zod: ["3.25.76"] } }] }),
     );
     const lockPath = path.join(path.dirname(exceptionsPath), "lock.json");
     writeFileSync(lockPath, JSON.stringify({ packages: { [node]: { version: "3.25.76" } } }));
@@ -316,6 +318,25 @@ describe("audit gate CLI exit codes", () => {
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(2);
     expect(res.stderr).toContain("advisories must be an array");
+  });
+
+  it("exits 2 when recheckBy is missing", () => {
+    const { run, exceptionsPath } = harness(highReport, JSON.stringify({ advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"] }] }));
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("recheckBy must be a YYYY-MM-DD date");
+  });
+
+  it("exits 2 when the lockfile has no packages map", () => {
+    const { run, exceptionsPath } = harness(
+      highReport,
+      JSON.stringify({ recheckBy: "2099-01-01", advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"] }] }),
+    );
+    const lockPath = path.join(path.dirname(exceptionsPath), "lock-v1.json");
+    writeFileSync(lockPath, JSON.stringify({ lockfileVersion: 1, dependencies: {} }));
+    const res = run(["--exceptions", exceptionsPath, "--lockfile", lockPath]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("no packages map");
   });
 
   it("exits 1 when the exception record is past its recheck date", () => {
