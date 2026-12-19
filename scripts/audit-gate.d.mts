@@ -11,4 +11,8 @@ export interface AuditClassification {
   stale: string[];
 }
 
-export function classify(report: unknown, exceptions: unknown): AuditClassification;
+export function classify(
+  report: unknown,
+  exceptions: unknown,
+  lockPackages?: Record<string, { version?: string }>,
+): AuditClassification;

@@ -25,12 +25,26 @@ const fail = (message) => {
 const advisoryId = (url) => String(url ?? "").split("/").pop() || "unknown";
 
 /**
+ * An exception may pin the vulnerable installed versions for a package: every node the audit
+ * report flags for that package must resolve (in package-lock.json) to an allowed version, so a
+ * later resolution carrying the same advisory stays blocking until re-reviewed.
+ */
+function versionsCovered(entry, name, report, lockPackages) {
+  const pinned = entry?.versions?.[name];
+  if (pinned === undefined) return true;
+  const allowed = new Set(Array.isArray(pinned) ? pinned : [pinned]);
+  const nodes = report?.vulnerabilities?.[name]?.nodes;
+  if (!Array.isArray(nodes) || nodes.length === 0) return false;
+  return nodes.every((node) => allowed.has(lockPackages?.[node]?.version));
+}
+
+/**
  * Splits the advisories of an `npm audit --json` report into blocking ones that are not
  * excepted, blocking ones that are, and exceptions that no longer match any advisory.
  * Only `via` entries that are objects are advisories; strings are transitive package names.
- * An exception may list the packages it covers; an advisory in any other package stays blocking.
+ * An exception may list the packages and pinned versions it covers; anything else stays blocking.
  */
-export function classify(report, exceptions) {
+export function classify(report, exceptions, lockPackages = {}) {
   const excepted = new Map((exceptions?.advisories ?? []).map((entry) => [entry.id, entry]));
   const seen = new Map();
   for (const [name, vuln] of Object.entries(report?.vulnerabilities ?? {})) {
@@ -49,7 +63,10 @@ export function classify(report, exceptions) {
     const packages = [...advisory.packages].sort();
     const entry = excepted.get(advisory.id);
     const allowed = Array.isArray(entry?.packages) ? new Set(entry.packages) : undefined;
-    const covered = entry !== undefined && (allowed === undefined || packages.every((name) => allowed.has(name)));
+    const covered =
+      entry !== undefined &&
+      (allowed === undefined || packages.every((name) => allowed.has(name))) &&
+      packages.every((name) => versionsCovered(entry, name, report, lockPackages));
     (covered ? accepted : blocking).push({ ...advisory, packages });
   }
   const stale = [...excepted.keys()].filter((id) => !seen.has(id));
@@ -70,6 +87,16 @@ function main() {
   } catch (error) {
     fail(`could not read exceptions ${exceptionsPath}: ${error instanceof Error ? error.message : String(error)}`);
   }
+  if (!exceptions || typeof exceptions !== "object" || Array.isArray(exceptions)) {
+    fail(`exceptions file ${exceptionsPath} must be a JSON object`);
+  }
+  let lockPackages = {};
+  try {
+    const lock = JSON.parse(readFileSync(path.join(repoRoot, "package-lock.json"), "utf8"));
+    if (lock && typeof lock === "object" && lock.packages && typeof lock.packages === "object") lockPackages = lock.packages;
+  } catch (error) {
+    fail(`could not read package-lock.json: ${error instanceof Error ? error.message : String(error)}`);
+  }
   const run = spawnSync("npm", ["audit", "--omit=dev", "--json"], { cwd: repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (run.error) fail(`npm audit could not run: ${run.error.message}`);
   if (typeof run.stdout !== "string" || run.stdout.trim() === "") {
@@ -83,7 +110,7 @@ function main() {
   }
   if (!auditReport || typeof auditReport !== "object") fail(`npm audit produced an empty JSON report (exit ${run.status})`);
   if (auditReport.error) fail(`npm audit failed: ${auditReport.error.summary ?? auditReport.error.code}`);
-  const { blocking, accepted, stale } = classify(auditReport, exceptions);
+  const { blocking, accepted, stale } = classify(auditReport, exceptions, lockPackages);
   for (const a of accepted) console.log(`excepted  ${a.id}  ${a.severity}  ${a.packages.join(", ")}`);
   for (const id of stale) console.log(`::warning::audit exception ${id} matches no advisory any more: remove it from docs/security/audit-exceptions.json`);
   if (exceptions.recheckBy && new Date(exceptions.recheckBy) < new Date()) {

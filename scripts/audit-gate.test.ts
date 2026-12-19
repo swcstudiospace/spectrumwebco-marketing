@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
 import { classify } from "./audit-gate.mjs";
+
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.dirname(scriptDir);
 
 const advisory = (id: string, severity: string) => ({ source: 1, name: "x", title: `t ${id}`, url: `https://github.com/advisories/${id}`, severity });
 
@@ -34,5 +42,110 @@ describe("audit gate classify", () => {
     const out = classify(report, { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["other"] }] });
     expect(out.blocking.map((a) => a.id)).toContain("GHSA-aaaa-aaaa-aaaa");
     expect(out.accepted).toEqual([]);
+  });
+
+  it("keeps an advisory blocking when the exception scopes an empty package list", () => {
+    const out = classify(report, { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: [] }] });
+    expect(out.blocking.map((a) => a.id)).toContain("GHSA-aaaa-aaaa-aaaa");
+    expect(out.accepted).toEqual([]);
+  });
+
+  it("treats null exceptions as no exceptions", () => {
+    const out = classify(report, null);
+    expect(out.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb"]);
+  });
+
+  it("requires flagged package nodes to resolve to the pinned versions", () => {
+    const node = "node_modules/@reown/appkit-wallet/node_modules/zod";
+    const withNodes = {
+      vulnerabilities: {
+        zod: { severity: "high", nodes: [node], via: [advisory("GHSA-aaaa-aaaa-aaaa", "high")] },
+      },
+    };
+    const exceptions = { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"], versions: { zod: ["3.25.76"] } }] };
+    expect(classify(withNodes, exceptions, { [node]: { version: "3.25.76" } }).accepted).toHaveLength(1);
+    const mismatch = classify(withNodes, exceptions, { [node]: { version: "3.26.0" } });
+    expect(mismatch.accepted).toEqual([]);
+    expect(mismatch.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa"]);
+  });
+});
+
+describe("audit gate CLI exit codes", () => {
+  const dirs: string[] = [];
+
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  function harness(fixture: string, exceptions: string) {
+    const dir = mkdtempSync(path.join(tmpdir(), "audit-gate-test-"));
+    dirs.push(dir);
+    const bin = path.join(dir, "bin");
+    mkdirSync(bin);
+    const npm = path.join(bin, "npm");
+    writeFileSync(npm, '#!/bin/sh\ncat "$NPM_AUDIT_FIXTURE"\n');
+    chmodSync(npm, 0o755);
+    const fixturePath = path.join(dir, "audit.json");
+    writeFileSync(fixturePath, fixture);
+    const exceptionsPath = path.join(dir, "exceptions.json");
+    writeFileSync(exceptionsPath, exceptions);
+    return {
+      exceptionsPath,
+      run: (args: string[]) =>
+        spawnSync(process.execPath, [path.join(scriptDir, "audit-gate.mjs"), ...args], {
+          cwd: repoRoot,
+          encoding: "utf8",
+          env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH ?? ""}`, NPM_AUDIT_FIXTURE: fixturePath },
+        }),
+    };
+  }
+
+  const highReport = JSON.stringify({
+    vulnerabilities: { zod: { severity: "high", via: [advisory("GHSA-aaaa-aaaa-aaaa", "high")] } },
+  });
+
+  it("exits 1 when a high advisory has no exception", () => {
+    const { run, exceptionsPath } = harness(highReport, JSON.stringify({ advisories: [] }));
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("1 high/critical advisory");
+  });
+
+  it("exits 0 when the exception covers the advisory", () => {
+    const { run, exceptionsPath } = harness(
+      highReport,
+      JSON.stringify({ advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"] }] }),
+    );
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("excepted  GHSA-aaaa-aaaa-aaaa");
+  });
+
+  it("warns about a stale exception and still exits 0", () => {
+    const { run, exceptionsPath } = harness("{\"vulnerabilities\":{}}", JSON.stringify({ advisories: [{ id: "GHSA-dddd-dddd-dddd" }] }));
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(0);
+    expect(res.stdout).toContain("matches no advisory");
+  });
+
+  it("exits 2 for a missing --exceptions path", () => {
+    const { run } = harness(highReport, JSON.stringify({ advisories: [] }));
+    const res = run(["--exceptions"]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("--exceptions requires a path");
+  });
+
+  it("exits 2 when the exceptions file is not a JSON object", () => {
+    const { run, exceptionsPath } = harness(highReport, "null");
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("must be a JSON object");
+  });
+
+  it("exits 2 when npm audit prints no valid JSON", () => {
+    const { run, exceptionsPath } = harness("not json", JSON.stringify({ advisories: [] }));
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("invalid JSON");
   });
 });
