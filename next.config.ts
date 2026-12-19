@@ -53,6 +53,9 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()" },
           // lib/csp.ts: the enforced part only closes object/base vectors; the full allow-list is report-only until a nonce or hash strategy exists.
           { key: "Content-Security-Policy", value: ENFORCED_CSP },
+          // Read during `next build`, the same pass that inlines NEXT_PUBLIC_ values into the client bundle, so the
+          // allow-list names exactly the Convex and Supabase origins the client can reach: an origin unset here is one
+          // the client has no URL for and never connects to. lib/csp.test.ts checks this wiring.
           {
             key: "Content-Security-Policy-Report-Only",
             value: reportOnlyCsp({ convexUrl: process.env.NEXT_PUBLIC_CONVEX_URL, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL }),

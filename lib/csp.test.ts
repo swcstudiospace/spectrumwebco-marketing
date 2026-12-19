@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ENFORCED_CSP, reportOnlyCsp } from "@/lib/csp";
+import { must } from "@/lib/must";
+import nextConfig from "../next.config";
 
 const directive = (policy: string, name: string) => policy.split("; ").find((part) => part.startsWith(`${name} `))?.slice(name.length + 1).split(" ") ?? [];
 
@@ -42,5 +44,36 @@ describe("report-only CSP", () => {
     expect(directive(policy, "frame-ancestors")).toEqual(["'self'"]);
     expect(directive(policy, "form-action")).toEqual(["'self'"]);
     expect(directive(policy, "default-src")).toEqual(["'self'"]);
+  });
+});
+
+// next.config.ts reads the two origins when Next calls headers() during the build, so each case stubs the env first.
+describe("next.config CSP headers", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const reportOnly = async () => {
+    const routes = await must(nextConfig.headers, "next.config headers")();
+    return routes.flatMap((route) => route.headers).find((header) => header.key === "Content-Security-Policy-Report-Only")?.value ?? "";
+  };
+
+  it("allows the build's Convex and Supabase origins in the served report-only policy", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example-123.convex.cloud");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    expect(directive(await reportOnly(), "connect-src")).toEqual(expect.arrayContaining([
+      "https://example-123.convex.cloud",
+      "wss://example-123.convex.cloud",
+      "https://project.supabase.co",
+      "wss://project.supabase.co",
+    ]));
+  });
+
+  it("serves a policy without them when the build has no origin, matching a client that never connects", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    const connect = directive(await reportOnly(), "connect-src");
+    expect(connect).toContain("'self'");
+    expect(connect.some((source) => source.includes("convex") || source.includes("supabase"))).toBe(false);
   });
 });

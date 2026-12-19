@@ -55,8 +55,9 @@ const SAFE_HREF = /^(?:https?:|mailto:|#|\/(?![/\\]))/i;
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // The rendered HTML goes into dangerouslySetInnerHTML (case studies, article beats), and NEWS_CONTENT_DIR can point
-// the news loader at a directory outside the repo. No content file uses raw HTML, so any raw HTML token, block or
-// inline, is shown as text instead of being passed through to the page.
+// the news loader at a directory outside the repo. No content file uses raw HTML (lib/blog.test.ts lexes every file
+// under content/ to hold that), so any raw HTML token, block or inline, is shown as text instead of being passed
+// through to the page.
 const markdown = new Marked({
   gfm: true,
   renderer: {
