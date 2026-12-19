@@ -47,11 +47,12 @@ jobs:
       - name: Playwright
         run: npm run test:e2e
 
+      # playwright.config.ts sets outputDir: test-results/e2e (traces, screenshots and videos on failure).
       - name: Upload Playwright output on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-output
-          path: test-results/e2e
+          path: test-results/e2e # matches playwright.config.ts outputDir
           if-no-files-found: ignore
           retention-days: 7
