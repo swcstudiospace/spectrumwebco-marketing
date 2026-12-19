@@ -42,7 +42,7 @@
     "@vercel/speed-insights": "^2.0.0",
     "@wallet-standard/app": "^1.1.1",
     "ai": "^7.0.137",
-    "animejs": "^4.5.0",
+    "animejs": "^5.1.0",
     "convex": "^1.46.0",
     "gray-matter": "^4.0.3",
     "marked": "^18.0.14",
