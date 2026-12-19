@@ -6,14 +6,14 @@
 // a pull request cannot waive an advisory by editing the gate or the exception list. The lockfile
 // and npm audit output still come from the PR checkout (the dependency state under review).
 //
-// Usage: node scripts/audit-gate.mjs [--exceptions <path>] [--lockfile <path>]
+// Usage: node scripts/audit-gate.mjs [--exceptions <path>] [--lockfile <path>] [--root <path>]
 // Exit 0: no unexcepted high/critical advisory. Exit 1: at least one. Exit 2: audit could not run.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const scriptRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const BLOCKING = new Set(["high", "critical"]);
 
 /** Exit 2 with a message: the gate could not run or could not read its inputs. */
@@ -153,6 +153,13 @@ export function classify(report, exceptions, lockPackages = {}) {
 }
 
 function main() {
+  const rootFlag = process.argv.indexOf("--root");
+  let repoRoot = scriptRoot;
+  if (rootFlag > -1) {
+    const value = process.argv[rootFlag + 1];
+    if (!value) fail("--root requires a path");
+    repoRoot = path.resolve(value);
+  }
   const flag = process.argv.indexOf("--exceptions");
   const lockFlag = process.argv.indexOf("--lockfile");
   let exceptionsPath = path.join(repoRoot, "docs/security/audit-exceptions.json");

@@ -315,6 +315,17 @@ describe("audit gate CLI exit codes", () => {
     expect(res.stderr).toContain("duplicate advisory id");
   });
 
+  it("uses --root for the default lockfile and requires its path", () => {
+    const { run, exceptionsPath } = harness(highReport, JSON.stringify({ recheckBy: "2099-01-01", advisories: [] }));
+    expect(run(["--exceptions", exceptionsPath, "--root"]).status).toBe(2);
+    const root = path.join(path.dirname(exceptionsPath), "root");
+    mkdirSync(root, { recursive: true });
+    writeFileSync(path.join(root, "package-lock.json"), JSON.stringify({ lockfileVersion: 1 }));
+    const res = run(["--exceptions", exceptionsPath, "--root", root]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("no packages map");
+  });
+
   it("uses --lockfile for pinned-version checks", () => {
     const node = "node_modules/zod";
     const reportWithNodes = JSON.stringify({

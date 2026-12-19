@@ -7,9 +7,9 @@ name: Security
 # docs/security/dependency-exceptions.md). The weekly schedule catches advisories that
 # are published against an unchanged lockfile.
 #
-# Pull requests from forks are skipped by the job `if:` below (fork code never gets secrets or
-# security-events writes). Same-repository pull requests and main pushes run the full scan. Enable
-# a branch protection rule requiring this workflow for same-repo PRs so the check is enforced
+# Pull requests from forks skip only the CodeQL job (it needs security-events: write);
+# the audit and secret-scan job runs for every PR, including forks. Enable a branch
+# protection rule requiring this workflow for same-repo PRs so the check is enforced
 # (tracked in issue #308).
 
 on:
@@ -30,28 +30,27 @@ permissions:
 jobs:
   security:
     name: security-standard
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    # A reusable workflow cannot exceed the caller's grants: CodeQL uploads need security-events.
     permissions:
       contents: read
-      security-events: write
     uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci reusable workflow pin
     with:
       dependency-audit: true
-      # The npm audit itself runs in the PR checkout: the copied gate script lives in .trusted-base/,
-      # so its repoRoot (parent of its own directory) is the repo root and npm audit sees the PR's
-      # lockfile. The gate script, exception list and --lockfile (used only to resolve pinned
-      # exception versions) come from origin/main, so a PR cannot waive an advisory, weaken the
-      # gate, or spoof a pinned version. `npm ci --ignore-scripts` first proves the PR's lockfile
-      # resolves for a real install. Fail closed when the base has no gate.
+      # The npm audit itself runs in the PR checkout: the copied gate script lives in
+      # .trusted-base/scripts/audit-gate.mjs and --root "$PWD" points it at the repo root, so
+      # npm audit sees the PR's lockfile. The gate script, exception list and --lockfile (used
+      # only to resolve pinned exception versions) come from the PR base commit (or the pushed
+      # commit on main), so a job queued across a main push still pins the same reviewed
+      # baseline, a PR cannot waive an advisory in the same PR that introduces it, and it cannot
+      # spoof a pinned version. Trusted inputs keep their directory structure under
+      # .trusted-base/. `npm ci --ignore-scripts` first proves the PR's lockfile resolves for a
+      # real install. Fail closed when the base commit is missing a trusted input.
       audit-command: |
         set -euo pipefail # fail closed if any trusted input is missing
-        base_sha="${{ github.event.pull_request.base.sha || github.sha }}"
+        base_sha="$(node -e 'const fs=require("node:fs");const e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));const p=e.pull_request;process.stdout.write((p&&p.base&&p.base.sha)||process.env.GITHUB_SHA||"")')"
+        if [ -z "$base_sha" ]; then echo "::error::cannot resolve the base commit"; exit 2; fi
         git fetch --quiet --no-tags --depth=1 origin "$base_sha"
         trusted=.trusted-base
         mkdir -p "$trusted"
-        # All three base inputs must exist (deliberate fail-closed; they are present on main before
-        # this workflow enables the gate). Inputs keep their paths under .trusted-base/.
         for path in scripts/audit-gate.mjs docs/security/audit-exceptions.json package-lock.json; do
           mkdir -p "$trusted/$(dirname "$path")"
           if ! git show "$base_sha:$path" > "$trusted/$path" 2>/dev/null; then
@@ -59,13 +58,25 @@ jobs:
             exit 2
           fi
         done
-        cp "$trusted/scripts/audit-gate.mjs" "$trusted/audit-gate.mjs"
         npm ci --ignore-scripts --no-audit --no-fund >/dev/null
-        node "$trusted/audit-gate.mjs" --exceptions "$trusted/docs/security/audit-exceptions.json" --lockfile "$trusted/package-lock.json"
+        node "$trusted/scripts/audit-gate.mjs" --root "$PWD" --exceptions "$trusted/docs/security/audit-exceptions.json" --lockfile "$trusted/package-lock.json"
       runtime: node
       runtime-version: "24.22.1"
       secret-scan: true
       trusted-base: true
+      codeql: false
+      timeout-minutes: 30
+
+  codeql:
+    name: security-standard-codeql
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      security-events: write
+    uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci reusable workflow pin
+    with:
+      dependency-audit: false
+      secret-scan: false
       codeql: true
       codeql-languages: '["javascript-typescript"]'
       timeout-minutes: 30
