@@ -1,6 +1,5 @@
 import type { Faq } from "@/lib/content";
-
-const pad = (n: number) => String(n).padStart(2, "0");
+import { pad } from "@/lib/motion/dom";
 
 export function FaqList({ items, name, start = 0 }: { items: Faq[]; name: string; start?: number }) {
   return (

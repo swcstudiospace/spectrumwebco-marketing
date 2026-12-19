@@ -114,12 +114,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, reason: "rate_limited" }, { status: 429 });
   }
 
-  let card: Card | null = null;
-  try {
-    card = await convexCall<Card | null>("query", "draft:publicCard", { token });
-  } catch {
-    card = null;
-  }
+  const card = await convexCall<Card | null>("query", "draft:publicCard", { token }).catch(() => null);
 
   // The client may still stage pre-rename ids (and stored cards may carry
   // them); unknown ids stay raw and fall through to no plan below.

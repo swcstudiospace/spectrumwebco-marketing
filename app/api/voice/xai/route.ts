@@ -90,7 +90,6 @@ export async function POST(request: Request) {
   }
   // The orchestrator sequences provider confirmation, TTS routing, the call and cleanup.
   const start = async () => {
-    let status: "ended" | "failed" = "ended";
     try {
       await workflowStepsOrchestrator({
         runtimeConfig,
@@ -173,10 +172,9 @@ export async function POST(request: Request) {
         },
       });
     } catch (err) {
-      status = "failed";
       surfaceError(err, "route_orch_catch");
       console.error("outbound voice failed", { hop: "orchestrator", reason: err instanceof Error ? err.name : "session" });
-      await finish(status);
+      await finish("failed");
     }
   };
   try {

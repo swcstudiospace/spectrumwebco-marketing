@@ -193,7 +193,7 @@ export async function resolveVoiceBearer(env: Record<string, string | undefined>
  */
 export function surfaceError(err: unknown, hop = "unknown"): { surfaced: string; hop: string; at: number } {
   const raw = err instanceof Error ? err.message : String(err || "error");
-  const safe = raw.replace(/Bearer\s+[A-Za-z0-9_\-\.]+/gi, "Bearer [redacted]").replace(/[A-Za-z0-9_\-]{32,}/g, "[redacted]").slice(0,280);
+  const safe = raw.replace(/Bearer\s+[A-Za-z0-9_.-]+/gi, "Bearer [redacted]").replace(/[A-Za-z0-9_-]{32,}/g, "[redacted]").slice(0,280);
   console.error("[security-degradation-logic] surfaceError", { hop, msg: safe });
   return { surfaced: safe, hop, at: Date.now() };
 }
