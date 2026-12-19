@@ -294,7 +294,7 @@ const server = createServer(async (req, res) => {
   if (url.pathname === "/health") return send(res, 200, "ok");
   if (url.pathname.startsWith("/__control/")) return control(req, res, url);
 
-  let body = null;
+  let body;
   try {
     body = await readBody(req);
   } catch {

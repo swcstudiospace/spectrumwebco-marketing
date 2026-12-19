@@ -13,6 +13,8 @@
     "noUnusedParameters": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
+    // Enforced by npm run typecheck (next typegen && tsc --noEmit), clean across the root project in ci.yml.
+    "noImplicitReturns": true,
     "useUnknownInCatchVariables": true,
     "noEmit": true,
     "esModuleInterop": true,

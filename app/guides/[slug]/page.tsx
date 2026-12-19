@@ -13,6 +13,7 @@ import { ASTROLABE } from "@/lib/rigs/states/astrolabe";
 import { guideSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { currentUser } from "@/lib/supabase/server";
+import { pad } from "@/lib/motion/dom";
 
 export async function generateMetadata(props: PageProps<"/guides/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
@@ -29,8 +30,6 @@ export async function generateMetadata(props: PageProps<"/guides/[slug]">): Prom
     tags: guide.tags,
   });
 }
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 export default async function GuidePage(props: PageProps<"/guides/[slug]">) {
   const { slug } = await props.params;

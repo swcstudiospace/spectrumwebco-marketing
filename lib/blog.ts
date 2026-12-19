@@ -52,9 +52,18 @@ const DECODED: Record<string, string | undefined> = { amp: "&", lt: "<", gt: ">"
 // Only links a reader can follow safely become anchors; anything else (javascript:, data:, a relative path) stays as its label.
 const SAFE_HREF = /^(?:https?:|mailto:|#|\/(?![/\\]))/i;
 
+const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// The rendered HTML goes into dangerouslySetInnerHTML (case studies, article beats), and NEWS_CONTENT_DIR can point
+// the news loader at a directory outside the repo. No content file uses raw HTML (lib/blog.test.ts lexes every file
+// under content/ to hold that), so any raw HTML token, block or inline, is shown as text instead of being passed
+// through to the page.
 const markdown = new Marked({
   gfm: true,
   renderer: {
+    html({ text }) {
+      return escapeHtml(text);
+    },
     link({ href, title, tokens }) {
       const text = this.parser.parseInline(tokens);
       if (!SAFE_HREF.test(href)) return text;

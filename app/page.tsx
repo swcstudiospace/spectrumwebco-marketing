@@ -11,12 +11,12 @@ import { home, products, services as servicesCatalogue, site } from "@/lib/conte
 import { homeSchema } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import "./home.css";
+import { pad } from "@/lib/motion/dom";
 
 export const metadata = pageMetadata({ ...site.meta, path: "/", absolute: true });
 
 const stepScenes = ["home-blueprint", "home-cadence", "home-ship"];
 const bayLabels = products.items.map((p, n) => ({ key: `bay-${n}`, text: p.name }));
-const pad = (n: number) => String(n).padStart(2, "0");
 const FAQ_PAGE = 4;
 
 export default function HomePage() {
