@@ -1,0 +1,14 @@
+export interface AuditAdvisory {
+  id: string;
+  severity: string;
+  title: string;
+  packages: string[];
+}
+
+export interface AuditClassification {
+  blocking: AuditAdvisory[];
+  accepted: AuditAdvisory[];
+  stale: string[];
+}
+
+export function classify(report: unknown, exceptions: unknown): AuditClassification;
