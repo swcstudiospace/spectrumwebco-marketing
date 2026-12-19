@@ -1,4 +1,4 @@
-import type { AuthErrorCode } from "../core/errors";
+import type { AuthErrorCode } from "@/lib/auth/core/errors";
 import { normalizeWalletError, WalletFlowError, type WalletStep } from "./errors";
 import { prepareEvm, requestSignature, verifyEvm, type PreparedSiwe, type WalletClient } from "./evm";
 import { PREPARED_MESSAGE_MAX_AGE_MS } from "./flow";

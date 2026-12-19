@@ -1,5 +1,5 @@
 import { auth } from "@/lib/content";
-import type { AuthMessage } from "../core/types";
+import type { AuthMessage } from "@/lib/auth/core/types";
 import type { SmsCode } from "./codes";
 
 export const smsMessages: Record<SmsCode, AuthMessage> = {

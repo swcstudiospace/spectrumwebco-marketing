@@ -1,5 +1,5 @@
-import { failure, fromSupabaseError } from "../core/errors";
-import type { AuthFailure } from "../core/types";
+import { failure, fromSupabaseError } from "@/lib/auth/core/errors";
+import type { AuthFailure } from "@/lib/auth/core/types";
 import { supabaseCodes } from "./codes";
 import { SMS_RESEND_SECONDS, parseRetryAfter } from "./otp";
 
