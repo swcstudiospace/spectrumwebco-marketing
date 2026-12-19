@@ -31,5 +31,8 @@ gate.key
 /.gsd-id
 /.bg-shell/
 src/entries/generated/
+# Local Muse Review scratch output only; the gate evidence of record is the
+# `Ultrathink Muse Review` check on the PR. To keep an artifact as audit
+# evidence, commit it with `git add -f <path>` (or remove this entry).
 .muse-review-artifacts/
 

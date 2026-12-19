@@ -15,7 +15,7 @@ progress:
   total_plans: 7
   completed_plans: 0
   percent: 0
-  progress_basis: v2.3_phases_64_70_one_pr_per_phase_merged_counts_as_complete
+  progress_basis: "v2.3 phases 64-70; one plan per phase, so total_plans = total_phases and completed_plans = completed_phases; a phase and its plan count as complete only when every PR for that phase has merged (phase 69 needs both #301 and #302); percent = completed_phases / total_phases"
 progress_migration: "2026-12-19: counters reset for v2.3 (phases 64-70); current_phase moved from 39 (v2.2) to 64 (first v2.3 phase); v2.2 bookkeeping kept unchanged in previous_milestone_progress"
 previous_milestone_progress:
   milestone: v2.2
@@ -38,7 +38,7 @@ current_phase_name: Lint and typecheck gate integrity
 
 ## v2.3 Code Quality SOTA — PRs #296-#304, tracking and HITL (2026-12-19)
 
-**HITL decision (owner, 2026-12-19):** hold PRs #296-#304 at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each only when Muse Review reports a genuine 5/5 on the PR's current head and every required check is green. While Muse Review is unavailable or failing (429, fallback legs failing, any score below 5/5), the PR stays open; nobody merges around the review. The legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is not excluded by these notes: if it is a required check, the PRs wait until the owner restores the account or changes branch protection in the repository settings. Planning notes record decisions; they grant no gate exception.
+**HITL decision (owner, 2026-12-19):** hold PRs #296-#304 at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each only when Muse Review reports a genuine 5/5 on the PR's current head and every required check is green. While Muse Review is unavailable or failing (429, fallback legs failing, any score below 5/5), the PR stays open; nobody merges around the review. The legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is not excluded by these notes. Whether it is required has not been verified, so it counts as required until the `main` branch protection settings show otherwise: the PRs wait until that is confirmed, the owner restores the account, or the owner changes branch protection in the repository settings. #304 (this planning PR) passes the same gate; it merges last and independently, and #296-#303 do not wait for it. Planning notes record decisions; they grant no gate exception.
 
 **Verified this run:**
 - PRs #296-#304 open, mergeable; per-PR CI `lint, typecheck, test, build` green (security-standard green on #297); Muse Review failing with 429 Subscription quota exhausted (resets 2026-12-21T00:00:00Z); fallback legs Qwen/OpenRouter failing.
