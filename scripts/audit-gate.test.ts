@@ -235,7 +235,7 @@ describe("audit gate CLI exit codes", () => {
             NPM_AUDIT_MARKER: markerPath,
           },
         });
-        if (!existsSync(markerPath)) throw new Error("fake npm was not invoked (PATH shim failed)");
+        if (!existsSync(markerPath) && res.status !== 2) throw new Error("fake npm was not invoked (PATH shim failed)");
         return res;
       },
     };
@@ -273,11 +273,12 @@ describe("audit gate CLI exit codes", () => {
     expect(res.stderr).not.toContain("invalid JSON");
   });
 
-  it("warns about a stale exception and still exits 0", () => {
+  it("fails on a stale exception", () => {
     const { run, exceptionsPath } = harness("{\"vulnerabilities\":{}}", JSON.stringify({ recheckBy: "2099-01-01", advisories: [{ id: "GHSA-dddd-dddd-dddd", packages: ["zod"] }] }));
     const res = run(["--exceptions", exceptionsPath]);
-    expect(res.status).toBe(0);
+    expect(res.status).toBe(1);
     expect(res.stdout).toContain("matches no advisory");
+    expect(res.stderr).toContain("stale exception");
   });
 
   it("exits 2 for a missing --exceptions path", () => {

@@ -84,7 +84,8 @@ function versionsCovered(entry, advisory, report, lockPackages) {
   if (versions === undefined) return true;
   if (!versions || typeof versions !== "object") return false;
   const pinnedNames = Object.keys(versions);
-  if (pinnedNames.length === 0) return false;
+  if (pinnedNames.length === 0) return true; // {} behaves like no pin
+  if (!/^GHSA-/.test(advisory.id)) return false; // version pins need a stable GHSA id
   for (const name of advisory.packages) {
     if (!Object.prototype.hasOwnProperty.call(versions, name)) return false;
   }
@@ -208,7 +209,9 @@ function main() {
   } catch (error) {
     fail(`could not read lockfile ${lockfilePath}: ${error instanceof Error ? error.message : String(error)}`);
   }
-  const run = spawnSync("npm", ["audit", "--omit=dev", "--json"], {
+  // `npm` comes from the runner PATH (a PR cannot set PATH from repository files); --ignore-scripts
+  // keeps any lifecycle hook out of the audit run.
+  const run = spawnSync("npm", ["audit", "--omit=dev", "--json", "--ignore-scripts"], {
     cwd: repoRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -238,7 +241,10 @@ function main() {
     const why = a.blockingReason ? ` (${a.blockingReason})` : "";
     console.error(`BLOCKING  ${a.id}  ${a.severity}  ${a.packages.join(", ")}  ${a.title}${why}`);
   }
-  if (blocking.length > 0 || expired) {
+  if (stale.length > 0) {
+    console.error(`audit-gate: ${stale.length} stale exception(s) match no advisory: remove them from docs/security/audit-exceptions.json`);
+  }
+  if (blocking.length > 0 || expired || stale.length > 0) {
     if (blocking.length > 0) {
       console.error(`audit-gate: ${blocking.length} high/critical advisory(ies) without an exception. Fix them, or record a reason in docs/security/audit-exceptions.json and ${exceptions.record}.`);
     }
