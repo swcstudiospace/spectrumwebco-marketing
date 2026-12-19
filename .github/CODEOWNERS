@@ -1,0 +1,13 @@
+# Review routing. CODEOWNERS routes review requests; it never implies auto-merge.
+# Everything still lands through the Muse Review gate (genuine 5/5 + all-green CI).
+#
+# The owner is the org owner's user account: the org has no teams, so a user handle
+# is the only valid owner that exists today (same choice as swcstudiospace/.github).
+# Later lines override earlier lines.
+
+* @SomeRandmGuyy
+
+# CI/CD control plane and supply-chain policy.
+/.github/ @SomeRandmGuyy
+/scripts/audit-gate.mjs @SomeRandmGuyy
+/docs/security/ @SomeRandmGuyy

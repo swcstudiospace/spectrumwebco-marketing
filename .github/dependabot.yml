@@ -1,0 +1,47 @@
+# Dependabot configuration (org baseline: docs/enterprise-quality-baseline.md in swcstudiospace/.github).
+#
+# Policy: minor and patch updates are grouped per ecosystem, majors arrive as
+# individual PRs, and nothing is auto-merged. Every Dependabot PR goes through the
+# ordinary Muse Review gate (genuine 5/5 review score and all-green CI).
+#
+# The npm entry only reads package.json and package-lock.json; wallet libraries
+# (@reown/*, @tanstack/*) are pinned exactly on purpose, so their updates arrive
+# as reviewed single PRs rather than inside a group.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      github-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
