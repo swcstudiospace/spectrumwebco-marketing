@@ -32,6 +32,28 @@ describe("toHtml links", () => {
   });
 });
 
+describe("toHtml raw HTML", () => {
+  it("shows a script block as inert text", () => {
+    const html = toHtml('Before\n\n<script>alert(document.cookie)</script>\n\nAfter');
+    expect(html).not.toContain("<script");
+    expect(html).toContain("&lt;script&gt;alert(document.cookie)&lt;/script&gt;");
+    expect(html).toContain("Before");
+    expect(html).toContain("After");
+  });
+
+  it("shows inline handlers and tags as text inside a paragraph", () => {
+    const html = toHtml('Click <img src=x onerror="alert(1)"> and <b>bold</b>.');
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<b>");
+    expect(html).toContain("&lt;img src=x onerror=");
+  });
+
+  it("leaves markdown, entities and code untouched", () => {
+    expect(toHtml("A **bold** word, `<div>` in code, and R&D.")).toBe("<p>A <strong>bold</strong> word, <code>&lt;div&gt;</code> in code, and R&amp;D.</p>");
+    expect(toHtml("- one\n- two")).toBe("<ul>\n<li>one</li>\n<li>two</li>\n</ul>");
+  });
+});
+
 describe("toHtml table regions", () => {
   it("names a table after the h2 heading before it", () => {
     expect(toHtml("## Pricing\n\n| Plan | Cost |\n| --- | --- |\n| Basic | $1 |\n")).toContain(
