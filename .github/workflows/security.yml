@@ -7,7 +7,11 @@ name: Security
 # docs/security/dependency-exceptions.md). The weekly schedule catches advisories that
 # are published against an unchanged lockfile.
 #
-# Pull requests from forks are skipped.
+# Pull requests from forks are skipped by the job `if:` below (fork code never gets secrets or
+# security-events writes). Branch protection on main is not enabled in this repository (verified
+# 404 "Branch not protected"); the merge gate is the owner-verified Muse Review verdict plus code
+# CI (see .planning/STATE.md), so a skipped fork job is not a required check. Revisit when branch
+# protection/rulesets are enabled (tracked in issue #308).
 
 on:
   push:
@@ -43,7 +47,7 @@ jobs:
       # resolves for a real install. Fail closed when the base has no gate.
       audit-command: |
         set -euo pipefail
-        git fetch --quiet --depth=1 origin main:refs/remotes/origin/main
+        git fetch --quiet --depth=1 origin +main:refs/remotes/origin/main
         trusted=.trusted-base
         mkdir -p "$trusted"
         for path in scripts/audit-gate.mjs docs/security/audit-exceptions.json package-lock.json; do

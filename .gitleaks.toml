@@ -5,14 +5,17 @@
 # harness (`sb_publishable_e2e_dummy_key`, the public jwt.io sample JWT) and the planning notes
 # that quote them. Each pattern is anchored to the exact dummy value, so a real credential even in
 # a test file, .planning/ or a line containing one of these strings is still caught.
-# Verified against gitleaks 8.30.1 (the security-standard pin, security-standard.yml): the anchored
-# regexes match the exact reviewed dummy secrets (see the allowlist test run of 2026-12-19).
+# Verified with gitleaks 8.30.1 (the security-standard pin): the 28 unique reviewed finding lines
+# from the 49 history findings produce 0 findings under these anchors, while a real secret that
+# contains one of the dummy strings is still flagged. regexTarget is explicit so matching is on
+# the captured secret value, never the surrounding line.
 title = "spectrumwebco-marketing gitleaks config"
 
 [extend]
 useDefault = true
 
 [allowlist]
+regexTarget = "secret"
 description = "Reviewed dummy values (exact anchored matches) in tests, the e2e harness and planning notes"
 regexes = [
   '''^sb_publishable_e2e_dummy_key$''',
