@@ -111,15 +111,15 @@ describe("audit gate classify", () => {
   it("checks pinned versions on the advisory's vulnerable package, not the dependent", () => {
     const node = "node_modules/zod";
     const via = { ...advisory("GHSA-aaaa-aaaa-aaaa", "high"), name: "zod", dependency: "zod" };
-    const chained = {
+    const real = {
       vulnerabilities: {
-        "@reown/appkit": { via: [via] },
-        zod: { nodes: [node], via: [] },
+        zod: { severity: "high", nodes: [node], via: [via] },
+        "@reown/appkit": { severity: "high", via: ["zod"] },
       },
     };
-    const exceptions = { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["@reown/appkit"], versions: { zod: ["3.25.76"] } }] };
-    expect(classify(chained, exceptions, { [node]: { version: "3.25.76" } }).accepted).toHaveLength(1);
-    const wrong = classify(chained, exceptions, { [node]: { version: "3.26.0" } });
+    const exceptions = { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"], versions: { zod: ["3.25.76"] } }] };
+    expect(classify(real, exceptions, { [node]: { version: "3.25.76" } }).accepted).toHaveLength(1);
+    const wrong = classify(real, exceptions, { [node]: { version: "3.26.0" } });
     expect(wrong.accepted).toEqual([]);
     expect(wrong.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa"]);
   });
@@ -158,7 +158,7 @@ describe("audit gate classify", () => {
       advisories: [
         {
           id: "GHSA-mrhx-c7xc-m3w5",
-          packages: ["@coinbase/cdp-sdk", "@reown/appkit-wallet", "zod"],
+          packages: ["zod"],
           versions: { zod: ["3.22.4", "3.25.76"] },
         },
       ],
@@ -338,6 +338,16 @@ describe("audit gate CLI exit codes", () => {
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(2);
     expect(res.stderr).toContain("advisories must be an array");
+  });
+
+  it("exits 2 when recheckBy is an impossible date", () => {
+    const { run, exceptionsPath } = harness(
+      highReport,
+      JSON.stringify({ recheckBy: "2027-13-45", advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"] }] }),
+    );
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("recheckBy must be a YYYY-MM-DD date");
   });
 
   it("exits 2 when recheckBy is missing", () => {

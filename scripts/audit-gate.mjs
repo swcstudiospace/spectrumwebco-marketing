@@ -23,6 +23,12 @@ const fail = (message) => {
 
 const SEVERITY_RANK = { info: 0, low: 1, moderate: 2, high: 3, critical: 4 };
 
+function isIsoDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 /**
  * Advisory id from an advisory URL such as https://github.com/advisories/GHSA-xxxx-xxxx-xxxx.
  * Advisories without a url key on their source id when present (the same advisory repeated under
@@ -78,6 +84,9 @@ function versionsCovered(entry, advisory, report, lockPackages) {
   if (!versions || typeof versions !== "object") return false;
   const pinnedNames = Object.keys(versions);
   if (pinnedNames.length === 0) return false;
+  for (const name of advisory.packages) {
+    if (!Object.prototype.hasOwnProperty.call(versions, name)) return false;
+  }
   for (const vulnName of advisory.vulnerable) {
     if (!Object.prototype.hasOwnProperty.call(versions, vulnName)) return false;
   }
@@ -185,7 +194,7 @@ function main() {
       seenIds.add(entry.id);
     }
   }
-  if (typeof exceptions.recheckBy !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(exceptions.recheckBy) || Number.isNaN(Date.parse(`${exceptions.recheckBy}T00:00:00Z`))) {
+  if (!isIsoDate(exceptions.recheckBy)) {
     fail(`exceptions file ${exceptionsPath}: recheckBy must be a YYYY-MM-DD date`);
   }
   let lockPackages = {};
