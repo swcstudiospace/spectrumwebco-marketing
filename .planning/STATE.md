@@ -27,7 +27,7 @@ previous_milestone_progress:
   current_refresh_phase: 34
   current_refresh_status: gaps_found
   current_phase: 39
-  current_phase_name: Production SMS Enablement
+  current_phase_name: Production SMS Enablement # archived v2.2
 current_phase: 65
 current_phase_name: Repo health and supply-chain baseline
 ---
@@ -53,11 +53,11 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 ## Current Position
 
 Milestone: v2.3 Code Quality SOTA (phases 64-70)
-Phase: 65 — Repo health and supply-chain baseline (PR #297); phases 64 and 67 merged, phase 69 partially merged (#302 merged, #301 pending)
-Status: Executing — code PRs merge at genuine Muse Review 5/5 + green code CI (legacy Vercel check out of scope)
-Last activity: 2026-12-19 — five-bot review enabled (PR #305 owner exception); #296, #299, #302 merged at 5/5; remaining PRs under review
+Phase: 65 — Repo health and supply-chain baseline (PR #297); phases 64, 67 and 68 merged; phase 69 has #302 merged, #301 open
+Status: Executing — #296, #299, #300, #302 merged at 5/5 gate verdict (served by the fallback claude-api claude-haiku-5-5 leg) + green code CI; open: #297, #298, #301, #303, #304
+Last activity: 2026-12-19 — #296, #299, #300, #302 merged; PR #305 merged by owner exception (hardening and branch protection tracked in issue #308)
 
-## Archived v2.2 Live Launch record (historical, not the current position)
+## Archived v2.2 Live Launch record (historical)
 
 The sections from here to Performance Metrics record v2.2 work before the milestone was archived on 2026-11-28. Their open items are carried deferrals; the current milestone is v2.3 (above).
 
