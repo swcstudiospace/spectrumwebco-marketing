@@ -24,8 +24,8 @@ function violations(json: unknown): Fields[] {
   return isObject(json) && isObject(json["csp-report"]) ? [json["csp-report"]] : [];
 }
 
-// Report fields are attacker-controlled and URLs can carry tokens, so only a directive or keyword token, the blocked
-// origin and the document path reach the log.
+// Report fields are attacker-controlled and URLs can carry tokens in paths or queries, so only a directive or keyword
+// token, the blocked origin and the document origin reach the log.
 const token = (value: string) => {
   const first = value.split(" ")[0] ?? "";
   return /^[a-z-]{1,40}$/.test(first) ? first : "";
@@ -40,9 +40,9 @@ function blockedSource(value: string): string {
   }
 }
 
-function documentPath(value: string): string {
+function documentOrigin(value: string): string {
   try {
-    return new URL(value).pathname.slice(0, 200);
+    return new URL(value).origin;
   } catch {
     return "";
   }
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     console.warn("csp violation", {
       directive: token(text(report.effectiveDirective, report["effective-directive"], report["violated-directive"])),
       blocked: blockedSource(text(report.blockedURL, report["blocked-uri"])),
-      document: documentPath(text(report.documentURL, report["document-uri"])),
+      document: documentOrigin(text(report.documentURL, report["document-uri"])),
       disposition: token(text(report.disposition)),
     });
   }

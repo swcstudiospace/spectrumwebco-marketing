@@ -40,7 +40,7 @@ describe("POST /api/csp-report", () => {
       "application/csp-report",
     );
     expect(res.status).toBe(204);
-    expect(log).toHaveBeenCalledWith("csp violation", { directive: "script-src-elem", blocked: "https://evil.example", document: "/account", disposition: "report" });
+    expect(log).toHaveBeenCalledWith("csp violation", { directive: "script-src-elem", blocked: "https://evil.example", document: "https://www.spectrumweb.co", disposition: "report" });
   });
 
   it("logs each csp-violation of a Reporting API batch and skips other report types", async () => {
@@ -54,8 +54,8 @@ describe("POST /api/csp-report", () => {
     );
     expect(res.status).toBe(204);
     expect(log.mock.calls).toEqual([
-      ["csp violation", { directive: "connect-src", blocked: "wss://x.example", document: "/", disposition: "report" }],
-      ["csp violation", { directive: "script-src-elem", blocked: "inline", document: "/blog", disposition: "report" }],
+      ["csp violation", { directive: "connect-src", blocked: "wss://x.example", document: "https://www.spectrumweb.co", disposition: "report" }],
+      ["csp violation", { directive: "script-src-elem", blocked: "inline", document: "https://www.spectrumweb.co", disposition: "report" }],
     ]);
   });
 
