@@ -44,7 +44,10 @@ function advisoryId(via, packageName) {
     const ghsa = advisories?.split("/")[0];
     if (ghsa) return ghsa;
   }
-  if (source !== undefined && source !== null && String(source).trim() !== "") return `unidentified:${String(source)}`;
+  const title = typeof via?.title === "string" && via.title.trim() !== "" ? via.title.trim() : "";
+  if (source !== undefined && source !== null && String(source).trim() !== "") {
+    return `unidentified:${String(source)}${title ? `:${title}` : ""}`;
+  }
   if (url) {
     const last = url.split(/[?#]/)[0].replace(/\/+$/, "").split("/").filter(Boolean).pop();
     if (last) return last;
@@ -84,7 +87,7 @@ function versionsCovered(entry, advisory, report, lockPackages) {
   if (versions === undefined) return true;
   if (!versions || typeof versions !== "object") return false;
   const pinnedNames = Object.keys(versions);
-  if (pinnedNames.length === 0) return true; // {} behaves like no pin
+  if (pinnedNames.length === 0) return false; // {} is an explicit empty pin: fail closed
   if (!/^GHSA-/.test(advisory.id)) return false; // version pins need a stable GHSA id
   for (const name of advisory.packages) {
     if (!Object.prototype.hasOwnProperty.call(versions, name)) return false;
@@ -191,6 +194,9 @@ function main() {
     for (const entry of exceptions.advisories) {
       if (!entry || typeof entry !== "object" || typeof entry.id !== "string" || !Array.isArray(entry.packages) || entry.packages.length === 0) {
         fail(`exceptions file ${exceptionsPath}: each advisory needs an id and a non-empty packages array`);
+      }
+      if (entry.versions !== undefined && (typeof entry.versions !== "object" || entry.versions === null || Array.isArray(entry.versions) || Object.keys(entry.versions).length === 0)) {
+        fail(`exceptions file ${exceptionsPath}: versions must be a non-empty object when present`);
       }
       if (seenIds.has(entry.id)) fail(`exceptions file ${exceptionsPath}: duplicate advisory id ${entry.id}`);
       seenIds.add(entry.id);

@@ -176,7 +176,7 @@ describe("audit gate classify", () => {
     const plain = { vulnerabilities: { zod: { via: [advisory("GHSA-aaaa-aaaa-aaaa", "high")] } } };
     expect(classify(trailing, { advisories: [] }).blocking[0].id).toBe(classify(plain, { advisories: [] }).blocking[0].id);
     const other = { vulnerabilities: { zod: { via: [{ ...advisory("x", "high"), url: "https://example.com/vulns/index.html" }] } } };
-    expect(classify(other, { advisories: [] }).blocking[0].id).toBe("unidentified:1");
+    expect(classify(other, { advisories: [] }).blocking[0].id).toBe("unidentified:1:t x");
   });
 
   it("merges unidentified advisories by source id regardless of via order", () => {
@@ -344,6 +344,25 @@ describe("audit gate CLI exit codes", () => {
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(2);
     expect(res.stderr).toContain("advisories must be an array");
+  });
+
+  it("exits 2 when versions is an empty object", () => {
+    const { run, exceptionsPath } = harness(
+      highReport,
+      JSON.stringify({ recheckBy: "2099-01-01", advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"], versions: {} }] }),
+    );
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("versions must be a non-empty object");
+  });
+
+  it("treats the recheckBy date itself as valid and the previous day as expired", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const valid = harness("{\"vulnerabilities\":{}}", JSON.stringify({ recheckBy: today, advisories: [] }));
+    expect(valid.run(["--exceptions", valid.exceptionsPath]).status).toBe(0);
+    const expired = harness("{\"vulnerabilities\":{}}", JSON.stringify({ recheckBy: yesterday, advisories: [] }));
+    expect(expired.run(["--exceptions", expired.exceptionsPath]).status).toBe(1);
   });
 
   it("exits 2 when recheckBy is an impossible date", () => {
