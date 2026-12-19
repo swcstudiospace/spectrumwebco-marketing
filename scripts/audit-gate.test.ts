@@ -94,7 +94,7 @@ describe("audit gate classify", () => {
     const node = "node_modules/@reown/appkit-wallet/node_modules/zod";
     const withNodes = {
       vulnerabilities: {
-        zod: { severity: "high", nodes: [node], via: [advisory("GHSA-aaaa-aaaa-aaaa", "high")] },
+        zod: { severity: "high", nodes: [node], via: [{ ...advisory("GHSA-aaaa-aaaa-aaaa", "high"), name: "zod", dependency: "zod" }] },
       },
     };
     const exceptions = { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"], versions: { zod: ["3.25.76"] } }] };
@@ -200,7 +200,8 @@ describe("audit gate CLI exit codes", () => {
   });
 
   function harness(fixture: string, exceptions: string, options: { exitCode?: number; stderr?: string } = {}) {
-    const dir = mkdtempSync(path.join(tmpdir(), "audit-gate-test-"));
+    // Create the executable shim inside the workspace (tmpdir mounts can be noexec on CI runners).
+    const dir = mkdtempSync(path.join(repoRoot, ".audit-gate-test-"));
     dirs.push(dir);
     const bin = path.join(dir, "bin");
     mkdirSync(bin);
@@ -333,7 +334,7 @@ describe("audit gate CLI exit codes", () => {
   });
 
   it("exits 2 when npm audit prints no valid JSON", () => {
-    const { run, exceptionsPath } = harness("not json", JSON.stringify({ advisories: [] }));
+    const { run, exceptionsPath } = harness("not json", JSON.stringify({ recheckBy: "2099-01-01", advisories: [] }));
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(2);
     expect(res.stderr).toContain("invalid JSON");
