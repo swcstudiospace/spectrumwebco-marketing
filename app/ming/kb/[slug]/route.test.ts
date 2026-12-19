@@ -3,9 +3,9 @@ import { KB_HEADERS, listDocuments } from "@/lib/ming-kb";
 import { must } from "@/lib/must";
 import { GET } from "./route";
 
-// Next decodes the dynamic route segment before handing params.slug to the route handler. The URL keeps
-// the segment percent-encoded so dot segments such as "../package.json" reach the handler as params.slug
-// instead of being normalized away by the URL parser first.
+// Next decodes the dynamic route segment before handing params.slug to the route handler. The Request
+// URL carries the percent-encoded segment (the encoded form of a traversal input such as %2E%2E%2F), so
+// no raw "/" or ".." path segment reaches the URL parser; params.slug is the decoded value the handler must reject.
 const call = (segment: string) =>
   GET(new Request(`https://www.spectrumweb.co/ming/kb/${encodeURIComponent(segment)}`), {
     params: Promise.resolve({ slug: decodeURIComponent(segment) }),
@@ -29,7 +29,7 @@ describe("GET /ming/kb/[slug]", () => {
     expect(await suffixed.text()).toBe(await plain.text());
   });
 
-  it.each(["no-such-document", "../package.json", "..%2Fpackage.json", "a/b", "README"])("answers 404 text/plain for out-of-corpus slug segment %s", async (segment) => {
+  it.each(["no-such-document", "../package.json", "..%2Fpackage.json", "%2E%2E%2Fpackage.json", "a/b", "README"])("answers 404 text/plain for out-of-corpus slug segment %s", async (segment) => {
     const res = await call(segment);
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
