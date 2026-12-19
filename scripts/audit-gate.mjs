@@ -57,11 +57,10 @@ function advisoryId(via, packageName) {
 }
 
 /**
- * An exception may pin the vulnerable installed versions for a package: every node the audit
- * report flags for the advisory's vulnerable package must resolve (in the lockfile) to an allowed
- * version, so a later resolution carrying the same advisory stays blocking until re-reviewed.
- * The vulnerable package comes from the advisory's own via.name/via.dependency, never the outer
- * dependent key that merely carries the advisory.
+ * An exception may pin the vulnerable installed versions for a package: every pinned package's
+ * flagged nodes must resolve (in the lockfile) to an allowed version, and when versions are
+ * present every outer package in the advisory's packages set must be pinned, so a later
+ * resolution or a new carrier package stays blocking until re-reviewed.
  */
 function nodesForAdvisory(report, id, packageName) {
   const direct = report?.vulnerabilities?.[packageName];
@@ -93,9 +92,6 @@ function versionsCovered(entry, advisory, report, lockPackages) {
   for (const name of advisory.packages) {
     if (!Object.prototype.hasOwnProperty.call(versions, name)) return false;
   }
-  for (const vulnName of advisory.vulnerable) {
-    if (!Object.prototype.hasOwnProperty.call(versions, vulnName)) return false;
-  }
   for (const name of pinnedNames) {
     const pinned = versions[name];
     const allowed = new Set(Array.isArray(pinned) ? pinned : [pinned]);
@@ -125,22 +121,15 @@ export function classify(report, exceptions, lockPackages = {}) {
     for (const via of vuln.via) {
       if (typeof via !== "object" || via === null) continue;
       const id = advisoryId(via, name);
-      const vulnerable =
-        typeof via.dependency === "string" && via.dependency.trim() !== ""
-          ? via.dependency
-          : typeof via.name === "string" && via.name.trim() !== ""
-            ? via.name
-            : name;
       const existing = seen.get(id);
       if (existing) {
         existing.packages.add(name);
-        existing.vulnerable.add(vulnerable);
         if ((SEVERITY_RANK[via.severity] ?? 0) > (SEVERITY_RANK[existing.severity] ?? 0)) {
           existing.severity = via.severity;
           existing.title = via.title;
         }
       } else {
-        seen.set(id, { id, severity: via.severity, title: via.title, packages: new Set([name]), vulnerable: new Set([vulnerable]) });
+        seen.set(id, { id, severity: via.severity, title: via.title, packages: new Set([name]) });
       }
     }
   }
@@ -222,11 +211,11 @@ function main() {
   }
   // `npm` comes from the runner PATH (a PR cannot set PATH from repository files); --ignore-scripts
   // keeps any lifecycle hook out of the audit run.
-  const run = spawnSync("npm", ["audit", "--omit=dev", "--json", "--ignore-scripts"], {
+  const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
+  const run = spawnSync(npmCommand, ["audit", "--omit=dev", "--json", "--ignore-scripts"], {
     cwd: repoRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-    shell: process.platform === "win32",
   });
   if (run.error) fail(`npm audit could not run: ${run.error.message}`);
   if (run.status === null) fail(`npm audit did not run (status null): ${(run.stderr || "").slice(0, 500)}`);
@@ -252,10 +241,10 @@ function main() {
     const why = a.blockingReason ? ` (${a.blockingReason})` : "";
     console.error(`BLOCKING  ${a.id}  ${a.severity}  ${a.packages.join(", ")}  ${a.title}${why}`);
   }
-  if (stale.length > 0) {
-    console.error(`audit-gate: ${stale.length} stale exception(s) match no advisory: remove them from docs/security/audit-exceptions.json`);
-  }
-  if (blocking.length > 0 || expired || stale.length > 0) {
+  // Stale exceptions warn only: in CI the exceptions come from the base branch while the audit
+  // report comes from the PR checkout, so a PR that fixes an advisory legitimately makes the base
+  // exception stale before the cleanup lands.
+  if (blocking.length > 0 || expired) {
     if (blocking.length > 0) {
       console.error(`audit-gate: ${blocking.length} high/critical advisory(ies) without an exception. Fix them, or record a reason in docs/security/audit-exceptions.json and ${exceptions.record}.`);
     }

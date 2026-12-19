@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -199,8 +200,7 @@ describe("audit gate CLI exit codes", () => {
   });
 
   function harness(fixture: string, exceptions: string, options: { exitCode?: number; stderr?: string } = {}) {
-    // Create the executable shim inside the workspace (tmpdir mounts can be noexec on CI runners).
-    const dir = mkdtempSync(path.join(repoRoot, ".audit-gate-test-"));
+    const dir = mkdtempSync(path.join(tmpdir(), "audit-gate-test-"));
     dirs.push(dir);
     const bin = path.join(dir, "bin");
     mkdirSync(bin);
@@ -273,12 +273,11 @@ describe("audit gate CLI exit codes", () => {
     expect(res.stderr).not.toContain("invalid JSON");
   });
 
-  it("fails on a stale exception", () => {
+  it("warns about a stale exception and still exits 0", () => {
     const { run, exceptionsPath } = harness("{\"vulnerabilities\":{}}", JSON.stringify({ recheckBy: "2099-01-01", advisories: [{ id: "GHSA-dddd-dddd-dddd", packages: ["zod"] }] }));
     const res = run(["--exceptions", exceptionsPath]);
-    expect(res.status).toBe(1);
+    expect(res.status).toBe(0);
     expect(res.stdout).toContain("matches no advisory");
-    expect(res.stderr).toContain("stale exception");
   });
 
   it("exits 2 for a missing --exceptions path", () => {
