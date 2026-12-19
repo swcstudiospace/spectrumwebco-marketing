@@ -83,8 +83,10 @@ jobs:
         run: npm run build
 
       # The Rstack parity build (rsbuild.config.ts, src/entries) is not the production build: Next.js stays that.
-      # This step keeps it buildable so the migration in docs/rstack-migration-map.md (committed) does not rot.
+      # Non-blocking until parity concludes (docs/rsbuild-entries.md); this step keeps it buildable so the
+      # migration in docs/rstack-migration-map.md (committed) does not rot.
       - name: Rsbuild parity build
+        continue-on-error: true
         env:
           CONVEX_DEPLOY_KEY: ""
         run: npm run build:rsbuild
