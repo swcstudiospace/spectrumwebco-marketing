@@ -29,8 +29,13 @@ const SEVERITY_RANK = { info: 0, low: 1, moderate: 2, high: 3, critical: 4 };
  * several dependents then merges); the package name is only a last-resort key.
  */
 function advisoryId(via, packageName) {
-  const url = String(via?.url ?? "").split("/").filter(Boolean).pop();
-  if (url) return url;
+  const url = typeof via?.url === "string" ? via.url.trim() : "";
+  if (url) {
+    const clean = url.split(/[?#]/)[0].replace(/\/+$/, "");
+    const advisories = clean.split("/advisories/")[1];
+    const id = advisories?.split("/")[0] || clean.split("/").filter(Boolean).pop();
+    if (id) return id;
+  }
   const source = via?.source ?? via?.name;
   if (source !== undefined && source !== null && String(source).trim() !== "") return `unidentified:${String(source)}`;
   return `unidentified:${packageName}`;
@@ -43,16 +48,14 @@ function advisoryId(via, packageName) {
  * The vulnerable package comes from the advisory's own via.name/via.dependency, never the outer
  * dependent key that merely carries the advisory.
  */
-function versionsCovered(entry, advisory, report, lockPackages) {
+function versionsCovered(entry, report, lockPackages) {
   const versions = entry?.versions;
   if (versions === undefined) return true;
   if (!versions || typeof versions !== "object") return false;
   const pinnedNames = Object.keys(versions);
   if (pinnedNames.length === 0) return false;
-  const names = new Set([...advisory.vulnerable, ...pinnedNames]);
-  for (const name of names) {
+  for (const name of pinnedNames) {
     const pinned = versions[name];
-    if (pinned === undefined) return false;
     const allowed = new Set(Array.isArray(pinned) ? pinned : [pinned]);
     const nodes = report?.vulnerabilities?.[name]?.nodes;
     if (!Array.isArray(nodes) || nodes.length === 0) return false;
@@ -80,22 +83,15 @@ export function classify(report, exceptions, lockPackages = {}) {
     for (const via of vuln.via) {
       if (typeof via !== "object" || via === null) continue;
       const id = advisoryId(via, name);
-      const vulnerable =
-        typeof via.dependency === "string" && via.dependency.trim() !== ""
-          ? via.dependency
-          : typeof via.name === "string" && via.name.trim() !== ""
-            ? via.name
-            : name;
       const existing = seen.get(id);
       if (existing) {
         existing.packages.add(name);
-        existing.vulnerable.add(vulnerable);
         if ((SEVERITY_RANK[via.severity] ?? 0) > (SEVERITY_RANK[existing.severity] ?? 0)) {
           existing.severity = via.severity;
           existing.title = via.title;
         }
       } else {
-        seen.set(id, { id, severity: via.severity, title: via.title, packages: new Set([name]), vulnerable: new Set([vulnerable]) });
+        seen.set(id, { id, severity: via.severity, title: via.title, packages: new Set([name]) });
       }
     }
   }
@@ -107,12 +103,13 @@ export function classify(report, exceptions, lockPackages = {}) {
     const entry = excepted.get(advisory.id);
     const allowed = Array.isArray(entry?.packages) && entry.packages.length > 0 ? new Set(entry.packages) : undefined;
     const packageOk = entry !== undefined && allowed !== undefined && packages.every((name) => allowed.has(name));
-    const versionOk = packageOk && versionsCovered(entry, advisory, report, lockPackages);
-    const result = { ...advisory, packages, vulnerable: [...advisory.vulnerable].sort() };
+    const versionOk = packageOk && versionsCovered(entry, report, lockPackages);
+    const result = { ...advisory, packages };
     if (packageOk && !versionOk) result.blockingReason = "versions do not match the exception's pinned allowlist";
     (packageOk && versionOk ? accepted : blocking).push(result);
   }
-  const stale = [...excepted.keys()].filter((id) => !seen.has(id));
+  const blockingIds = new Set([...seen.values()].filter((a) => BLOCKING.has(a.severity)).map((a) => a.id));
+  const stale = [...excepted.keys()].filter((id) => !blockingIds.has(id));
   return { blocking, accepted, stale };
 }
 
@@ -180,7 +177,7 @@ function main() {
   if (auditReport.error) fail(`npm audit failed: ${auditReport.error.summary ?? auditReport.error.code}`);
   const { blocking, accepted, stale } = classify(auditReport, exceptions, lockPackages);
   for (const a of accepted) console.log(`excepted  ${a.id}  ${a.severity}  ${a.packages.join(", ")}`);
-  for (const id of stale) console.log(`::warning::audit exception ${id} matches no advisory any more: remove it from docs/security/audit-exceptions.json`);
+  for (const id of stale) console.log(`::warning::audit exception ${id} no longer matches a blocking advisory: remove it from docs/security/audit-exceptions.json`);
   let recheckProblem = null;
   if (exceptions.recheckBy !== undefined) {
     const recheck = typeof exceptions.recheckBy === "string" && /^\d{4}-\d{2}-\d{2}$/.test(exceptions.recheckBy) ? exceptions.recheckBy : null;

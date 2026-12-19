@@ -124,6 +124,60 @@ describe("audit gate classify", () => {
     expect(wrong.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa"]);
   });
 
+  it("flags an exception whose advisory is no longer blocking as stale", () => {
+    const out = classify(report, { advisories: [{ id: "GHSA-cccc-cccc-cccc", packages: ["semver"] }] });
+    expect(out.stale).toEqual(["GHSA-cccc-cccc-cccc"]);
+    expect(out.accepted).toEqual([]);
+  });
+
+  it("accepts the real npm audit shape for the zod chain", () => {
+    const nodes = ["node_modules/@coinbase/cdp-sdk/node_modules/zod", "node_modules/@reown/appkit-wallet/node_modules/zod"];
+    const real = {
+      vulnerabilities: {
+        zod: {
+          severity: "high",
+          nodes,
+          via: [
+            {
+              source: 1243066,
+              name: "zod",
+              dependency: "zod",
+              title: "Zod memory exhaustion",
+              url: "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+              severity: "high",
+              range: "<4.6.6",
+            },
+          ],
+        },
+        "@coinbase/cdp-sdk": { severity: "high", via: ["zod"], effects: ["zod"] },
+        "@reown/appkit-wallet": { severity: "high", via: ["zod"], effects: ["zod"] },
+      },
+    };
+    const exceptions = {
+      advisories: [
+        {
+          id: "GHSA-mrhx-c7xc-m3w5",
+          packages: ["@coinbase/cdp-sdk", "@reown/appkit-wallet", "zod"],
+          versions: { zod: ["3.22.4", "3.25.76"] },
+        },
+      ],
+    };
+    const lock = {
+      "node_modules/@coinbase/cdp-sdk/node_modules/zod": { version: "3.25.76" },
+      "node_modules/@reown/appkit-wallet/node_modules/zod": { version: "3.22.4" },
+    };
+    expect(classify(real, exceptions, lock).accepted).toHaveLength(1);
+    expect(classify(real, exceptions, { ...lock, ...{ "node_modules/@coinbase/cdp-sdk/node_modules/zod": { version: "3.26.0" } } }).blocking).toHaveLength(1);
+  });
+
+  it("keys advisory URLs on the id regardless of trailing path and handles non-GHSA URLs", () => {
+    const trailing = { vulnerabilities: { zod: { via: [{ ...advisory("GHSA-aaaa-aaaa-aaaa", "high"), url: "https://github.com/advisories/GHSA-aaaa-aaaa-aaaa/" }] } } };
+    const plain = { vulnerabilities: { zod: { via: [advisory("GHSA-aaaa-aaaa-aaaa", "high")] } } };
+    expect(classify(trailing, { advisories: [] }).blocking[0].id).toBe(classify(plain, { advisories: [] }).blocking[0].id);
+    const other = { vulnerabilities: { zod: { via: [{ ...advisory("x", "high"), url: "https://example.com/vulns/ABC-123" }] } } };
+    expect(classify(other, { advisories: [] }).blocking[0].id).toBe("ABC-123");
+  });
+
   it("merges unidentified advisories by source id regardless of via order", () => {
     const unidentified = {
       vulnerabilities: {
@@ -197,7 +251,7 @@ describe("audit gate CLI exit codes", () => {
     const { run, exceptionsPath } = harness("{\"vulnerabilities\":{}}", JSON.stringify({ advisories: [{ id: "GHSA-dddd-dddd-dddd", packages: ["zod"] }] }));
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(0);
-    expect(res.stdout).toContain("matches no advisory");
+    expect(res.stdout).toContain("no longer matches a blocking advisory");
   });
 
   it("exits 2 for a missing --exceptions path", () => {
