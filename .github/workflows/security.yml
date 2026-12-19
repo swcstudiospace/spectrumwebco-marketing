@@ -35,9 +35,11 @@ jobs:
     uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci, main at 2026-12-19
     with:
       dependency-audit: true
-      # Run the base-branch gate script, exception list and lockfile so a pull request cannot waive
-      # an advisory it introduces, weaken the gate, or fake a pinned version. Fail closed when the
-      # base has no gate.
+      # The npm audit itself runs in the PR checkout: the copied gate script lives in .trusted-base/,
+      # so its repoRoot (parent of its own directory) is the repo root and npm audit sees the PR's
+      # lockfile. The gate script, exception list and --lockfile (used only to resolve pinned
+      # exception versions) come from origin/main, so a PR cannot waive an advisory, weaken the
+      # gate, or spoof a pinned version. Fail closed when the base has no gate.
       audit-command: |
         set -euo pipefail
         git fetch --quiet --depth=1 origin main:refs/remotes/origin/main
@@ -45,11 +47,12 @@ jobs:
           echo "::error::origin/main has no scripts/audit-gate.mjs; refusing to run a PR-head gate copy"
           exit 2
         fi
-        mkdir -p .trusted-base
-        git show origin/main:scripts/audit-gate.mjs > .trusted-base/audit-gate.mjs
-        git show origin/main:docs/security/audit-exceptions.json > .trusted-base/audit-exceptions.json
-        git show origin/main:package-lock.json > .trusted-base/package-lock.json
-        node .trusted-base/audit-gate.mjs --exceptions .trusted-base/audit-exceptions.json --lockfile .trusted-base/package-lock.json
+        trusted=.trusted-base
+        mkdir -p "$trusted"
+        git show origin/main:scripts/audit-gate.mjs > "$trusted/audit-gate.mjs"
+        git show origin/main:docs/security/audit-exceptions.json > "$trusted/audit-exceptions.json"
+        git show origin/main:package-lock.json > "$trusted/package-lock.json"
+        node "$trusted/audit-gate.mjs" --exceptions "$trusted/audit-exceptions.json" --lockfile "$trusted/package-lock.json"
       runtime: node
       runtime-version: "24.22.1"
       secret-scan: true
