@@ -4,7 +4,7 @@ import { site } from "@/lib/content";
 
 // Only reached when the root layout itself throws. It replaces the layout, so it brings its own document and
 // none of the site styles: plain, readable defaults on the OS color scheme.
-export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="en-AU">
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", colorScheme: "light dark" }}>
@@ -14,7 +14,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
             Nothing you entered was lost or sent. Try again, and if it keeps happening, email {site.email}.
             {error.digest ? ` Reference ${error.digest}.` : ""}
           </p>
-          <button type="button" onClick={() => retry()} style={{ font: "inherit", padding: "0.6rem 1.2rem", cursor: "pointer" }}>
+          <button type="button" onClick={() => reset()} style={{ font: "inherit", padding: "0.6rem 1.2rem", cursor: "pointer" }}>
             Try again
           </button>
         </main>
