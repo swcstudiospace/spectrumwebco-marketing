@@ -2,6 +2,9 @@
 // advisory that is not listed in docs/security/audit-exceptions.json. The record that
 // explains each exception, and the recheck routine, is docs/security/dependency-exceptions.md.
 //
+// In CI the Security workflow runs the base-branch copy of this script and its exceptions file, so
+// a pull request cannot waive an advisory it introduces.
+//
 // Usage: node scripts/audit-gate.mjs [--exceptions <path>]
 // Exit 0: no unexcepted high/critical advisory. Exit 1: at least one. Exit 2: audit could not run.
 import { spawnSync } from "node:child_process";
@@ -47,11 +50,23 @@ function main() {
   const exceptionsPath = flag > -1 ? process.argv[flag + 1] : path.join(repoRoot, "docs/security/audit-exceptions.json");
   const exceptions = JSON.parse(readFileSync(exceptionsPath, "utf8"));
   const run = spawnSync("npm", ["audit", "--omit=dev", "--json"], { cwd: repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (run.error) {
+    console.error(`audit-gate: npm audit could not run: ${run.error.message}`);
+    process.exit(2);
+  }
+  if (typeof run.stdout !== "string" || run.stdout.trim() === "") {
+    console.error(`audit-gate: npm audit produced no JSON report (exit ${run.status}): ${(run.stderr || "").slice(0, 500)}`);
+    process.exit(2);
+  }
   let report;
   try {
     report = JSON.parse(run.stdout);
   } catch {
     console.error(`audit-gate: npm audit produced no JSON report (exit ${run.status}): ${(run.stderr || run.stdout).slice(0, 500)}`);
+    process.exit(2);
+  }
+  if (!report || typeof report !== "object") {
+    console.error(`audit-gate: npm audit produced an empty JSON report (exit ${run.status})`);
     process.exit(2);
   }
   if (report.error) {

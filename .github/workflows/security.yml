@@ -35,10 +35,19 @@ jobs:
     uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci, main at 2026-12-19
     with:
       dependency-audit: true
-      audit-command: node scripts/audit-gate.mjs
+      # Run the base-branch gate script and exception list so a pull request cannot waive an
+      # advisory it introduces (or weaken the gate itself).
+      audit-command: |
+        set -euo pipefail
+        git fetch --quiet --depth=1 origin main:refs/remotes/origin/main
+        mkdir -p .trusted-base
+        git show origin/main:scripts/audit-gate.mjs > .trusted-base/audit-gate.mjs
+        git show origin/main:docs/security/audit-exceptions.json > .trusted-base/audit-exceptions.json
+        node .trusted-base/audit-gate.mjs --exceptions .trusted-base/audit-exceptions.json
       runtime: node
       runtime-version: "24.22.1"
       secret-scan: true
+      trusted-base: true
       codeql: true
       codeql-languages: '["javascript-typescript"]'
       timeout-minutes: 30

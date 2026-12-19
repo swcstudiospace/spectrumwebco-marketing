@@ -1,10 +1,10 @@
 # gitleaks configuration (auto-loaded from the repository root).
 #
-# The default ruleset stays on. The allowlist covers the only findings in the full history as of
-# 2026-12-19 (49 in 1255 commits, all reviewed): dummy values in test fixtures and the e2e
-# harness (`sb_publishable_e2e_dummy_key`, the public jwt.io sample token), and the GSD
-# planning notes that quote them. A real credential in application code, scripts or
-# workflows is still caught.
+# The default ruleset stays on. The allowlist lists only the reviewed dummy values found in the
+# full history as of 2026-12-19 (49 findings): fixed dummy strings used by test fixtures, the e2e
+# harness (`sb_publishable_e2e_dummy_key`, the public jwt.io sample JWT) and the planning notes
+# that quote them. A real credential anywhere - test files, .planning/ or application code - does
+# not equal these strings and is still caught.
 title = "spectrumwebco-marketing gitleaks config"
 
 [extend]
@@ -12,10 +12,15 @@ useDefault = true
 
 [allowlist]
 description = "Reviewed dummy values in tests, the e2e harness and planning notes"
-paths = [
-  '''(^|/)[^/]+\.test\.(ts|tsx|mjs)$''',
-  '''^\.planning/''',
-]
 regexes = [
   '''sb_publishable_e2e_dummy_key''',
+  '''0123456789abcdef0123456789abcdef''',
+  '''abcdef0123456789abcdef0123456789''',
+  '''3f1c2a9e-8d4b-4c7a-9e2f-1b6d5a7c8e90''',
+  '''3f1c2b8e-0a4d-4c5e-9f6a-1b2c3d4e5f60''',
+  '''8e90c2a9-1d4b-4c7a-9e2f-3b6d5a7c1f20''',
+  '''pkce_7d5b7b1964cf5d388340a7f04f1dbb5e''',
+  '''pkce_7d5b7b1964cf5d38''',
+  '''KEY-SENTINEL-publishable-0001''',
+  '''eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U''',
 ]
