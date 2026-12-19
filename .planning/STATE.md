@@ -6,7 +6,7 @@ status: "Executing — Muse Review gate serving via fallback leg (claude-api cla
 stopped_at: "2026-12-19 v2.3: #296, #299, #300, #302 merged; #297, #298, #301, #303, #304 in progress"
 last_updated: "2026-12-19T19:18:34Z"
 last_activity: 2026-12-19
-last_activity_desc: "Merged #296, #299, #300, #302 at 5/5 gate verdict (claude-api leg); #305 owner exception; issue #308 tracks hardening"
+last_activity_desc: "Merged #296, #299, #300, #302 with green code CI under the fallback claude-api claude-haiku-5-5 leg (not the full five-bot review); #305 merged by owner override at 4/5; issue #308 tracks hardening and branch protection"
 state_head: 1dd657d9dbc3e9fd4932f6808f72ca139b3a848e
 progress:
   milestone: v2.3
@@ -36,8 +36,9 @@ current_phase_name: Repo health and supply-chain baseline
 
 ## v2.3 Code Quality SOTA — status (2026-12-19)
 
-- Merged with green code CI but not the full five-bot review (Muse leg quota-exhausted; the fallback claude-api claude-haiku-5-5 leg served the gate and gave the 5/5 verdict): #296 (bcbe6af), #299 (5b3dd82), #300 (1dd657d), #302 (7776afa). Legacy `Vercel – spectrum-web-co` check out of scope (owner HITL).
+- Merged with green code CI but not the full five-bot review (Muse leg quota-exhausted; the fallback claude-api claude-haiku-5-5 leg gave a 5/5 review; the 5/5 threshold is unchanged): #296 (bcbe6af), #299 (5b3dd82), #300 (1dd657d), #302 (7776afa). Legacy `Vercel – spectrum-web-co` check out of scope (owner HITL).
 - Merged by explicit owner override at a review of 4/5 (below the 5/5 gate threshold), hardening and branch protection tracked in issue #308: #305 (e948d32, five-bot Muse Review gate).
+- Compensating control for the four code merges under the single fallback leg: the repo owner manually verified each PR's current-head review and green code CI before merging (records above); no merge ran autonomously.
 - Open: #297 (65), #298 (66), #301 (69), #303 (70), #304 (planning).
 - `state_head` is the main commit this snapshot was taken against, not the PR head; `ROADMAP.md` holds the phase list and evidence.
 
