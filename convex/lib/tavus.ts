@@ -180,12 +180,7 @@ export async function startRoom(visit: Visit) {
     throw err;
   }
   if (!res.ok) {
-    let detail = "";
-    try {
-      detail = (await res.text()).replace(/\s+/g, " ").slice(0, 160);
-    } catch {
-      detail = "";
-    }
+    const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160);
     throw new Error(`tavus_${res.status}${detail ? `:${detail}` : ""}`);
   }
   const data = (await res.json()) as { conversation_id: string; conversation_url?: string };
@@ -281,12 +276,7 @@ export async function startConsentedVoice(visit: Visit) {
     throw err;
   }
   if (!res.ok) {
-    let detail = "";
-    try {
-      detail = (await res.text()).replace(/\s+/g, " ").slice(0, 160);
-    } catch {
-      detail = "";
-    }
+    const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 160);
     throw new Error(`tavus_${res.status}${detail ? `:${detail}` : ""}`);
   }
   const data = (await res.json()) as { conversation_id: string; conversation_url: string };

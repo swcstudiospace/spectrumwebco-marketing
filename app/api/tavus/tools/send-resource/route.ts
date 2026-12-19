@@ -5,6 +5,7 @@ import { must } from "@/lib/must";
 import { mailBuildPlanPdf, mailCardLink, mailResource, mailResourceOverview } from "@/lib/mailers";
 import { auMobile } from "@/lib/phone";
 import {
+  type SmsResult,
   SMS_MAX_PER_CALL,
 
   sendSms,
@@ -100,15 +101,10 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
     if (!isPlanId(plan)) return speak({ ok: false, reason: "plan", say: SAY.compareNone });
     if (meeting.resourcesSent.includes(plan)) return speak({ ok: true, duplicate: true, say: SAY.resourceDuplicate });
     const deckUrl = `${origin}/ming/presentations/${plan}.pdf`;
-    let sent = false;
-    try {
-      sent = await mailResource({
-        name: meeting.name, email: meeting.email, planId: plan, deckUrl, cardUrl,
-        idempotencyKey: resourceEmailKey(meeting.id, plan),
-      });
-    } catch {
-      sent = false;
-    }
+    const sent = await mailResource({
+      name: meeting.name, email: meeting.email, planId: plan, deckUrl, cardUrl,
+      idempotencyKey: resourceEmailKey(meeting.id, plan),
+    }).catch(() => false);
     if (!sent) return speak({ ok: false, reason: "mail", say: SAY.resourceFailed });
     return markSent(conversationId, plan, SAY.resourceSent);
   }
@@ -116,15 +112,10 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
   if (kind === "overview") {
     if (meeting.resourcesSent.includes(OVERVIEW_KEY)) return speak({ ok: true, duplicate: true, say: SAY.overviewDuplicate });
     const deckUrl = `${origin}/ming/presentations/${OVERVIEW_DECK}`;
-    let sent = false;
-    try {
-      sent = await mailResourceOverview({
-        name: meeting.name, email: meeting.email, deckUrl, cardUrl,
-        idempotencyKey: resourceEmailKey(meeting.id, OVERVIEW_KEY),
-      });
-    } catch {
-      sent = false;
-    }
+    const sent = await mailResourceOverview({
+      name: meeting.name, email: meeting.email, deckUrl, cardUrl,
+      idempotencyKey: resourceEmailKey(meeting.id, OVERVIEW_KEY),
+    }).catch(() => false);
     if (!sent) return speak({ ok: false, reason: "mail", say: SAY.overviewFailed });
     return markSent(conversationId, OVERVIEW_KEY, SAY.overviewSent);
   }
@@ -134,35 +125,25 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
     const key = `pdf:${plan}`;
     if (meeting.resourcesSent.includes(key)) return speak({ ok: true, duplicate: true, say: SAY.pdfDuplicate });
     const deckUrl = `${origin}/ming/presentations/${plan}.pdf`;
-    let sent = false;
-    try {
-      sent = await mailBuildPlanPdf({
-        name: meeting.name,
-        email: meeting.email,
-        planId: plan,
-        deckUrl,
-        draft: meeting.draft,
-        cardUrl,
-        idempotencyKey: resourceEmailKey(meeting.id, key),
-      });
-    } catch {
-      sent = false;
-    }
+    const sent = await mailBuildPlanPdf({
+      name: meeting.name,
+      email: meeting.email,
+      planId: plan,
+      deckUrl,
+      draft: meeting.draft,
+      cardUrl,
+      idempotencyKey: resourceEmailKey(meeting.id, key),
+    }).catch(() => false);
     if (!sent) return speak({ ok: false, reason: "mail", say: SAY.pdfFailed });
     return markSent(conversationId, key, SAY.pdfSent);
   }
 
   if (!cardUrl) return speak({ ok: false, reason: "mail", say: SAY.cardFailed });
   if (meeting.resourcesSent.includes(CARD_KEY)) return speak({ ok: true, duplicate: true, say: SAY.cardDuplicate });
-  let sent = false;
-  try {
-    sent = await mailCardLink({
-      name: meeting.name, email: meeting.email, cardUrl,
-      idempotencyKey: resourceEmailKey(meeting.id, CARD_KEY),
-    });
-  } catch {
-    sent = false;
-  }
+  const sent = await mailCardLink({
+    name: meeting.name, email: meeting.email, cardUrl,
+    idempotencyKey: resourceEmailKey(meeting.id, CARD_KEY),
+  }).catch(() => false);
   if (!sent) return speak({ ok: false, reason: "mail", say: SAY.cardFailed });
   return markSent(conversationId, CARD_KEY, SAY.cardSent);
 }
@@ -225,15 +206,12 @@ async function sendSmsKind(kind: string, conversationId: string) {
   // successful claim reporting a duplicate answers "already texted".
   if (!planClaim.ok || !planClaim.value.ok) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   if (planClaim.value.duplicate) return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
-  let sent = false;
-  let blocked = false;
-  try {
-    const result = await sendSms(to, text, config, smsIdempotencyKey(kind, conversationId));
-    sent = result.ok;
-    blocked = !result.ok && result.blocked;
-  } catch {
-    sent = false;
-  }
+  // sendSms is async (lib/sms.ts): a throw becomes a rejected promise, caught here as a failed send.
+  const result: SmsResult = await sendSms(to, text, config, smsIdempotencyKey(kind, conversationId)).catch(
+    (): SmsResult => ({ ok: false, status: 0, reason: "send failed", blocked: false }),
+  );
+  const sent = result.ok;
+  const blocked = !result.ok && result.blocked;
   if (sent) {
     await loadTool("mutation", "sms:confirmInviteSms", { secret: toolSecret(), meetingId: planClaimKey }).catch((err) =>
       console.error("send-resource plan sms confirm failed", {

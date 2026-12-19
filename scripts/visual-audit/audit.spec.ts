@@ -693,13 +693,15 @@ test("merge report", async ({ request }, info) => {
   }
   const queue = [...sources.keys()].sort();
   const checkLink = async (url: string) => {
-    let status = 0;
-    try {
-      status = (await request.head(url, { maxRedirects: 5, timeout: 30_000 })).status();
-      if (status === 405 || status >= 400) status = (await request.get(url, { maxRedirects: 5, timeout: 30_000 })).status();
-    } catch {
-      status = 0;
-    }
+    const status = await (async () => {
+      try {
+        const head = (await request.head(url, { maxRedirects: 5, timeout: 30_000 })).status();
+        if (head === 405 || head >= 400) return (await request.get(url, { maxRedirects: 5, timeout: 30_000 })).status();
+        return head;
+      } catch {
+        return 0;
+      }
+    })();
     if (status > 0 && status < 400) return;
     const from = [...(sources.get(url) ?? [])].sort();
     defects.push({
