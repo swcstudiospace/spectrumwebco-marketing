@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "rslint",
     "test": "rstest run",
+    "test:coverage": "rstest run --coverage",
     "typecheck:convex": "tsc -p convex/tsconfig.json",
     "test:e2e": "playwright test",
     "audit:visual": "playwright test -c playwright.audit.config.ts",

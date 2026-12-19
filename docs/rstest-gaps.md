@@ -26,8 +26,8 @@ Runtime: Node 24.22.3. `happy-dom 21.0.4` (see Gap 4).
    `convex` project in node env. `convex-test` and `import.meta.glob` were re-proven under node:
    the full run includes `convex/**/*.test.ts` and passes. This is not edge-runtime semantics,
    but the suite is green under node; revisit only if a convex test starts needing true edge APIs.
-3. **Coverage — STILL OPEN (waived for this wave).** `rstest --coverage` needs provider
-   `@rstest/coverage-istanbul 0.12.6` (verified via npm search, not installed). No coverage run yet.
+3. **Coverage — REPORT-ONLY.** `@rstest/coverage-istanbul` is installed and `rstest.config.ts` has a `coverage` block (istanbul, `text-summary` + `lcov` into the gitignored `./coverage`). `npm run test:coverage` runs it. No thresholds are set and CI does not run it; add thresholds from the first measured baseline.
+3a. **The `vitest` package stays.** CI runs only rstest, but `tsc` resolves `from "vitest"` in about 250 test files to the real package types. Mapping `vitest` to `tests/vitest-compat.ts` in `tsconfig.json` `paths` was measured on 2026-12-19 and fails typecheck (`vi.mock` factory and `importOriginal` typings, `RstestUtilities` returned from hooks, untyped `importOriginal<T>()`). Retiring `vitest`, `vitest.config.mts` and `test:vitest` needs a typed shim first.
 4. **Peer drift (happy-dom) — ACCEPTED, re-proven at 21.** `@rstest/core` peerOptional `happy-dom ^20.8.3`
    vs installed `happy-dom 21.0.4` (`--legacy-peer-deps`). The `dom` project (happy-dom env, 7
    `*.dom.test.tsx` files + `use-auth-flow.test.ts`) passes in the full run at 21, so the drift is

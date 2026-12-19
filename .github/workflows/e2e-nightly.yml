@@ -1,0 +1,57 @@
+name: E2E nightly
+
+# The Playwright suite (npm run test:e2e: 17 specs against a production build and a fake
+# Supabase) is too slow for every PR and is not part of ci.yml, so it runs once a night and on
+# demand. It is not a required check. playwright.config.ts builds and starts both servers itself.
+#
+# Runs on GitHub-hosted ubuntu-24.04 (same reasoning as ci.yml). No repository secrets are used.
+
+on:
+  schedule:
+    - cron: "43 17 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  NEXT_BUILD_CPUS: "2"
+
+jobs:
+  e2e:
+    name: playwright
+    if: github.repository == 'swcstudiospace/spectrumwebco-marketing'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+          cache: npm
+
+      - name: Install (locked)
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright
+        run: npm run test:e2e
+
+      - name: Upload Playwright output on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-output
+          path: test-results/e2e
+          if-no-files-found: ignore
+          retention-days: 7
