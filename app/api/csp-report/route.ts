@@ -41,11 +41,7 @@ function blockedSource(value: string): string {
 }
 
 function documentOrigin(value: string): string {
-  try {
-    return new URL(value).origin;
-  } catch {
-    return "";
-  }
+  try { return new URL(value).origin; } catch { return ""; }
 }
 
 export async function POST(request: Request) {
