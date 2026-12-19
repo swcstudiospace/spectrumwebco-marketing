@@ -2,11 +2,11 @@
 gsd_state_version: "1.0"
 milestone: v2.3
 milestone_name: Code Quality SOTA
-status: Executing (PRs open, waiting on Muse Review quota)
-stopped_at: "2026-11-21 Unit 6E audit (SPE-35597): verdict gaps_found; owner-live/human-needed rows stay blocked with resume commands; no hosting claim"
-last_updated: "2026-11-28T15:57:47.563Z"
+status: Executing (PRs #296-#304 open, CI green; Muse Review blocked until 2026-12-21; HITL: wait for quota, merge at 5/5)
+stopped_at: "2026-12-19 v2.3 PRs #296-#304 at green CI; Muse Review 429 quota resets 2026-12-21T00:00:00Z; HITL: hold and merge at genuine 5/5 after reset"
+last_updated: "2026-12-19T15:03:56.000Z"
 last_activity: 2026-12-19
-last_activity_desc: Milestone v2.3 opened; phases 64-70 are PRs #296-#303, CI green, Muse Review blocked until 2026-12-21
+last_activity_desc: v2.3 PRs #296-#304 CI green; Muse Review 429 quota until 2026-12-21; HITL wait-for-quota; Linear sub-issues SPE-52536..SPE-52560 + Notion rows and v2.2 Notion mirror recorded
 state_head: cfb2b14fb31a2af057c5be2617a53f9621fa763e
 progress:
   total_phases: 31
@@ -22,6 +22,21 @@ current_phase_name: Production SMS Enablement
 ---
 
 # Project State
+
+## v2.3 Code Quality SOTA — PRs #296-#304, tracking and HITL (2026-12-19)
+
+**HITL decision (owner, 2026-12-19):** hold PRs #296-#304 at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each at genuine 5/5 + all green CI. The blocked legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is out of scope; code CI + the active `Vercel – spectrumwebco-marketing` deployment check count as green.
+
+**Verified this run:**
+- PRs #296-#304 open, mergeable; per-PR CI `lint, typecheck, test, build` green (security-standard green on #297); Muse Review failing with 429 Subscription quota exhausted (resets 2026-12-21T00:00:00Z); fallback legs Qwen/OpenRouter failing.
+- Integration worktree merging #296→#304 on db3eb75 (one package.json scripts conflict between #296 and #298 resolved): `npm ci` exit 0, `npx rslint` exit 0 (3 pre-existing warnings, 0 errors), `npm run typecheck` exit 0 on Node 24.22.1, targeted rstest (`scripts/audit-gate`, `app/api/case-studies`, `app/ming/kb`, `app/news/feed.json`, `lib/csp`, `lib/blog`) 60 tests, 0 failures. Local ESLint run did not finish under host load (CI green on every PR).
+- Merge order: #296 first (README in #301 references `npm run typecheck`), then #297, #298 (resolve package.json conflict on its branch and re-review), #299, #300, #301, #302, #303, #304.
+
+**Tracking programmed:**
+- Linear: milestone issue SPE-52315 retitled "(phases 64-70)" and description updated; phase issues SPE-52316–SPE-52321 + SPE-52461 each have sub-issues (25 total, SPE-52536–SPE-52560) and a status comment with PR/CI/blocker evidence; SPE-52321 moved to In Review.
+- Notion Agent Task Graph: milestone row 43bbc1a0-c7ae-814c-b394-d3bb5fc03b86 updated (Level=Task, title phases 64-70, Linear/Repo/Priority/Issue Type, Sub-Items = 7 phase rows); 7 phase rows updated (Level=Issue, Parent Item, Linear URL/State, PR URL/#, PR State Open, Checks Blocked, Repo, Branch, Priority, Issue Type, Sub-Items = 25 sub-issue rows); 25 sub-issue rows created (Level=Sub-Issue, parent = phase row, Linear URL, PR, Branch, Priority, Issue Type); v2.2 milestone row 41cbc1a0-c7ae-81b8-9fa2-d7b6369d7be1 updated and its 16 phase issues SPE-34646–SPE-34661 mirrored as Level=Issue rows.
+
+**Resume:** see ROADMAP.md v2.3 "Resume after the quota reset".
 
 ## Project Reference
 

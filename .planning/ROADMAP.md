@@ -23,6 +23,15 @@
 
 **Blocker (2026-12-19):** Muse Review returns 429 "Subscription quota exhausted", window resets 2026-12-21T00:00:00Z; the Qwen and OpenRouter fallback legs fail too. All real CI is green; PRs wait for the Muse verdict.
 
+**HITL (2026-12-19, owner):** Hold the PRs at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each at a genuine 5/5 with all CI green. The blocked legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is out of scope; code CI plus the passing active `Vercel – spectrumwebco-marketing` deployment check count as green.
+
+**Resume after the quota reset:**
+1. For each PR in phase order — #296 (64), #297 (65), #298 (66), #299 (67), #300 (68), #301 and #302 (69), #303 (70), #304 (planning) — run Muse Review (`gh workflow run muse-review.yml -f pr_number=<n>`) and wait for the `Ultrathink Muse Review` check to show 5/5 with the PR's CI green; the gate arms auto-merge at genuine 5/5 + green CI.
+2. #296 and #298 both insert into the `package.json` scripts block: after #296 merges, resolve the one-hunk conflict on #298's branch (merge main in, keep both `typecheck` and `test:coverage`), push, and let Muse Review re-run before merging #298. The rest merge cleanly in that order (verified in an integration worktree: `npm ci` exit 0, rslint exit 0 with 3 pre-existing warnings, `npm run typecheck` exit 0 on Node 24.22.1, targeted rstest 60/60). README in #301 refers to `npm run typecheck` from #296, so #296 goes first.
+3. Merge with merge commits (matching the repo's history); no direct pushes to `main`, no gate weakened.
+
+**Tracking (2026-12-19):** Linear sub-issues SPE-52536–SPE-52560 (25) under the phase issues SPE-52316–SPE-52321 and SPE-52461; Notion Agent Task Graph milestone row `43bbc1a0-c7ae-814c-b394-d3bb5fc03b86` (phases 64-70), seven phase rows (Level=Issue) and 25 sub-issue rows (Level=Sub-Issue); the 16 v2.2 phase issues SPE-34646–SPE-34661 are mirrored into Notion under row `41cbc1a0-c7ae-81b8-9fa2-d7b6369d7be1`.
+
 ## Phases
 
 <details>
