@@ -21,7 +21,9 @@
     "e2e:fake": "node e2e/support/fake-supabase.mjs",
     "convex:env": "node scripts/convex-env.mjs",
     "preflight": "node scripts/preflight.mjs",
-    "test:vitest": "vitest run"
+    "test:coverage": "rstest run --coverage",
+    "test:vitest": "vitest run",
+    "build:rsbuild": "rsbuild build"
   },
   "dependencies": {
     "@daily-co/daily-js": "^0.93.0",
@@ -52,15 +54,16 @@
   },
   "devDependencies": {
     "@edge-runtime/vm": "^5.0.0",
-    "@playwright/test": "^1.64.1",
     "@rsbuild/core": "^2.3.3",
     "@rsbuild/plugin-react": "^2.1.1",
+    "rspress": "^1.47.2",
+    "@playwright/test": "^1.64.1",
     "@rsdoctor/core": "^2.0.4",
     "@rsdoctor/rspack-plugin": "1.6.5",
     "@rslint/core": "^0.10.1",
     "@rstest/adapter-rsbuild": "0.12.6",
-    "@rstest/core": "^0.12.6",
     "@rstest/coverage-istanbul": "0.12.6",
+    "@rstest/core": "^0.12.6",
     "@supabase/auth-js": "2.117.2",
     "@tanstack/react-devtools": "0.10.15",
     "@types/node": "^24.19.1",
@@ -71,7 +74,6 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "happy-dom": "^21.0.4",
-    "rspress": "^1.47.2",
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vite": "^8.3.8",

@@ -5,6 +5,23 @@
 - ✅ **v2.0 All-in Embedded Room** — Phases 1-15 and 30-33 (shipped 2026-10-13 as an override closeout; its live checks carry into Live launch)
 - ✅ **v2.1 Immersive Call Experience** — Phases 22-29 (shipped 2026-10-12 as an override closeout; its live checks are acknowledged deferrals)
 - 🚧 **v2.2 Live Launch** — Phases 34-57 (in progress)
+- 🚧 **v2.3 Code Quality SOTA** — Phases 64-70 (started 2026-12-19; Linear SPE-52315; 3 of 7 phases merged)
+
+### 🚧 v2.3 Code Quality SOTA
+
+**Milestone Goal:** Raise spectrumwebco-marketing code quality and patterns to production-grade, enterprise-ready, measured against `swcstudiospace/.github` docs/enterprise-quality-baseline.md. Baseline at origin/main db3eb75: rslint 20 warnings, `tsc` and Convex `tsc` clean, 0 `any`, 0 ts-suppressions, 0 non-null assertions in production code.
+
+- [x] **Phase 64: Lint and typecheck gate integrity** (SPE-52316, PR #296, merged 2026-12-19, bcbe6af) - ESLint gate restored in CI, rslint 20 warnings -> 0 (0 errors, `npm run lint` exit 0 in CI), `npm run typecheck`, `noImplicitReturns`.
+- [ ] **Phase 65: Repo health and supply-chain baseline** (SPE-52317, PR #297, open) - security-standard caller (audit gate, gitleaks, CodeQL), dependabot, CODEOWNERS, SECURITY.md; convex 1.52.0 / ws 8.23.1 / viem / semver lockfile fixes.
+- [ ] **Phase 66: Test infrastructure** (SPE-52318, PR #298, open) - report-only coverage, kb and news-feed route tests, nightly e2e.
+- [x] **Phase 67: API boundary hardening** (SPE-52319, PR #299, merged 2026-12-19, 5b3dd82) - case-study PDF render memo.
+- [x] **Phase 68: Web security headers and content sanitisation** (SPE-52320, PR #300, merged 2026-12-19, 1dd657d) - enforced object/base CSP, report-only allow-list, raw-HTML escaping in rendered markdown.
+- [ ] **Phase 69: Structure and React patterns** (SPE-52321, PRs #301 and #302) - `@/` imports in lib/auth, README, untracked swarm state, root error boundaries, shared `pad`. #302 merged 2026-12-19; #301 open.
+- [ ] **Phase 70: Rsbuild parity build wired** (SPE-52461, PR #303, open) - `build:rsbuild` script and CI step; Next stays the production build (owner decision 2026-12-19).
+
+**Deliberately left (evidence in PR bodies):** typechecking `convex/**/*.test.ts`; retiring the `vitest` package; `rspress build` in CI (did not exit within 150 s); honeypot, `useNarrow` and `MingRoom.tsx` extraction (needs a browser check); `noUncheckedIndexedAccess` (unmeasured); `lib/` restructure and `convex/lib` to `shared/` extraction (about 72 importers).
+
+**Status (2026-12-19):** PR #305 (e948d32) enabled the five-bot Muse Review gate (REVIEWER_REF d88edb35; Muse > Claude > DeepSeek > Qwen > OpenRouter; MUSE_SECURITY_AI_HIERARCHY=on; org secrets ANTHROPIC_API_KEY and DEEPSEEK_API_KEY) and was merged by owner override at a review of 4/5, below the 5/5 gate threshold. Code PRs #296, #299, #300 and #302 merged with green code CI but did not receive the full five-bot review: Muse's own leg was quota-exhausted, so only the fallback claude-api claude-haiku-5-5 leg served the gate and gave the 5/5 verdict. The 5/5 threshold is unchanged; the coverage was reduced to that single fallback leg. Compensating control for those four merges: the repo owner manually verified each PR's current-head review and green code CI before merging (recorded in STATE.md); no merge ran autonomously. Hardening and branch protection are tracked in issue #308. The legacy `Vercel – spectrum-web-co` check is out of scope per the owner HITL answer. Remaining: #297, #298, #301, #303, #304. Per-merge record: STATE.md.
 
 ## Phases
 

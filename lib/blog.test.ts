@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import matter from "gray-matter";
+import { Marked } from "marked";
 import { describe, expect, it } from "vitest";
 import { contentFiles, parseCollection, toHtml } from "@/lib/blog";
 import { must } from "@/lib/must";
@@ -29,6 +31,45 @@ describe("toHtml links", () => {
     expect(toHtml("[tools](/tools)")).toContain('<a href="/tools">tools</a>');
     expect(toHtml("[faq](#faq)")).toContain('<a href="#faq">faq</a>');
     expect(toHtml("[web](http://example.com)")).toContain('<a href="http://example.com" target="_blank"');
+  });
+});
+
+describe("toHtml raw HTML", () => {
+  it("shows a script block as inert text", () => {
+    const html = toHtml('Before\n\n<script>alert(document.cookie)</script>\n\nAfter');
+    expect(html).not.toContain("<script");
+    expect(html).toContain("&lt;script&gt;alert(document.cookie)&lt;/script&gt;");
+    expect(html).toContain("Before");
+    expect(html).toContain("After");
+  });
+
+  it("shows inline handlers and tags as text inside a paragraph", () => {
+    const html = toHtml('Click <img src=x onerror="alert(1)"> and <b>bold</b>.');
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<b>");
+    expect(html).toContain("&lt;img src=x onerror=");
+  });
+
+  it("leaves markdown, entities and code untouched", () => {
+    expect(toHtml("A **bold** word, `<div>` in code, and R&D.")).toBe("<p>A <strong>bold</strong> word, <code>&lt;div&gt;</code> in code, and R&amp;D.</p>");
+    expect(toHtml("- one\n- two")).toBe("<ul>\n<li>one</li>\n<li>two</li>\n</ul>");
+  });
+
+  // toHtml shows raw HTML as text, so a tag in a content file would surface as literal "<br>" on the page.
+  it("finds no raw HTML in any content file", () => {
+    const root = path.join(process.cwd(), "content");
+    const lexer = new Marked({ gfm: true });
+    const raw = fs
+      .readdirSync(root, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".md"))
+      .flatMap((file) => {
+        const found: string[] = [];
+        lexer.walkTokens(lexer.lexer(matter(fs.readFileSync(path.join(root, file), "utf8")).content), (token) => {
+          if (token.type === "html") found.push(`${file}: ${token.raw.trim()}`);
+        });
+        return found;
+      });
+    expect(raw).toEqual([]);
   });
 });
 

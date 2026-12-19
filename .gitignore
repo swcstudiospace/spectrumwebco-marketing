@@ -12,6 +12,8 @@ emails-preview
 
 # local MCP config (may hold keys)
 .mcp.json
+# local swarm runtime state
+.claude/swarm-state.json
 .xai-oauth.json
 .login-entry-state.json
 .login-entry-override.json
@@ -33,6 +35,8 @@ gate.key
 /.bg-shell/
 src/entries/generated/
 
-
 # Test coverage output
 coverage/
+
+# Review tooling output
+/.muse-review-artifacts/

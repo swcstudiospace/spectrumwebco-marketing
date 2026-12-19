@@ -1,5 +1,5 @@
-import { failure, fromCallbackParams, fromSupabaseError } from "../core/errors";
-import type { AuthFailure } from "../core/types";
+import { failure, fromCallbackParams, fromSupabaseError } from "@/lib/auth/core/errors";
+import type { AuthFailure } from "@/lib/auth/core/types";
 import type { OAuthProvider } from "./codes";
 import { isOAuthProvider } from "./start";
 

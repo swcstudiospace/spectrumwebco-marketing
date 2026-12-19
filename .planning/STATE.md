@@ -1,41 +1,66 @@
 ---
 gsd_state_version: "1.0"
-milestone: v2.2
-milestone_name: Live Launch
-status: Awaiting next milestone
-stopped_at: "2026-11-21 Unit 6E audit (SPE-35597): verdict gaps_found; owner-live/human-needed rows stay blocked with resume commands; no hosting claim"
-last_updated: "2026-11-28T15:57:47.563Z"
-last_activity: 2026-11-28
-last_activity_desc: Milestone v2.2 completed and archived
-state_head: cfb2b14fb31a2af057c5be2617a53f9621fa763e
+milestone: v2.3
+milestone_name: Code Quality SOTA
+status: "Executing — Muse Review gate serving via fallback leg (claude-api claude-haiku-5-5; Muse leg quota-exhausted); merged #296/#299/#300/#302, open #297/#298/#301/#303/#304"
+stopped_at: "2026-12-19 v2.3: #296, #299, #300, #302 merged; #297, #298, #301, #303, #304 in progress"
+last_updated: "2026-12-19T19:18:34Z"
+last_activity: 2026-12-19
+last_activity_desc: "Merged #296, #299, #300, #302 with green code CI under the fallback claude-api claude-haiku-5-5 leg (not the full five-bot review); #305 merged by owner override at 4/5; issue #308 tracks hardening and branch protection"
+state_head: 1dd657d9dbc3e9fd4932f6808f72ca139b3a848e
 progress:
+  milestone: v2.3
+  total_phases: 7 # phases 64-70
+  completed_phases: 3
+  total_plans: 7 # phases 64-70
+  completed_plans: 3
+  percent: 43
+  progress_basis: "v2.3 phases 64-70, one plan per phase; a phase counts complete when every PR for it merged (phase 69 needs #301 and #302). Snapshot 2026-12-19: phases 64 (#296), 67 (#299) and 68 (#300) merged; #302 merged but #301 open, so 3/7 (43%)."
+previous_milestone_progress:
+  milestone: v2.2
+  archived: 2026-11-28
   total_phases: 31
   completed_phases: 18
-  total_plans: 1
   completed_plans: 44
   percent: 58
-progress_basis: historical_execution_bookkeeping_not_current_verification
-current_refresh_phase: 34
-current_refresh_status: gaps_found
-current_phase: 39
-current_phase_name: Production SMS Enablement
+  progress_basis: historical_execution_bookkeeping_not_current_verification
+  current_refresh_phase: 34
+  current_refresh_status: gaps_found
+  current_phase: 39
+  current_phase_name: Production SMS Enablement
+current_phase: 65 # v2.3 current phase (PR #297)
+current_phase_name: Repo health and supply-chain baseline
 ---
 
 # Project State
+
+## v2.3 Code Quality SOTA — status (2026-12-19)
+
+- Merged with green code CI but not the full five-bot review (Muse leg quota-exhausted; the fallback claude-api claude-haiku-5-5 leg gave a 5/5 review; the 5/5 threshold is unchanged): #296 (bcbe6af), #299 (5b3dd82), #300 (1dd657d), #302 (7776afa). Legacy `Vercel – spectrum-web-co` check out of scope (owner HITL).
+- Merged by explicit owner override at a review of 4/5 (below the 5/5 gate threshold), hardening and branch protection tracked in issue #308: #305 (e948d32, five-bot Muse Review gate).
+- Compensating control for the four code merges under the single fallback leg: the repo owner manually verified each PR's current-head review and green code CI before merging (records above); no merge ran autonomously.
+- Open: #297 (65), #298 (66), #301 (69), #303 (70), #304 (planning).
+- `state_head` is the main commit this snapshot was taken against, not the PR head; `ROADMAP.md` holds the phase list and evidence.
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-10-13)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Milestone v2.2 Live Launch. Phase 44 (Just Ming: Drop the Repeated SI Host Phrasing) is on production (PR #33, `5bdc8fb`) and both PALs were re-provisioned on 2026-10-14 so live calls get the Ming-only wording (WORD-03). The owner still grades the spoken greeting on the phase 40 call and decides the D-14 kept metadata. Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14 and verified with one open item, Ming's spoken wording, which is observed on the phase 40 call. Phase 39 (Production SMS Enablement) needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) shipped as PR #31 (`f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
+**Current focus:** Milestone v2.3 Code Quality SOTA (phases 64-70, PRs #296-#304); see the v2.3 section above and ROADMAP.md.
+
+**Archived v2.2 focus (historical, as recorded before the 2026-11-28 archive):** Phase 44 (Just Ming: Drop the Repeated SI Host Phrasing) is on production (PR #33, `5bdc8fb`) and both PALs were re-provisioned on 2026-10-14 so live calls get the Ming-only wording (WORD-03). The owner still grades the spoken greeting on the phase 40 call and decides the D-14 kept metadata. Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14 and verified with one open item, Ming's spoken wording, which is observed on the phase 40 call. Phase 39 (Production SMS Enablement) needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) shipped as PR #31 (`f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
 
 ## Current Position
 
-Phase: Milestone v2.2 complete
-Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-28 — Milestone v2.2 completed and archived
+Milestone: v2.3 Code Quality SOTA (phases 64-70)
+Phase: 65 — Repo health and supply-chain baseline (PR #297); phases 64, 67 and 68 merged; phase 69 has #302 merged, #301 open
+Status: Executing — #296, #299, #300, #302 merged at 5/5 gate verdict (served by the fallback claude-api claude-haiku-5-5 leg) + green code CI; open: #297, #298, #301, #303, #304
+Last activity: 2026-12-19 — #296, #299, #300, #302 merged; PR #305 merged by owner exception (hardening and branch protection tracked in issue #308)
+
+## Archived v2.2 Live Launch record (historical)
+
+The sections from here to Performance Metrics record v2.2 work before the milestone was archived on 2026-11-28. Their open items are carried deferrals; the current milestone is v2.3 (above).
 
 ### Phase 34 evidence refresh — no transition
 
