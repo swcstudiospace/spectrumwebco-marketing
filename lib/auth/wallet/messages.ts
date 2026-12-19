@@ -1,4 +1,4 @@
-import type { AuthMessage } from "../core/types";
+import type { AuthMessage } from "@/lib/auth/core/types";
 import type { WalletCode } from "./codes";
 
 export const walletMessages: Record<WalletCode, AuthMessage> = {

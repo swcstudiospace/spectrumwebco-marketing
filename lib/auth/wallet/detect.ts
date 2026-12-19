@@ -1,5 +1,5 @@
 import { getWallets } from "@wallet-standard/app";
-import type { Environment } from "../core/environment";
+import type { Environment } from "@/lib/auth/core/environment";
 import type { EvmProvider } from "./evm";
 import { entryById, matchDetected, ORDER, type WalletId } from "./registry";
 import type { LegacySolana, StandardWallet } from "./solana";
