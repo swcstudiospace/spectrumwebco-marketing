@@ -20,10 +20,9 @@ import { relatedStudies } from "@/lib/related";
 import { caseStudySchema } from "@/lib/schema";
 import { articleTrail, trailItems } from "@/lib/seo";
 import "../case-studies.css";
+import { pad } from "@/lib/motion/dom";
 
 export const dynamicParams = false;
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 export function generateStaticParams() {
   return getProductCaseStudies().map((study) => ({ slug: study.slug }));
