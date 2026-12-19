@@ -2,7 +2,7 @@
 gsd_state_version: "1.0"
 milestone: v2.3
 milestone_name: Code Quality SOTA
-status: "Executing — five-bot Muse Review gate live; merged #296/#299/#300/#302, open #297/#298/#301/#303/#304"
+status: "Executing — Muse Review gate serving via fallback leg (claude-api claude-haiku-5-5; Muse leg quota-exhausted); merged #296/#299/#300/#302, open #297/#298/#301/#303/#304"
 stopped_at: "2026-12-19 v2.3: #296, #299, #300, #302 merged; #297, #298, #301, #303, #304 in progress"
 last_updated: "2026-12-19T19:18:34Z"
 last_activity: 2026-12-19
@@ -36,7 +36,7 @@ current_phase_name: Repo health and supply-chain baseline
 
 ## v2.3 Code Quality SOTA — status (2026-12-19)
 
-- Merged at 5/5 gate verdict (configured claude-api claude-haiku-5-5 leg while Muse's leg is quota-exhausted) + green code CI: #296 (bcbe6af), #299 (5b3dd82), #300 (1dd657d), #302 (7776afa). Legacy `Vercel – spectrum-web-co` check out of scope (owner HITL).
+- Merged with green code CI relying on the gate's fallback reviewer leg (claude-api claude-haiku-5-5; 5/5 verdict) because Muse's own leg was quota-exhausted: #296 (bcbe6af), #299 (5b3dd82), #300 (1dd657d), #302 (7776afa). Legacy `Vercel – spectrum-web-co` check out of scope (owner HITL).
 - Merged by explicit owner exception, hardening tracked in issue #308: #305 (e948d32, five-bot Muse Review gate).
 - Open: #297 (65), #298 (66), #301 (69), #303 (70), #304 (planning).
 - `state_head` is the main commit this snapshot was taken against, not the PR head; `ROADMAP.md` holds the phase list and evidence.
