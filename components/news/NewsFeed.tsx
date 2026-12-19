@@ -253,9 +253,11 @@ type FeedWindowsProps = { windows: FeedStory[][]; scene: string; chapter: string
 // measurement (SSR, tests) every window renders without containment —
 // identical to the pre-adoption markup.
 const FeedWindows = memo(function FeedWindows({ windows, scene, chapter, cta }: FeedWindowsProps) {
-  // The virtualizer returns measureElement, which the React Compiler cannot
-  // memoize; FeedWindows is explicitly memo()-ed and the virtualizer is
-  // recreated only with window count, so this stays correctly memoized.
+  // react-hooks/incompatible-library: the virtualizer returns measureElement,
+  // which the React Compiler cannot memoize; FeedWindows is explicitly
+  // memo()-ed and the virtualizer is recreated only with window count, so the
+  // skip is safe and the component stays correctly memoized.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useWindowVirtualizer({
     count: windows.length,
     estimateSize: () => 800,

@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "node scripts/build.mjs",
     "start": "next start",
+    "lint:eslint": "eslint",
     "lint": "rslint",
     "test": "rstest run",
     "typecheck": "next typegen && tsc --noEmit",
@@ -20,7 +21,6 @@
     "e2e:fake": "node e2e/support/fake-supabase.mjs",
     "convex:env": "node scripts/convex-env.mjs",
     "preflight": "node scripts/preflight.mjs",
-    "lint:eslint": "eslint",
     "test:vitest": "vitest run"
   },
   "dependencies": {
