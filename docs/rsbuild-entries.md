@@ -1,6 +1,6 @@
 # Rsbuild Entries Inventory — Wave 3 Parity Order
 
-Date: 2026-11-23. Spec n3 (SPE-37565) step 2. Probe today: `src/index.tsx` only (190.4kB). Full parity needs all entries below + server rebuild. Order: static marketing first, then server features. `npm run build:rsbuild` builds the Rsbuild entries and runs in CI (2026-12-19, SPE-52461: 27 entries, exit 0); `npm run docs:lessons` builds the Rspress lessons site (not in CI: it rendered its pages but did not exit within 150 s). Do not point `npm run build` at Rsbuild until parity + Vercel + XPS pass (rollback tag `pre-rstack-2026-11-23` retained).
+Date: 2026-11-23 (updated 2026-12-19). Spec n3 (SPE-37565) step 2. Probe today: `src/index.tsx` only (190.4kB). Full parity needs all entries below + server rebuild. Order: static marketing first, then server features. `npm run build:rsbuild` builds the Rsbuild entries and runs in CI (2026-12-19, SPE-52461: 27 entries, exit 0); `rspress build` is not wired as an npm script or CI step because it rendered its pages but did not exit within 150 s. Do not point `npm run build` at Rsbuild until parity + Vercel + XPS pass (rollback tag `pre-rstack-2026-11-23` retained).
 
 ## Static entries (32 page routes → Rsbuild `source.entry`)
 
