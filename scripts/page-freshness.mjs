@@ -138,7 +138,7 @@ const compareSource = (source, current) => {
 const shortSha = (sha) => (sha ? sha.slice(0, 8) : "unknown");
 const lines = [];
 let driftPages = 0;
-let unreachableRepos = 0;
+let unreachableRepos;
 const pageSummaries = [];
 
 const pageReports = (baseline.pages ?? []).map((page) => {

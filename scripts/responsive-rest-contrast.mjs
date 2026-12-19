@@ -60,7 +60,7 @@ function collect() {
   const CARD_SEL = ".card,.post-card,.news-card,.case-study-card,.product-card,.tool-card,.chapter__inner,.note,.live-link,.offer,.form--card,.steps-list li";
   const isCard = (e) => { if (e.matches(CARD_SEL)) return true; return String(e.className).split(/\s+/).some((c) => /card/.test(c) && !/__/.test(c)); };
   const inCard = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (isCard(e)) return true; return false; };
-  const rgba = (s) => { const m = s && s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+  const rgba = (s) => { const m = s && s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
   const hiddenReason = (el) => {
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
       const s = getComputedStyle(e);
@@ -154,7 +154,7 @@ function collect() {
   }
   const ov = getComputedStyle(document.body, "::after");
   const hit = ov.display !== "none" && /repeating-linear-gradient/.test(ov.backgroundImage) ? ov.backgroundImage.match(/rgba?\(([^)]+)\)/) : null;
-  const p = hit ? hit[1].split(/[\s,\/]+/).filter(Boolean).map(Number) : null;
+  const p = hit ? hit[1].split(/[\s,/]+/).filter(Boolean).map(Number) : null;
   const scan = p ? { r: p[0], g: p[1], b: p[2], a: p[3] } : null;
   for (const c of out) c.scan = scan;
   return out;

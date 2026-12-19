@@ -693,7 +693,7 @@ test("merge report", async ({ request }, info) => {
   }
   const queue = [...sources.keys()].sort();
   const checkLink = async (url: string) => {
-    let status = 0;
+    let status: number;
     try {
       status = (await request.head(url, { maxRedirects: 5, timeout: 30_000 })).status();
       if (status === 405 || status >= 400) status = (await request.get(url, { maxRedirects: 5, timeout: 30_000 })).status();

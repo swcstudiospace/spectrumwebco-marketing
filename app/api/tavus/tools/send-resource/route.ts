@@ -100,7 +100,7 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
     if (!isPlanId(plan)) return speak({ ok: false, reason: "plan", say: SAY.compareNone });
     if (meeting.resourcesSent.includes(plan)) return speak({ ok: true, duplicate: true, say: SAY.resourceDuplicate });
     const deckUrl = `${origin}/ming/presentations/${plan}.pdf`;
-    let sent = false;
+    let sent: boolean;
     try {
       sent = await mailResource({
         name: meeting.name, email: meeting.email, planId: plan, deckUrl, cardUrl,
@@ -116,7 +116,7 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
   if (kind === "overview") {
     if (meeting.resourcesSent.includes(OVERVIEW_KEY)) return speak({ ok: true, duplicate: true, say: SAY.overviewDuplicate });
     const deckUrl = `${origin}/ming/presentations/${OVERVIEW_DECK}`;
-    let sent = false;
+    let sent: boolean;
     try {
       sent = await mailResourceOverview({
         name: meeting.name, email: meeting.email, deckUrl, cardUrl,
@@ -134,7 +134,7 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
     const key = `pdf:${plan}`;
     if (meeting.resourcesSent.includes(key)) return speak({ ok: true, duplicate: true, say: SAY.pdfDuplicate });
     const deckUrl = `${origin}/ming/presentations/${plan}.pdf`;
-    let sent = false;
+    let sent: boolean;
     try {
       sent = await mailBuildPlanPdf({
         name: meeting.name,
@@ -154,7 +154,7 @@ async function sendEmailKind(kind: string, plan: string, conversationId: string)
 
   if (!cardUrl) return speak({ ok: false, reason: "mail", say: SAY.cardFailed });
   if (meeting.resourcesSent.includes(CARD_KEY)) return speak({ ok: true, duplicate: true, say: SAY.cardDuplicate });
-  let sent = false;
+  let sent: boolean;
   try {
     sent = await mailCardLink({
       name: meeting.name, email: meeting.email, cardUrl,
@@ -225,7 +225,7 @@ async function sendSmsKind(kind: string, conversationId: string) {
   // successful claim reporting a duplicate answers "already texted".
   if (!planClaim.ok || !planClaim.value.ok) return speak({ ok: false, reason: "sms", say: SAY.smsFailed });
   if (planClaim.value.duplicate) return speak({ ok: true, duplicate: true, say: SAY.smsDuplicate });
-  let sent = false;
+  let sent: boolean;
   let blocked = false;
   try {
     const result = await sendSms(to, text, config, smsIdempotencyKey(kind, conversationId));

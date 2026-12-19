@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, reason: "rate_limited" }, { status: 429 });
   }
 
-  let card: Card | null = null;
+  let card: Card | null;
   try {
     card = await convexCall<Card | null>("query", "draft:publicCard", { token });
   } catch {

@@ -30,7 +30,7 @@ function shell(title: string, body: string, retry = false) {
 export default async function DraftPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[a-f0-9]{32}$/.test(token)) return shell("Draft notes", "This draft link is not active.");
-  let card: CardData | null = null;
+  let card: CardData | null;
   try {
     card = await convexCall<CardData | null>("query", "draft:publicCard", { token });
   } catch {
