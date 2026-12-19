@@ -6,10 +6,9 @@ import { site } from "@/lib/content";
 import { deck } from "@/lib/deck";
 import { isDark } from "@/lib/rigs/states";
 import { pageMetadata } from "@/lib/seo";
+import { pad } from "@/lib/motion/dom";
 
 export const metadata = pageMetadata({ ...deck.seo, path: "/deck", noindex: true });
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 const labels = [
   { key: "tower", text: "Control tower" },
