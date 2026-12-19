@@ -11,11 +11,11 @@ state_head: bcbe6af7b45194144c5f9e054b54e3d41dec8bd8
 progress:
   milestone: v2.3
   total_phases: 7
-  completed_phases: 1
+  completed_phases: 3
   total_plans: 7
-  completed_plans: 1
-  percent: 14
-  progress_basis: "v2.3 phases 64-70, one plan per phase; a phase counts complete when every PR for it merged (phase 69 needs #301 and #302). Snapshot 2026-12-19: phase 67 (#299) merged; phase 69 has #302 merged but #301 open, so 1/7."
+  completed_plans: 3
+  percent: 43
+  progress_basis: "v2.3 phases 64-70, one plan per phase; a phase counts complete when every PR for it merged (phase 69 needs #301 and #302). Snapshot 2026-12-19: phases 64 (#296), 67 (#299) and 68 (#300) merged; #302 merged but #301 open, so 3/7 (43%)."
 previous_milestone_progress:
   milestone: v2.2
   archived: 2026-11-28
@@ -36,11 +36,13 @@ current_phase_name: Repo health and supply-chain baseline
 
 ## v2.3 Code Quality SOTA — review pipeline and PR status (2026-12-19)
 
-**Merged at genuine Muse Review 5/5 + green code CI (2026-12-19):** #296 (phase 64, bcbe6af), #299 (phase 67, 5b3dd82), #302 (phase 69 part 1, 7776afa). Open: #297 (65), #298 (66), #300 (68), #301 (69), #303 (70), #304 (planning).
+**Merged at genuine Muse Review 5/5 + green code CI (2026-12-19):** #296 (phase 64, bcbe6af), #299 (phase 67, 5b3dd82), #300 (phase 68, 1dd657d), #302 (phase 69 part 1, 7776afa). Open: #297 (65), #298 (66), #301 (69), #303 (70), #304 (planning).
 
 **Review pipeline:** PR #305 (merged e948d32, explicit owner exception below) enabled the five-bot hierarchy (REVIEWER_REF d88edb35; Muse > Claude > DeepSeek > Qwen > OpenRouter; MUSE_SECURITY_AI_HIERARCHY=on; org secrets ANTHROPIC_API_KEY and DEEPSEEK_API_KEY). PRs #296-#304 were re-pushed with main merged in so their reviews run Claude/DeepSeek while Muse's quota is exhausted.
 
 **Gate exception (owner, 2026-12-19, recorded):** PR #305 is review infrastructure, not a code phase. Claude flagged inherent five-bot design findings (provider keys exposed to the pinned driver step; prompt-injection risk of an LLM-gated merge), so the owner directed merging #305 by override (CI green, review 4/5) to unblock code reviews. This written exception applies to #305 only; no exception applies to code PRs #296-#304.
+
+**Follow-up (tracked, issue #308):** harden the five-bot pipeline against the #305 design findings (least-privilege per-leg provider secrets; verdict provenance and prompt-injection controls) and enable branch protection on `main` requiring the Muse Review verdict check plus code CI checks. Until branch protection exists, the repo owner performs the merge after checking the 5/5 verdict and green code CI.
 
 **Merge criteria (owner HITL, 2026-12-19):** genuine Muse Review 5/5 on the PR's current head + code CI green (`lint, typecheck, test, build`; `security-standard` on #297) + active `Vercel – spectrumwebco-marketing` deployment check. Branch protection is absent (verified 404 "Branch not protected"), so there are no required status checks. The legacy `Vercel – spectrum-web-co` check (Account is blocked) is out of scope; when it is the only failing check a PR merges at 5/5 + green code CI (done for #296, #299, #302).
 

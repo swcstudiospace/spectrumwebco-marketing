@@ -15,7 +15,7 @@
 - [ ] **Phase 65: Repo health and supply-chain baseline** (SPE-52317, PR #297, open) - security-standard caller (audit gate, gitleaks, CodeQL), dependabot, CODEOWNERS, SECURITY.md; convex 1.52.0 / ws 8.23.1 / viem / semver lockfile fixes.
 - [ ] **Phase 66: Test infrastructure** (SPE-52318, PR #298, open) - report-only coverage, kb and news-feed route tests, nightly e2e.
 - [x] **Phase 67: API boundary hardening** (SPE-52319, PR #299, merged 2026-12-19) - case-study PDF render memo. Narrowed after reading the code: the auth hooks and `SITE_SERVER_SECRET` accessors need no change.
-- [ ] **Phase 68: Web security headers and content sanitisation** (SPE-52320, PR #300, open) - enforced object/base CSP, report-only allow-list, raw-HTML escaping in rendered markdown.
+- [x] **Phase 68: Web security headers and content sanitisation** (SPE-52320, PR #300, merged 2026-12-19) - enforced object/base CSP, report-only allow-list, raw-HTML escaping in rendered markdown.
 - [ ] **Phase 69: Structure and React patterns** (SPE-52321, PRs #301 and #302) - `@/` imports in lib/auth, README, untracked swarm state, root error boundaries, shared `pad`. #302 merged 2026-12-19; #301 open.
 - [ ] **Phase 70: Rsbuild parity build wired** (SPE-52461, PR #303, open) - `build:rsbuild` script and CI step; Next stays the production build (owner decision 2026-12-19).
 
@@ -25,7 +25,9 @@
 
 **Gate exception (owner, 2026-12-19, recorded):** PR #305 is review infrastructure, not a code phase. Claude flagged inherent five-bot design findings (provider keys exposed to the pinned driver step; prompt-injection risk of an LLM-gated merge), so the owner directed merging #305 by override (CI green, review 4/5) to unblock code reviews. This written exception applies to #305 only; no exception applies to code PRs #296-#304.
 
-**Merge criteria (owner HITL, 2026-12-19):** genuine Muse Review 5/5 on the PR's current head + code CI green (`lint, typecheck, test, build`; `security-standard` on #297) + active `Vercel – spectrumwebco-marketing` deployment check. Branch protection is absent (verified 404 "Branch not protected"), so there are no required status checks. The legacy `Vercel – spectrum-web-co` check (Account is blocked) is out of scope; when it is the only failing check a PR merges at 5/5 + green code CI (done for #296, #299, #302).
+**Merge criteria (owner HITL, 2026-12-19):** genuine Muse Review 5/5 on the PR's current head + code CI green (`lint, typecheck, test, build`; `security-standard` on #297) + active `Vercel – spectrumwebco-marketing` deployment check. Branch protection is absent (verified 404 "Branch not protected"), so there are no required status checks. The legacy `Vercel – spectrum-web-co` check (Account is blocked) is out of scope; when it is the only failing check a PR merges at 5/5 + green code CI (done for #296, #299, #300, #302). Until branch protection exists, the repo owner performs the merge after checking the 5/5 verdict and green code CI.
+
+**Follow-up (tracked, issue #308):** harden the five-bot pipeline against the #305 design findings (least-privilege per-leg provider secrets; verdict provenance and prompt-injection controls) and enable branch protection on `main` requiring the Muse Review verdict check plus code CI checks.
 
 **Remaining order:** #297, #298 (after #296: resolve the package.json scripts conflict keeping `typecheck` and `test:coverage`), #300, #301 (after #296/#297: README typecheck reference), #303 (after #296/#298: package.json + ci.yml), #304 (this planning PR).
 
