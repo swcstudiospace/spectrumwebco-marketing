@@ -55,11 +55,17 @@ function versionsCovered(entry, name, report, lockPackages) {
  * An exception may list the packages and pinned versions it covers; anything else stays blocking.
  */
 export function classify(report, exceptions, lockPackages = {}) {
-  const excepted = new Map((exceptions?.advisories ?? []).map((entry) => [entry.id, entry]));
+  const advisories = Array.isArray(exceptions?.advisories) ? exceptions.advisories : [];
+  const excepted = new Map(
+    advisories
+      .filter((entry) => entry && typeof entry === "object" && typeof entry.id === "string")
+      .map((entry) => [entry.id, entry]),
+  );
   const seen = new Map();
   for (const [name, vuln] of Object.entries(report?.vulnerabilities ?? {})) {
+    if (!vuln || typeof vuln !== "object" || !Array.isArray(vuln.via)) continue;
     let position = 0;
-    for (const via of vuln.via ?? []) {
+    for (const via of vuln.via) {
       position += 1;
       if (typeof via !== "object" || via === null) continue;
       const id = advisoryId(via, position, name);
@@ -109,6 +115,9 @@ function main() {
   if (!exceptions || typeof exceptions !== "object" || Array.isArray(exceptions)) {
     fail(`exceptions file ${exceptionsPath} must be a JSON object`);
   }
+  if (exceptions.advisories !== undefined && !Array.isArray(exceptions.advisories)) {
+    fail(`exceptions file ${exceptionsPath}: advisories must be an array`);
+  }
   let lockPackages = {};
   try {
     const lock = JSON.parse(readFileSync(path.join(repoRoot, "package-lock.json"), "utf8"));
@@ -137,12 +146,15 @@ function main() {
   const { blocking, accepted, stale } = classify(auditReport, exceptions, lockPackages);
   for (const a of accepted) console.log(`excepted  ${a.id}  ${a.severity}  ${a.packages.join(", ")}`);
   for (const id of stale) console.log(`::warning::audit exception ${id} matches no advisory any more: remove it from docs/security/audit-exceptions.json`);
-  if (exceptions.recheckBy && new Date(exceptions.recheckBy) < new Date()) {
-    console.log(`::warning::audit exceptions were due for recheck on ${exceptions.recheckBy}: follow the recheck routine in ${exceptions.record}`);
+  const expired = Boolean(exceptions.recheckBy && new Date(exceptions.recheckBy) < new Date());
+  if (expired) {
+    console.error(`audit-gate: audit exceptions expired on ${exceptions.recheckBy}: recheck is required (see ${exceptions.record ?? "docs/security/dependency-exceptions.md"})`);
   }
   for (const a of blocking) console.error(`BLOCKING  ${a.id}  ${a.severity}  ${a.packages.join(", ")}  ${a.title}`);
-  if (blocking.length > 0) {
-    console.error(`audit-gate: ${blocking.length} high/critical advisory(ies) without an exception. Fix them, or record a reason in docs/security/audit-exceptions.json and ${exceptions.record}.`);
+  if (blocking.length > 0 || expired) {
+    if (blocking.length > 0) {
+      console.error(`audit-gate: ${blocking.length} high/critical advisory(ies) without an exception. Fix them, or record a reason in docs/security/audit-exceptions.json and ${exceptions.record}.`);
+    }
     process.exit(1);
   }
   console.log(`audit-gate: ok (${accepted.length} excepted high/critical advisory(ies))`);

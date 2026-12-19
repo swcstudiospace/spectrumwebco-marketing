@@ -55,6 +55,12 @@ describe("audit gate classify", () => {
     expect(out.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb"]);
   });
 
+  it("tolerates non-array advisories, null entries and null vulnerability entries", () => {
+    expect(classify(report, { advisories: "nope" }).blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb"]);
+    expect(classify(report, { advisories: [null, { id: "GHSA-bbbb-bbbb-bbbb" }] }).accepted.map((a) => a.id)).toEqual(["GHSA-bbbb-bbbb-bbbb"]);
+    expect(classify({ vulnerabilities: { weird: null } }, null).blocking).toEqual([]);
+  });
+
   it("keeps the highest severity when several packages carry the same advisory id", () => {
     const mixed = {
       vulnerabilities: {
@@ -175,5 +181,22 @@ describe("audit gate CLI exit codes", () => {
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(2);
     expect(res.stderr).toContain("invalid JSON");
+  });
+
+  it("exits 2 when advisories is not an array", () => {
+    const { run, exceptionsPath } = harness(highReport, JSON.stringify({ advisories: "nope" }));
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("advisories must be an array");
+  });
+
+  it("exits 1 when the exception record is past its recheck date", () => {
+    const { run, exceptionsPath } = harness(
+      "{\"vulnerabilities\":{}}",
+      JSON.stringify({ recheckBy: "2000-01-01", advisories: [] }),
+    );
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("audit exceptions expired on 2000-01-01");
   });
 });
