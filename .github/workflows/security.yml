@@ -43,15 +43,14 @@ jobs:
       audit-command: |
         set -euo pipefail
         git fetch --quiet --depth=1 origin main:refs/remotes/origin/main
-        if ! git cat-file -e origin/main:scripts/audit-gate.mjs 2>/dev/null; then
-          echo "::error::origin/main has no scripts/audit-gate.mjs; refusing to run a PR-head gate copy"
-          exit 2
-        fi
         trusted=.trusted-base
         mkdir -p "$trusted"
-        git show origin/main:scripts/audit-gate.mjs > "$trusted/audit-gate.mjs"
-        git show origin/main:docs/security/audit-exceptions.json > "$trusted/audit-exceptions.json"
-        git show origin/main:package-lock.json > "$trusted/package-lock.json"
+        for path in scripts/audit-gate.mjs docs/security/audit-exceptions.json package-lock.json; do
+          if ! git show "origin/main:$path" > "$trusted/$(basename "$path")" 2>/dev/null; then
+            echo "::error::origin/main has no $path; refusing to run with incomplete trusted inputs"
+            exit 2
+          fi
+        done
         node "$trusted/audit-gate.mjs" --exceptions "$trusted/audit-exceptions.json" --lockfile "$trusted/package-lock.json"
       runtime: node
       runtime-version: "24.22.1"
