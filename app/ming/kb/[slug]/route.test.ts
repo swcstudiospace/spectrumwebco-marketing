@@ -3,8 +3,13 @@ import { KB_HEADERS, listDocuments } from "@/lib/ming-kb";
 import { must } from "@/lib/must";
 import { GET } from "./route";
 
-// Next decodes the dynamic route segment before handing params.slug to the route handler.
-const call = (segment: string) => GET(new Request(`https://www.spectrumweb.co/ming/kb/${segment}`), { params: Promise.resolve({ slug: decodeURIComponent(segment) }) });
+// Next decodes the dynamic route segment before handing params.slug to the route handler. The URL keeps
+// the segment percent-encoded so dot segments such as "../package.json" reach the handler as params.slug
+// instead of being normalized away by the URL parser first.
+const call = (segment: string) =>
+  GET(new Request(`https://www.spectrumweb.co/ming/kb/${encodeURIComponent(segment)}`), {
+    params: Promise.resolve({ slug: decodeURIComponent(segment) }),
+  });
 
 describe("GET /ming/kb/[slug]", () => {
   it("serves a shipped document as markdown with the knowledge-base cache and robots headers", async () => {
