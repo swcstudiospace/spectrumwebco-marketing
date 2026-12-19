@@ -16,13 +16,13 @@ progress:
   completed_plans: 0
   percent: 0
   progress_basis: "v2.3 phases 64-70; one plan per phase, so total_plans = total_phases and completed_plans = completed_phases; a phase and its plan count as complete only when every PR for that phase has merged (phase 69 needs both #301 and #302); percent = completed_phases / total_phases. As of 2026-12-19 none of #296-#303 has merged, so 0/7 is current: the integration-worktree pass under 'Verified this run' is a local pre-merge check, not merged work, and PR #305 is not a v2.3 phase PR (it is recorded as a gate deviation, not completed work)"
-progress_migration: "2026-12-19: counters reset for v2.3 (phases 64-70); current_phase moved from 39 (v2.2) to 64 (first v2.3 phase); v2.2 bookkeeping moved to previous_milestone_progress unchanged except total_plans: the old value 1 was impossible next to completed_plans 44, the true v2.2 plan total was never recorded, so it is null (unknown)"
+progress_migration: "2026-12-19: counters reset for v2.3 (phases 64-70); current_phase moved from 39 (v2.2) to 64 (first v2.3 phase); v2.2 bookkeeping moved to previous_milestone_progress unchanged. Its total_plans: 1 is kept as recorded, but it cannot be right next to completed_plans 44, and the true v2.2 plan total was never recorded, so read it as a known bookkeeping error, not a plan count"
 previous_milestone_progress:
   milestone: v2.2
   archived: 2026-11-28
   total_phases: 31
   completed_phases: 18
-  total_plans: null
+  total_plans: 1
   completed_plans: 44
   percent: 58
   progress_basis: historical_execution_bookkeeping_not_current_verification
@@ -42,12 +42,10 @@ current_phase_name: Lint and typecheck gate integrity
 
 **Verified this run:**
 - PRs #296-#304 open, mergeable; per-PR CI `lint, typecheck, test, build` green (security-standard green on #297); Muse Review failing with 429 Subscription quota exhausted (resets 2026-12-21T00:00:00Z); fallback legs Qwen/OpenRouter failing.
-- Integration worktree merging #296→#304 on db3eb75 (one package.json scripts conflict between #296 and #298 resolved): `npm ci` exit 0, `npx rslint` exit 0 (3 warnings, 0 errors), `npm run typecheck` exit 0 on Node 24.22.1, targeted rstest (`scripts/audit-gate`, `app/api/case-studies`, `app/ming/kb`, `app/news/feed.json`, `lib/csp`, `lib/blog`) 60 tests, 0 failures. Local ESLint run did not finish under host load (CI green on every PR). This was a local pre-merge check: nothing from #296-#304 is on `main`, so v2.3 has no merged phase work yet (progress 0/7). The 3 rslint warnings were measured with #296 merged into the worktree, so they are a post-Phase-64 count on the combined tree, not the 20-warning db3eb75 baseline; they are not yet attributed to a PR and count against Phase 64's zero-warning criterion (ROADMAP.md Phase 64).
+- Integration worktree merging #296→#304 on db3eb75 (one package.json scripts conflict between #296 and #298 resolved): `npm ci` exit 0, `npx rslint` exit 0 (3 warnings, 0 errors), `npm run typecheck` exit 0 on Node 24.22.1, targeted rstest (`scripts/audit-gate`, `app/api/case-studies`, `app/ming/kb`, `app/news/feed.json`, `lib/csp`, `lib/blog`) 60 tests, 0 failures. Local ESLint run did not finish under host load (CI green on every PR). This was a local pre-merge check: nothing from #296-#304 is on `main`, so v2.3 has no merged phase work yet (progress 0/7). The 3 rslint warnings count against Phase 64's zero-warning criterion; ROADMAP.md Phase 64 is the single source for that criterion and its status (not met).
 - Merge order: #296 first (README in #301 references `npm run typecheck`), then #297, #298 (resolve package.json conflict on its branch and re-review), #299, #300, #301, #302, #303, #304.
 
-**Tracking programmed:**
-- Linear: milestone issue SPE-52315 retitled "(phases 64-70)" and description updated; phase issues SPE-52316–SPE-52321 + SPE-52461 each have sub-issues (25 total, SPE-52536–SPE-52560) and a status comment with PR/CI/blocker evidence; SPE-52321 moved to In Review.
-- Notion Agent Task Graph: milestone row 43bbc1a0-c7ae-814c-b394-d3bb5fc03b86 updated (Level=Task, title phases 64-70, Linear/Repo/Priority/Issue Type, Sub-Items = 7 phase rows); 7 phase rows updated (Level=Issue, Parent Item, Linear URL/State, PR URL/#, PR State Open, Checks Blocked, Repo, Branch, Priority, Issue Type, Sub-Items = 25 sub-issue rows); 25 sub-issue rows created (Level=Sub-Issue, parent = phase row, Linear URL, PR, Branch, Priority, Issue Type); v2.2 milestone row 41cbc1a0-c7ae-81b8-9fa2-d7b6369d7be1 updated and its 16 phase issues SPE-34646–SPE-34661 mirrored as Level=Issue rows.
+**Tracking:** Linear (milestone SPE-52315) and the Notion Agent Task Graph are the source of truth for tracker state; this file does not record it.
 
 **Gate deviation (2026-12-19, open):** PR #305 (e948d32: REVIEWER_REF d88edb35, Claude/DeepSeek env keys, MUSE_SECURITY_AI_HIERARCHY=on) was merged by explicit owner override at 4/5 with Claude's five-bot design findings open. That merge went around the review gate this file requires, so it is not recorded as completed work. No written gate exception is recorded for it: it is a deviation, not an approved exception. Remediation is tracked as ROADMAP.md v2.3 item "Remediation: PR #305 gate deviation" (a follow-up PR that resolves those findings and passes Muse Review at 5/5 with every required check green); the deviation stays open until that item merges. It grants no exception to PRs #296-#304, which are re-pushed with main merged so their reviews use the five-bot hierarchy.
 
