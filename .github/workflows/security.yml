@@ -52,7 +52,10 @@ jobs:
         set -euo pipefail # fail closed if any trusted input is missing
         base_sha="$(node -e 'const fs=require("node:fs");const e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));const p=e.pull_request;process.stdout.write((p&&p.base&&p.base.sha)||process.env.GITHUB_SHA||"")')"
         if [ -z "$base_sha" ]; then echo "::error::cannot resolve the base commit"; exit 2; fi
-        git fetch --quiet --no-tags --depth=1 origin "$base_sha"
+        if ! git fetch --quiet --no-tags --depth=1 origin "$base_sha"; then
+          echo "::error::cannot fetch base commit $base_sha"
+          exit 2
+        fi
         trusted=.trusted-base
         mkdir -p "$trusted"
         for path in scripts/audit-gate.mjs docs/security/audit-exceptions.json package-lock.json; do
