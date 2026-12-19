@@ -3,7 +3,7 @@ gsd_state_version: "1.0"
 milestone: v2.3
 milestone_name: Code Quality SOTA
 status: Executing (PR #305 five-bot review merged by owner override; PRs #296-#304 re-pushed for five-bot reviews)
-stopped_at: "2026-12-19 v2.3 PRs #296-#304 at green CI; Muse Review 429 quota resets 2026-12-21T00:00:00Z; HITL: hold and merge at genuine 5/5 after reset"
+stopped_at: "2026-12-19 v2.3 PRs #296-#304 at green CI; Muse Review 429 quota resets 2026-12-21T00:00:00Z; HITL: hold, no merge until Muse Review reports 5/5 on the PR's current head with every required check green (an unavailable, failing or stale review is not a pass)"
 last_updated: "2026-12-19T17:17:31Z"
 last_activity: 2026-12-19
 last_activity_desc: Five-bot Muse Review enabled via PR #305 (owner override, e948d32); PRs #296-#304 re-pushed for Claude/DeepSeek reviews; code PRs merge at 5/5 + green CI
@@ -15,6 +15,20 @@ progress:
   completed_plans: 0
   percent: 0
 progress_basis: v2.3_phases_64_70_one_pr_per_phase_merged_counts_as_complete
+progress_migration: "2026-12-19: counters reset for v2.3 (phases 64-70); current_phase moved from 39 (v2.2) to 64 (first v2.3 phase); v2.2 bookkeeping kept unchanged in previous_milestone_progress"
+previous_milestone_progress:
+  milestone: v2.2
+  archived: 2026-11-28
+  total_phases: 31
+  completed_phases: 18
+  total_plans: 1
+  completed_plans: 44
+  percent: 58
+  progress_basis: historical_execution_bookkeeping_not_current_verification
+  current_refresh_phase: 34
+  current_refresh_status: gaps_found
+  current_phase: 39
+  current_phase_name: Production SMS Enablement
 current_phase: 64
 current_phase_name: Lint and typecheck gate integrity
 ---
@@ -23,7 +37,7 @@ current_phase_name: Lint and typecheck gate integrity
 
 ## v2.3 Code Quality SOTA — PRs #296-#304, tracking and HITL (2026-12-19)
 
-**HITL decision (owner, 2026-12-19):** hold PRs #296-#304 at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each at genuine 5/5 + all green CI. The blocked legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is out of scope; code CI + the active `Vercel – spectrumwebco-marketing` deployment check count as green.
+**HITL decision (owner, 2026-12-19):** hold PRs #296-#304 at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each only when Muse Review reports a genuine 5/5 on the PR's current head and every required check is green. While Muse Review is unavailable or failing (429, fallback legs failing, any score below 5/5), the PR stays open; nobody merges around the review. The legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is not excluded by these notes: if it is a required check, the PRs wait until the owner restores the account or changes branch protection in the repository settings. Planning notes record decisions; they grant no gate exception.
 
 **Verified this run:**
 - PRs #296-#304 open, mergeable; per-PR CI `lint, typecheck, test, build` green (security-standard green on #297); Muse Review failing with 429 Subscription quota exhausted (resets 2026-12-21T00:00:00Z); fallback legs Qwen/OpenRouter failing.
@@ -34,7 +48,7 @@ current_phase_name: Lint and typecheck gate integrity
 - Linear: milestone issue SPE-52315 retitled "(phases 64-70)" and description updated; phase issues SPE-52316–SPE-52321 + SPE-52461 each have sub-issues (25 total, SPE-52536–SPE-52560) and a status comment with PR/CI/blocker evidence; SPE-52321 moved to In Review.
 - Notion Agent Task Graph: milestone row 43bbc1a0-c7ae-814c-b394-d3bb5fc03b86 updated (Level=Task, title phases 64-70, Linear/Repo/Priority/Issue Type, Sub-Items = 7 phase rows); 7 phase rows updated (Level=Issue, Parent Item, Linear URL/State, PR URL/#, PR State Open, Checks Blocked, Repo, Branch, Priority, Issue Type, Sub-Items = 25 sub-issue rows); 25 sub-issue rows created (Level=Sub-Issue, parent = phase row, Linear URL, PR, Branch, Priority, Issue Type); v2.2 milestone row 41cbc1a0-c7ae-81b8-9fa2-d7b6369d7be1 updated and its 16 phase issues SPE-34646–SPE-34661 mirrored as Level=Issue rows.
 
-**Update (2026-12-19):** PR #305 merged by explicit owner override (e948d32) with REVIEWER_REF d88edb35, Claude/DeepSeek env keys and MUSE_SECURITY_AI_HIERARCHY=on; the workflow PR reviewed 4/5 because Claude flagged inherent five-bot design findings. PRs #296-#304 are being re-pushed with main merged so their reviews use the five-bot hierarchy.
+**Update (2026-12-19):** PR #305 merged by explicit owner override (e948d32) with REVIEWER_REF d88edb35, Claude/DeepSeek env keys and MUSE_SECURITY_AI_HIERARCHY=on; the workflow PR reviewed 4/5 and Claude's five-bot design findings stayed open. This is recorded as history: the override applied to #305 alone, is not a precedent and grants no exception to PRs #296-#304. PRs #296-#304 are being re-pushed with main merged so their reviews use the five-bot hierarchy.
 
 **Resume:** see ROADMAP.md v2.3 "Resume after the quota reset".
 
@@ -43,7 +57,9 @@ current_phase_name: Lint and typecheck gate integrity
 See: .planning/PROJECT.md (updated 2026-10-13)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Milestone v2.2 Live Launch. Phase 44 (Just Ming: Drop the Repeated SI Host Phrasing) is on production (PR #33, `5bdc8fb`) and both PALs were re-provisioned on 2026-10-14 so live calls get the Ming-only wording (WORD-03). The owner still grades the spoken greeting on the phase 40 call and decides the D-14 kept metadata. Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14 and verified with one open item, Ming's spoken wording, which is observed on the phase 40 call. Phase 39 (Production SMS Enablement) needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) shipped as PR #31 (`f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
+**Current focus:** Milestone v2.3 Code Quality SOTA (phases 64-70, PRs #296-#304); see the v2.3 section above and ROADMAP.md.
+
+**Archived v2.2 focus (historical, as recorded before the 2026-11-28 archive):** Phase 44 (Just Ming: Drop the Repeated SI Host Phrasing) is on production (PR #33, `5bdc8fb`) and both PALs were re-provisioned on 2026-10-14 so live calls get the Ming-only wording (WORD-03). The owner still grades the spoken greeting on the phase 40 call and decides the D-14 kept metadata. Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14 and verified with one open item, Ming's spoken wording, which is observed on the phase 40 call. Phase 39 (Production SMS Enablement) needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) shipped as PR #31 (`f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
 
 ## Current Position
 
@@ -51,6 +67,10 @@ Milestone: v2.3 Code Quality SOTA (phases 64-70); v2.2 Live Launch completed and
 Phase: 64 — Lint and typecheck gate integrity (PR #296), first in merge order
 Status: Executing — PRs #296-#304 re-pushed for five-bot Muse Review; merge each at genuine 5/5 + green CI
 Last activity: 2026-12-19 — Five-bot Muse Review enabled via PR #305 (owner override, e948d32)
+
+## Archived v2.2 Live Launch record (historical, not the current position)
+
+The sections from here to Performance Metrics record v2.2 work before the milestone was archived on 2026-11-28. Their open items are carried deferrals; the current milestone is v2.3 (above).
 
 ### Phase 34 evidence refresh — no transition
 

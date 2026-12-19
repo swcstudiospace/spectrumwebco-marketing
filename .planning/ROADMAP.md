@@ -23,12 +23,12 @@
 
 **Blocker (2026-12-19):** Muse Review returns 429 "Subscription quota exhausted", window resets 2026-12-21T00:00:00Z; the Qwen and OpenRouter fallback legs fail too. All real CI is green; PRs wait for the Muse verdict.
 
-**HITL (2026-12-19, owner):** Hold the PRs at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each at a genuine 5/5 with all CI green. The blocked legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is out of scope; code CI plus the passing active `Vercel – spectrumwebco-marketing` deployment check count as green.
+**HITL (2026-12-19, owner):** Hold the PRs at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each only at a genuine 5/5 on the PR's current head with every required check green. The legacy Vercel check (`Vercel – spectrum-web-co`) fails because the account is blocked; this document does not exclude it. If it is a required check, the PRs wait until the owner restores the account or changes branch protection in the repository settings. Planning text records decisions; it is not merge authority and grants no gate exception.
 
-**Update (2026-12-19, owner override):** PR #305 enabled the five-bot review hierarchy on main (REVIEWER_REF d88edb35; Muse > Claude > DeepSeek > Qwen > OpenRouter; MUSE_SECURITY_AI_HIERARCHY=on; CI green). Claude raised inherent five-bot design findings on the workflow PR, so #305 merged by explicit owner override (same as org .github #60 and katalyst #52/#53). PRs #296-#304 are now re-pushed with main merged in so their reviews run the five-bot hierarchy; each code PR still merges only at genuine 5/5 + green CI. The legacy Vercel `spectrum-web-co` check is not a code gate: it is excluded only by the owner-approved HITL exception above (blocked account), and no other required check may be skipped or overridden.
+**Update (2026-12-19, owner override):** PR #305 enabled the five-bot review hierarchy on main (REVIEWER_REF d88edb35; Muse > Claude > DeepSeek > Qwen > OpenRouter; MUSE_SECURITY_AI_HIERARCHY=on; CI green). Claude's five-bot design findings on the workflow PR stayed open, and #305 merged by explicit owner override (same as org .github #60 and katalyst #52/#53). That merge was a break from this milestone's "no gate weakened" rule, recorded here as history: it applied to #305 alone, is not a precedent and grants no exception to PRs #296-#304. Those PRs are now re-pushed with main merged in so their reviews run the five-bot hierarchy; each merges only at genuine 5/5 with every required check green, and no required check may be skipped or overridden.
 
 **Resume after the quota reset:**
-1. For each PR in phase order — #296 (64), #297 (65), #298 (66), #299 (67), #300 (68), #301 and #302 (69), #303 (70), #304 (planning) — run Muse Review (`gh workflow run muse-review.yml -f pr_number=<n>`) and wait for the `Ultrathink Muse Review` check to show 5/5 with the PR's CI green; the gate arms auto-merge at genuine 5/5 + green CI.
+1. For each PR in phase order — #296 (64), #297 (65), #298 (66), #299 (67), #300 (68), #301 and #302 (69), #303 (70), #304 (planning) — run Muse Review (`gh workflow run muse-review.yml -f pr_number=<n>`) and wait for the `Ultrathink Muse Review` check to report a 5/5 verdict on the PR's current head with every required check green; the gate arms auto-merge only then. While Muse Review is unavailable or failing (429, fallback legs failing, any score below 5/5, or a verdict for an older head), the PR stays open: a missing, failed or stale review is never a pass, and no one merges around it.
 2. #296 and #298 both insert into the `package.json` scripts block: after #296 merges, resolve the one-hunk conflict on #298's branch (merge main in, keep both `typecheck` and `test:coverage`), push, and let Muse Review re-run before merging #298. The rest merge cleanly in that order (verified in an integration worktree: `npm ci` exit 0, rslint exit 0 with 3 pre-existing warnings, `npm run typecheck` exit 0 on Node 24.22.1, targeted rstest 60/60). README in #301 refers to `npm run typecheck` from #296, so #296 goes first.
 3. Merge with merge commits (matching the repo's history); no direct pushes to `main`, no gate weakened.
 
@@ -97,6 +97,8 @@ Full phase detail, success criteria and the progress table: [milestones/v2.1-ROA
 </details>
 
 ### ✅ v2.2 Live Launch (completed and archived 2026-11-28)
+
+Historical record: this section is the archived v2.2 plan. The current milestone is v2.3 (above); open owner-live rows below are carried deferrals, not current work.
 
 **Milestone Goal:** Land the remaining code fixes, then put Ming in front of real visitors by re-provisioning both PALs, enabling production texts with double opt-in and grading every deferred v2.0 and v2.1 live verification in one live session on real devices and real email.
 
