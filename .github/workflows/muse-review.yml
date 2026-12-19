@@ -222,13 +222,13 @@ jobs:
         run: bun install --frozen-lockfile
 
       # Fallback review bots (five-bot hierarchy: Muse > Claude > DeepSeek >
-      # Qwen > OpenRouter; docs/three-bot-review.md). Claude and DeepSeek are
-      # API-key providers called directly by the driver (no CLI install). This
-      # template inlines its installs, as the Muse binary step above does; the
-      # same logic ships as the composites
-      # actions/install-qwen-cli, actions/install-omp-cli and actions/qwen-auth
-      # for org workflows that check out ./.org-ci. Nothing these steps write
-      # lands in the workspace, so the exclude list above needs no additions.
+      # Qwen > OpenRouter). Claude and DeepSeek are API-key providers called
+      # directly by the driver (no CLI install). This template inlines its
+      # installs, as the Muse binary step above does; the same logic ships as
+      # the composites actions/install-qwen-cli, actions/install-omp-cli and
+      # actions/qwen-auth for org workflows that check out ./.org-ci. Nothing
+      # these steps write lands in the workspace, so the exclude list above
+      # needs no additions.
       - name: Install Qwen CLI
         env:
           QWEN_VERSION: "0.28.6"
@@ -319,6 +319,13 @@ jobs:
       # the PR branch, verdict check run, then GitHub auto-merge. Exit 0 only
       # when the PR merged or auto-merge is armed on a passing gate.
       - name: Run Muse review + fix loop
+        # Secrets reach this step only for same-repository heads: the job `if:`
+        # admits a pull_request only when head.repo.full_name == repository
+        # (no pull_request_target anywhere), so fork PRs never run here. The
+        # step executes the pinned reviewer source at REVIEWER_REF only, never
+        # target-tree code; the driver parses model output as data (never
+        # shell) and redacts credentials from errors.
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           MUSE_OAUTH_TOKEN: ${{ secrets.MUSE_OAUTH_TOKEN }}
           GH_TOKEN: ${{ github.token }}
@@ -333,21 +340,18 @@ jobs:
           # can land before the secrets do.
           MUSE_BOT_APP_ID: ${{ secrets.MUSE_BOT_APP_ID }}
           MUSE_BOT_PRIVATE_KEY: ${{ secrets.MUSE_BOT_PRIVATE_KEY }}
-          # Five-bot review hierarchy (swcstudiospace/.github
-          # docs/three-bot-review.md): Muse > Claude > DeepSeek > Qwen >
+          # Five-bot review hierarchy: Muse > Claude > DeepSeek > Qwen >
           # OpenRouter; ordered fallback, sticky per run. Claude and DeepSeek
-          # call their APIs; a leg whose secret is absent skips cleanly.
-          # Secret exposure is bounded by the job guard above: this workflow
-          # never uses pull_request_target, and the `if:` admits a pull_request
-          # only from a same-repository head (the author already has write
-          # access), so fork PRs never receive these secrets. The step runs
-          # only the pinned reviewer source at REVIEWER_REF, never target-tree
-          # code, with this env. QWEN_AUTH_JSON is consumed by its own install
-          # step above.
+          # call their APIs; a leg whose secret is absent skips cleanly. All
+          # provider keys are scoped to this single step because the pinned
+          # driver picks the leg at runtime. QWEN_AUTH_JSON is consumed by its
+          # own install step above.
           ULTRATHINK_REVIEW_HIERARCHY: "on"
           MUSE_SECURITY_AI_HIERARCHY: "on"
-          ULTRATHINK_CLAUDE_REVIEW_MODEL: ${{ vars.ULTRATHINK_CLAUDE_REVIEW_MODEL || 'claude-haiku-5-5' }}
-          ULTRATHINK_DEEPSEEK_REVIEW_MODEL: ${{ vars.ULTRATHINK_DEEPSEEK_REVIEW_MODEL || 'deepseek-v4-flash-vision-exp' }}
+          # Operator overrides; when unset (empty) the driver applies its
+          # built-in defaults and logs the leg + model that served each round.
+          ULTRATHINK_CLAUDE_REVIEW_MODEL: ${{ vars.ULTRATHINK_CLAUDE_REVIEW_MODEL }}
+          ULTRATHINK_DEEPSEEK_REVIEW_MODEL: ${{ vars.ULTRATHINK_DEEPSEEK_REVIEW_MODEL }}
           ULTRATHINK_OPENROUTER_MODEL: ${{ vars.ULTRATHINK_OPENROUTER_MODEL || 'meta/muse-ember-1.1:free' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
