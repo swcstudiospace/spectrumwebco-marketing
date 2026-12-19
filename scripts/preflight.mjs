@@ -56,7 +56,7 @@ for (const outbound of [false, true]) {
   console.log(`ok ${step}: about ${tokens} tokens`);
 }
 
-for (const [step, args] of [["lint", ["run", "lint"]], ["typecheck:convex", ["run", "typecheck:convex"]], ["test", ["test"]], ["build", ["run", "build"]]]) {
+for (const [step, args] of [["lint", ["run", "lint"]], ["lint:eslint", ["run", "lint:eslint"]], ["typecheck", ["run", "typecheck"]], ["typecheck:convex", ["run", "typecheck:convex"]], ["test", ["test"]], ["build", ["run", "build"]]]) {
   const code = spawnSync("npm", args, { env, stdio: "inherit", shell: process.platform === "win32" }).status ?? 1;
   if (code !== 0) fail(step, code);
   console.log(`ok ${step}`);
