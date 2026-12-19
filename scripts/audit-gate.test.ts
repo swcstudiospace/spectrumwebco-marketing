@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -347,14 +346,24 @@ describe("audit gate CLI exit codes", () => {
     expect(res.stderr).toContain("advisories must be an array");
   });
 
-  it("exits 2 when versions is an empty object", () => {
+  it("blocks an exception whose versions object is empty", () => {
     const { run, exceptionsPath } = harness(
       highReport,
       JSON.stringify({ recheckBy: "2099-01-01", advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"], versions: {} }] }),
     );
     const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("versions do not match the exception's pinned allowlist");
+  });
+
+  it("exits 2 when recheckBy is earlier than reviewedOn", () => {
+    const { run, exceptionsPath } = harness(
+      highReport,
+      JSON.stringify({ reviewedOn: "2099-01-02", recheckBy: "2099-01-01", advisories: [] }),
+    );
+    const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(2);
-    expect(res.stderr).toContain("versions must be a non-empty object");
+    expect(res.stderr).toContain("recheckBy must not be earlier than reviewedOn");
   });
 
   it("treats the recheckBy date itself as valid and the previous day as expired", () => {
