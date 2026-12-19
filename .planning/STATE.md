@@ -1,12 +1,12 @@
 ---
 gsd_state_version: "1.0"
-milestone: v2.2
-milestone_name: Live Launch
-status: Awaiting next milestone
+milestone: v2.3
+milestone_name: Code Quality SOTA
+status: Executing (PRs open, waiting on Muse Review quota)
 stopped_at: "2026-11-21 Unit 6E audit (SPE-35597): verdict gaps_found; owner-live/human-needed rows stay blocked with resume commands; no hosting claim"
 last_updated: "2026-11-28T15:57:47.563Z"
-last_activity: 2026-11-28
-last_activity_desc: Milestone v2.2 completed and archived
+last_activity: 2026-12-19
+last_activity_desc: Milestone v2.3 opened; phases 64-70 are PRs #296-#303, CI green, Muse Review blocked until 2026-12-21
 state_head: cfb2b14fb31a2af057c5be2617a53f9621fa763e
 progress:
   total_phases: 31

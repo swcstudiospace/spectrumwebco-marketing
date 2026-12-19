@@ -5,6 +5,23 @@
 - ✅ **v2.0 All-in Embedded Room** — Phases 1-15 and 30-33 (shipped 2026-10-13 as an override closeout; its live checks carry into Live launch)
 - ✅ **v2.1 Immersive Call Experience** — Phases 22-29 (shipped 2026-10-12 as an override closeout; its live checks are acknowledged deferrals)
 - 🚧 **v2.2 Live Launch** — Phases 34-57 (in progress)
+- 🚧 **v2.3 Code Quality SOTA** — Phases 64-70 (started 2026-12-19; Linear SPE-52315)
+
+### 🚧 v2.3 Code Quality SOTA
+
+**Milestone Goal:** Raise spectrumwebco-marketing code quality and patterns to production-grade, enterprise-ready, measured against `swcstudiospace/.github` docs/enterprise-quality-baseline.md. Baseline at origin/main db3eb75: rslint 20 warnings, `tsc` and Convex `tsc` clean, 0 `any`, 0 ts-suppressions, 0 non-null assertions in production code. Each phase is one PR; merge only at a genuine Muse Review 5/5 with all CI green, no gate weakened.
+
+- [ ] **Phase 64: Lint and typecheck gate integrity** (SPE-52316, PR #296) - ESLint gate restored in CI, zero rslint warnings, `npm run typecheck`, `noImplicitReturns`.
+- [ ] **Phase 65: Repo health and supply-chain baseline** (SPE-52317, PR #297) - security-standard caller (audit gate, gitleaks, CodeQL), dependabot, CODEOWNERS, SECURITY.md; convex 1.52.0 / ws 8.23.1 / viem / semver lockfile fixes.
+- [ ] **Phase 66: Test infrastructure** (SPE-52318, PR #298) - report-only coverage, kb and news-feed route tests, nightly e2e.
+- [ ] **Phase 67: API boundary hardening** (SPE-52319, PR #299) - case-study PDF render memo. Narrowed after reading the code: the auth hooks and `SITE_SERVER_SECRET` accessors need no change.
+- [ ] **Phase 68: Web security headers and content sanitisation** (SPE-52320, PR #300) - enforced object/base CSP, report-only allow-list, raw-HTML escaping in rendered markdown.
+- [ ] **Phase 69: Structure and React patterns** (SPE-52321, PRs #301 and #302) - `@/` imports in lib/auth, README, untracked swarm state, root error boundaries, shared `pad`.
+- [ ] **Phase 70: Rsbuild parity build wired** (SPE-52461, PR #303) - `build:rsbuild` script and CI step; Next stays the production build (owner decision 2026-12-19).
+
+**Measured and deliberately left (evidence in the PR bodies):** typechecking `convex/**/*.test.ts` (type errors in `convex/outbound.test.ts`); retiring the `vitest` package (shim types fail `tsc`); `rspress build` as a CI step (did not exit within 150 s); honeypot, `useNarrow` and `MingRoom.tsx` extraction (live meeting room, needs a browser check); `noUncheckedIndexedAccess` (error count unmeasured); `lib/` folder restructure and `convex/lib` to `shared/` extraction (about 72 importers).
+
+**Blocker (2026-12-19):** Muse Review returns 429 "Subscription quota exhausted", window resets 2026-12-21T00:00:00Z; the Qwen and OpenRouter fallback legs fail too. All real CI is green; PRs wait for the Muse verdict.
 
 ## Phases
 
