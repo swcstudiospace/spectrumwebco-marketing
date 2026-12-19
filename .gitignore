@@ -8,6 +8,7 @@ dist/
 .vercel
 emails-preview
 .env*
+!.env.example
 
 # local MCP config (may hold keys)
 .mcp.json
@@ -33,6 +34,9 @@ gate.key
 /.gsd-id
 /.bg-shell/
 src/entries/generated/
+
+# Test coverage output
+coverage/
 
 # Review tooling output
 /.muse-review-artifacts/

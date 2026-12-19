@@ -1,0 +1,89 @@
+name: Security
+
+# Dependency audit, gitleaks secret scan and CodeQL, from the org reusable
+# security-standard workflow in swcstudiospace/.github (pinned to a full commit SHA).
+# The audit step is scripts/audit-gate.mjs: it fails on high or critical advisories that
+# are not recorded in docs/security/audit-exceptions.json (reasons and recheck routine:
+# docs/security/dependency-exceptions.md). The weekly schedule catches advisories that
+# are published against an unchanged lockfile.
+#
+# Pull requests from forks skip only the CodeQL job (it needs security-events: write);
+# the audit and secret-scan job runs for every PR, including forks. Enable a branch
+# protection rule requiring this workflow for same-repo PRs so the check is enforced
+# (tracked in issue #308).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 21 * * 1" # weekly Monday
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: security-standard
+    # GitHub's reusable-workflow validation requires callers to grant every permission a nested
+    # job declares even when codeql is disabled. GitHub downgrades GITHUB_TOKEN to read-only for
+    # pull_request events from forks regardless of this block, so fork PRs get no write token.
+    permissions:
+      contents: read
+      security-events: write
+    uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci reusable workflow pin
+    with:
+      dependency-audit: true
+      # The npm audit itself runs in the PR checkout: the copied gate script lives in
+      # .trusted-base/scripts/audit-gate.mjs and --root "$PWD" points it at the repo root, so
+      # npm audit sees the PR's lockfile. The gate script, exception list and --lockfile (used
+      # only to resolve pinned exception versions) come from the PR base commit (or the pushed
+      # commit on main), so a job queued across a main push still pins the same reviewed
+      # baseline, a PR cannot waive an advisory in the same PR that introduces it, and it cannot
+      # spoof a pinned version. Trusted inputs keep their directory structure under
+      # .trusted-base/. `npm ci --ignore-scripts` first proves the PR's lockfile resolves for a
+      # real install. Fail closed when the base commit is missing a trusted input.
+      audit-command: |
+        set -euo pipefail # fail closed if any trusted input is missing
+        base_sha="$(node -e 'const fs=require("node:fs");const e=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8"));const p=e.pull_request;process.stdout.write((p&&p.base&&p.base.sha)||process.env.GITHUB_SHA||"")')"
+        if [ -z "$base_sha" ]; then echo "::error::cannot resolve the base commit"; exit 2; fi
+        if ! git fetch --quiet --no-tags --depth=1 origin "$base_sha"; then
+          echo "::error::cannot fetch base commit $base_sha"
+          exit 2
+        fi
+        trusted=.trusted-base
+        mkdir -p "$trusted"
+        for path in scripts/audit-gate.mjs docs/security/audit-exceptions.json package-lock.json; do
+          mkdir -p "$trusted/$(dirname "$path")"
+          if ! git show "$base_sha:$path" > "$trusted/$path" 2>/dev/null; then
+            echo "::error::base commit $base_sha has no $path; refusing to run with incomplete trusted inputs"
+            exit 2
+          fi
+        done
+        npm ci --ignore-scripts --no-audit --no-fund >/dev/null
+        node "$trusted/scripts/audit-gate.mjs" --root "$PWD" --exceptions "$trusted/docs/security/audit-exceptions.json" --lockfile "$trusted/package-lock.json"
+      runtime: node
+      runtime-version: "24.22.1"
+      secret-scan: true
+      trusted-base: true
+      codeql: false
+      timeout-minutes: 30
+
+  codeql:
+    name: security-standard-codeql
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      security-events: write
+    uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci reusable workflow pin
+    with:
+      dependency-audit: false
+      secret-scan: false
+      codeql: true
+      codeql-languages: '["javascript-typescript"]'
+      timeout-minutes: 30

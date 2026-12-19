@@ -315,6 +315,33 @@ describe("audit gate CLI exit codes", () => {
     expect(res.stderr).toContain("duplicate advisory id");
   });
 
+  it("uses --root for the default lockfile and requires its path", () => {
+    const node = "node_modules/zod";
+    const reportWithNodes = JSON.stringify({
+      vulnerabilities: {
+        zod: {
+          severity: "high",
+          nodes: [node],
+          via: [{ ...advisory("GHSA-aaaa-aaaa-aaaa", "high"), name: "zod", dependency: "zod" }],
+        },
+      },
+    });
+    const { run, exceptionsPath } = harness(
+      reportWithNodes,
+      JSON.stringify({
+        recheckBy: "2099-01-01",
+        advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"], versions: { zod: ["3.25.76"] } }],
+      }),
+    );
+    expect(run(["--exceptions", exceptionsPath, "--root"]).status).toBe(2);
+    const root = path.join(path.dirname(exceptionsPath), "root");
+    mkdirSync(root, { recursive: true });
+    // The --root lockfile pins 3.25.76 (accepted); the repo lockfile has node_modules/zod at 4.6.7,
+    // so ignoring --root would exit 1 instead of 0.
+    writeFileSync(path.join(root, "package-lock.json"), JSON.stringify({ packages: { [node]: { version: "3.25.76" } } }));
+    expect(run(["--exceptions", exceptionsPath, "--root", root]).status).toBe(0);
+  });
+
   it("uses --lockfile for pinned-version checks", () => {
     const node = "node_modules/zod";
     const reportWithNodes = JSON.stringify({
