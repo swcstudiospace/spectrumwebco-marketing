@@ -3,6 +3,8 @@ export interface AuditAdvisory {
   severity: string;
   title: string;
   packages: string[];
+  vulnerable?: string[];
+  blockingReason?: string;
 }
 
 export interface AuditClassification {

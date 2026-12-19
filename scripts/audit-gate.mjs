@@ -25,27 +25,40 @@ const SEVERITY_RANK = { info: 0, low: 1, moderate: 2, high: 3, critical: 4 };
 
 /**
  * Advisory id from an advisory URL such as https://github.com/advisories/GHSA-xxxx-xxxx-xxxx.
- * Advisories without a url never collapse under one key: each gets a unique key from its source
- * fields and position, so an unidentified high/critical advisory cannot hide behind a moderate one.
+ * Advisories without a url key on their source id when present (the same advisory repeated under
+ * several dependents then merges); the package name is only a last-resort key.
  */
-function advisoryId(via, position, packageName) {
+function advisoryId(via, packageName) {
   const url = String(via?.url ?? "").split("/").filter(Boolean).pop();
   if (url) return url;
-  return `unidentified:${packageName}:${String(via?.source ?? via?.name ?? "advisory")}:${position}`;
+  const source = via?.source ?? via?.name;
+  if (source !== undefined && source !== null && String(source).trim() !== "") return `unidentified:${String(source)}`;
+  return `unidentified:${packageName}`;
 }
 
 /**
  * An exception may pin the vulnerable installed versions for a package: every node the audit
- * report flags for that package must resolve (in package-lock.json) to an allowed version, so a
- * later resolution carrying the same advisory stays blocking until re-reviewed.
+ * report flags for the advisory's vulnerable package must resolve (in the lockfile) to an allowed
+ * version, so a later resolution carrying the same advisory stays blocking until re-reviewed.
+ * The vulnerable package comes from the advisory's own via.name/via.dependency, never the outer
+ * dependent key that merely carries the advisory.
  */
-function versionsCovered(entry, name, report, lockPackages) {
-  const pinned = entry?.versions?.[name];
-  if (pinned === undefined) return true;
-  const allowed = new Set(Array.isArray(pinned) ? pinned : [pinned]);
-  const nodes = report?.vulnerabilities?.[name]?.nodes;
-  if (!Array.isArray(nodes) || nodes.length === 0) return false;
-  return nodes.every((node) => allowed.has(lockPackages?.[node]?.version));
+function versionsCovered(entry, advisory, report, lockPackages) {
+  const versions = entry?.versions;
+  if (versions === undefined) return true;
+  if (!versions || typeof versions !== "object") return false;
+  const pinnedNames = Object.keys(versions);
+  if (pinnedNames.length === 0) return false;
+  const names = new Set([...advisory.vulnerable, ...pinnedNames]);
+  for (const name of names) {
+    const pinned = versions[name];
+    if (pinned === undefined) return false;
+    const allowed = new Set(Array.isArray(pinned) ? pinned : [pinned]);
+    const nodes = report?.vulnerabilities?.[name]?.nodes;
+    if (!Array.isArray(nodes) || nodes.length === 0) return false;
+    if (!nodes.every((node) => allowed.has(lockPackages?.[node]?.version))) return false;
+  }
+  return true;
 }
 
 /**
@@ -64,20 +77,25 @@ export function classify(report, exceptions, lockPackages = {}) {
   const seen = new Map();
   for (const [name, vuln] of Object.entries(report?.vulnerabilities ?? {})) {
     if (!vuln || typeof vuln !== "object" || !Array.isArray(vuln.via)) continue;
-    let position = 0;
     for (const via of vuln.via) {
-      position += 1;
       if (typeof via !== "object" || via === null) continue;
-      const id = advisoryId(via, position, name);
+      const id = advisoryId(via, name);
+      const vulnerable =
+        typeof via.dependency === "string" && via.dependency.trim() !== ""
+          ? via.dependency
+          : typeof via.name === "string" && via.name.trim() !== ""
+            ? via.name
+            : name;
       const existing = seen.get(id);
       if (existing) {
         existing.packages.add(name);
+        existing.vulnerable.add(vulnerable);
         if ((SEVERITY_RANK[via.severity] ?? 0) > (SEVERITY_RANK[existing.severity] ?? 0)) {
           existing.severity = via.severity;
           existing.title = via.title;
         }
       } else {
-        seen.set(id, { id, severity: via.severity, title: via.title, packages: new Set([name]) });
+        seen.set(id, { id, severity: via.severity, title: via.title, packages: new Set([name]), vulnerable: new Set([vulnerable]) });
       }
     }
   }
@@ -88,12 +106,11 @@ export function classify(report, exceptions, lockPackages = {}) {
     const packages = [...advisory.packages].sort();
     const entry = excepted.get(advisory.id);
     const allowed = Array.isArray(entry?.packages) && entry.packages.length > 0 ? new Set(entry.packages) : undefined;
-    const covered =
-      entry !== undefined &&
-      allowed !== undefined &&
-      packages.every((name) => allowed.has(name)) &&
-      packages.every((name) => versionsCovered(entry, name, report, lockPackages));
-    (covered ? accepted : blocking).push({ ...advisory, packages });
+    const packageOk = entry !== undefined && allowed !== undefined && packages.every((name) => allowed.has(name));
+    const versionOk = packageOk && versionsCovered(entry, advisory, report, lockPackages);
+    const result = { ...advisory, packages, vulnerable: [...advisory.vulnerable].sort() };
+    if (packageOk && !versionOk) result.blockingReason = "versions do not match the exception's pinned allowlist";
+    (packageOk && versionOk ? accepted : blocking).push(result);
   }
   const stale = [...excepted.keys()].filter((id) => !seen.has(id));
   return { blocking, accepted, stale };
@@ -164,11 +181,21 @@ function main() {
   const { blocking, accepted, stale } = classify(auditReport, exceptions, lockPackages);
   for (const a of accepted) console.log(`excepted  ${a.id}  ${a.severity}  ${a.packages.join(", ")}`);
   for (const id of stale) console.log(`::warning::audit exception ${id} matches no advisory any more: remove it from docs/security/audit-exceptions.json`);
-  const expired = Boolean(exceptions.recheckBy && new Date(exceptions.recheckBy) < new Date());
-  if (expired) {
-    console.error(`audit-gate: audit exceptions expired on ${exceptions.recheckBy}: recheck is required (see ${exceptions.record ?? "docs/security/dependency-exceptions.md"})`);
+  let recheckProblem = null;
+  if (exceptions.recheckBy !== undefined) {
+    const recheck = typeof exceptions.recheckBy === "string" && /^\d{4}-\d{2}-\d{2}$/.test(exceptions.recheckBy) ? exceptions.recheckBy : null;
+    if (!recheck || Number.isNaN(Date.parse(`${recheck}T00:00:00Z`))) {
+      recheckProblem = `recheckBy ${JSON.stringify(exceptions.recheckBy)} is not a YYYY-MM-DD date`;
+    } else if (new Date().toISOString().slice(0, 10) > recheck) {
+      recheckProblem = `audit exceptions expired on ${recheck}: recheck is required (see ${exceptions.record ?? "docs/security/dependency-exceptions.md"})`;
+    }
   }
-  for (const a of blocking) console.error(`BLOCKING  ${a.id}  ${a.severity}  ${a.packages.join(", ")}  ${a.title}`);
+  const expired = Boolean(recheckProblem);
+  if (recheckProblem) console.error(`audit-gate: ${recheckProblem}`);
+  for (const a of blocking) {
+    const why = a.blockingReason ? ` (${a.blockingReason})` : "";
+    console.error(`BLOCKING  ${a.id}  ${a.severity}  ${a.packages.join(", ")}  ${a.title}${why}`);
+  }
   if (blocking.length > 0 || expired) {
     if (blocking.length > 0) {
       console.error(`audit-gate: ${blocking.length} high/critical advisory(ies) without an exception. Fix them, or record a reason in docs/security/audit-exceptions.json and ${exceptions.record}.`);

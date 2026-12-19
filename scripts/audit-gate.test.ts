@@ -105,6 +105,35 @@ describe("audit gate classify", () => {
     const missingNode = classify(withNodes, exceptions, {});
     expect(missingNode.accepted).toEqual([]);
     expect(missingNode.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa"]);
+    expect(missingNode.blocking[0].blockingReason).toContain("pinned allowlist");
+  });
+
+  it("checks pinned versions on the advisory's vulnerable package, not the dependent", () => {
+    const node = "node_modules/zod";
+    const via = { ...advisory("GHSA-aaaa-aaaa-aaaa", "high"), name: "zod", dependency: "zod" };
+    const chained = {
+      vulnerabilities: {
+        "@reown/appkit": { via: [via] },
+        zod: { nodes: [node], via: [] },
+      },
+    };
+    const exceptions = { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["@reown/appkit"], versions: { zod: ["3.25.76"] } }] };
+    expect(classify(chained, exceptions, { [node]: { version: "3.25.76" } }).accepted).toHaveLength(1);
+    const wrong = classify(chained, exceptions, { [node]: { version: "3.26.0" } });
+    expect(wrong.accepted).toEqual([]);
+    expect(wrong.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa"]);
+  });
+
+  it("merges unidentified advisories by source id regardless of via order", () => {
+    const unidentified = {
+      vulnerabilities: {
+        a: { via: [{ source: 7, title: "moderate one", severity: "moderate" }, { source: 8, title: "high one", severity: "high" }] },
+        b: { via: [{ source: 8, title: "high one", severity: "high" }] },
+      },
+    };
+    const out = classify(unidentified, { advisories: [] });
+    expect(out.blocking).toHaveLength(1);
+    expect(out.blocking[0].packages).toEqual(["a", "b"]);
   });
 });
 

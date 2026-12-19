@@ -7,8 +7,9 @@
       "id": "GHSA-mrhx-c7xc-m3w5",
       "packages": ["zod"],
       "versions": {
-        "zod": ["3.22.4", "3.25.76"]
+        "zod": ["3.25.76", "3.22.4"]
       },
+      "versionsNote": "exhaustive exact allowlist of vulnerable versions observed at recheck; any other resolved version stays blocking until the exception is rechecked",
       "reason": "No Reown or cdp-sdk release drops zod 3; reachable only in the visitor's own browser through the optional Reown relay. See the zod 3.x and Reown chain sections of the record."
     }
   ]
