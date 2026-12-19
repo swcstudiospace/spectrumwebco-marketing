@@ -2,7 +2,7 @@
 
 Date: 2026-12-19 (rechecked; first written 2026-11-19). Recheck by: **2027-01-19**, then monthly.
 
-Owner decision (phase 34 threat T-34-SC): upgrade every dependency that has an advisory fix, and accept the rest with a dated exception and a monthly recheck. This file is the exception record.
+Owner decision (phase 34 threat T-34-SC): upgrade every dependency that has an advisory fix, and accept the rest with a dated exception and a monthly recheck. This file is the exception record. The Security workflow runs the base-branch copy of `scripts/audit-gate.mjs` and this exception list against the PR lockfile (a minimal install check via `npm ci --ignore-scripts` runs first).
 
 ## Counts
 

@@ -5,14 +5,9 @@
   "advisories": [
     {
       "id": "GHSA-mrhx-c7xc-m3w5",
-      "packages": [
-        "zod"
-      ],
+      "packages": ["zod"],
       "versions": {
-        "zod": [
-          "3.25.76",
-          "3.22.4"
-        ]
+        "zod": ["3.25.76", "3.22.4"]
       },
       "versionsNote": "packages and versions are the exhaustive allowlist; any other package or resolved version stays blocking until the exception is rechecked (both 3.22.4 and 3.25.76 are the vulnerable nested copies already accepted in the record)",
       "reason": "No Reown or cdp-sdk release drops zod 3. The allowlisted copies are 3.22.4 (nested under @reown/appkit-wallet) and 3.25.76 (nested under @coinbase/cdp-sdk); both are in the advisory range <4.6.6 and sit on browser-only optional wallet paths. See the zod 3.x and Reown chain sections of the record."

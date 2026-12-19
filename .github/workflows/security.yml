@@ -39,7 +39,8 @@ jobs:
       # so its repoRoot (parent of its own directory) is the repo root and npm audit sees the PR's
       # lockfile. The gate script, exception list and --lockfile (used only to resolve pinned
       # exception versions) come from origin/main, so a PR cannot waive an advisory, weaken the
-      # gate, or spoof a pinned version. Fail closed when the base has no gate.
+      # gate, or spoof a pinned version. `npm ci --ignore-scripts` first proves the PR's lockfile
+      # resolves for a real install. Fail closed when the base has no gate.
       audit-command: |
         set -euo pipefail
         git fetch --quiet --depth=1 origin main:refs/remotes/origin/main
@@ -51,6 +52,7 @@ jobs:
             exit 2
           fi
         done
+        npm ci --ignore-scripts --no-audit --no-fund >/dev/null
         node "$trusted/audit-gate.mjs" --exceptions "$trusted/audit-exceptions.json" --lockfile "$trusted/package-lock.json"
       runtime: node
       runtime-version: "24.22.1"
