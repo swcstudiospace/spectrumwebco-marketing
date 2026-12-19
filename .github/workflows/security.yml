@@ -52,13 +52,15 @@ jobs:
         trusted=.trusted-base
         mkdir -p "$trusted"
         for path in scripts/audit-gate.mjs docs/security/audit-exceptions.json package-lock.json; do
-          if ! git show "$base_sha:$path" > "$trusted/$(basename "$path")" 2>/dev/null; then
+          mkdir -p "$trusted/$(dirname "$path")"
+          if ! git show "$base_sha:$path" > "$trusted/$path" 2>/dev/null; then
             echo "::error::base commit $base_sha has no $path; refusing to run with incomplete trusted inputs"
             exit 2
           fi
         done
+        cp "$trusted/scripts/audit-gate.mjs" "$trusted/audit-gate.mjs"
         npm ci --ignore-scripts --no-audit --no-fund >/dev/null
-        node "$trusted/audit-gate.mjs" --exceptions "$trusted/audit-exceptions.json" --lockfile "$trusted/package-lock.json"
+        node "$trusted/audit-gate.mjs" --exceptions "$trusted/docs/security/audit-exceptions.json" --lockfile "$trusted/package-lock.json"
       runtime: node
       runtime-version: "24.22.1"
       secret-scan: true
