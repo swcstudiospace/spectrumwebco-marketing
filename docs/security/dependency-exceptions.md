@@ -1,6 +1,6 @@
 # Dependency advisory exceptions
 
-Date: 2026-11-19. Recheck by: **2026-12-19**, then monthly.
+Date: 2026-12-19 (rechecked; first written 2026-11-19). Recheck by: **2027-01-19**, then monthly.
 
 Owner decision (phase 34 threat T-34-SC): upgrade every dependency that has an advisory fix, and accept the rest with a dated exception and a monthly recheck. This file is the exception record.
 
@@ -14,6 +14,26 @@ Owner decision (phase 34 threat T-34-SC): upgrade every dependency that has an a
 | After (this change) | 11 | 11 | 0 | 1 |
 
 GitHub withdrew the picomatch advisory GHSA-fc5q-39xc-vjpf on 2026-11-18, so `npm audit` no longer flags picomatch or the packages that were flagged only through it (vite, vitest, eslint tooling, the WalletConnect packages). The two Next.js advisories were fixed by the upgrade to next 16.4.6 in PR #262. The seven moderates removed here are minimatch and the six `typescript-eslint` / `@typescript-eslint/*` packages above it. The one remaining advisory is zod 3 (below).
+
+## Recheck 2026-12-19
+
+`npm audit --omit=dev` found three advisories that were not in this record, all fixable inside the current semver ranges, and one new moderate one. They were fixed with a lockfile-only update (`npm update convex ws viem semver --package-lock-only`); no `package.json` range changed:
+
+| Package | Advisory | From → to |
+|---|---|---|
+| convex (direct) | GHSA-qw8j-4xj7-6f28 (high), GHSA-9mw5-7p28-rvv4 (moderate): local-development CLI flaws, fixed in 1.48.0 | 1.46.0 → 1.52.0 |
+| ws (hoisted; pinned exactly by viem) | GHSA-37g9-w4hg-h9qr (high): memory exhaustion through unbounded pong replies | 8.21.0 → 8.23.1 (viem 2.57.13 → 2.58.14); nested copies 8.23.0 → 8.23.4 and 7.5.13 → 7.5.16 |
+| semver | GHSA-rfgr-cjwv-66j6 (moderate) | 6.3.1 → 6.3.2, 7.8.5 → 7.8.6 |
+
+`npm audit fix` was not used as is: it also moved `@solana/*` from 5.5.1 to 8.7.0 (a major) and `commander` to 15, which is a wallet-runtime change that needs its own review.
+
+The zod 3 chain below is unchanged and is the only high advisory the audit gate (`scripts/audit-gate.mjs`, ids in `docs/security/audit-exceptions.json`) accepts. The Reown project id in Vercel Production was not checked in this recheck.
+
+The exception entry lists the packages it covers; an advisory showing up on any other package is blocking until the record is updated.
+
+### viem 2.58.14 transitive stack (reviewed)
+
+The ws fix rides on viem 2.57.13 -> 2.58.14, which stays inside the existing semver range and also moves nested ox 0.14.59 -> 0.16.7 and adds mppx, fastslhdsa and @noble/post-quantum 0.4.1 to the lockfile. `npm audit --omit=dev` reports no advisory for ox, mppx, fastslhdsa or @noble/post-quantum, and `package.json` ranges are unchanged. This is the lockfile-only `npm update convex ws viem semver` above; the transitive additions are recorded here as the review note for that wallet-crypto dependency move. The convex 1.52.0 lockfile entry states engines.node >=22; package.json already requires ^24.22.1 (the Node 24.22.1 runtime in .nvmrc and CI), so this repo's floor is unchanged.
 
 ## Upgraded
 

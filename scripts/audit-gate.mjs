@@ -28,10 +28,10 @@ const SEVERITY_RANK = { info: 0, low: 1, moderate: 2, high: 3, critical: 4 };
  * Advisories without a url never collapse under one key: each gets a unique key from its source
  * fields and position, so an unidentified high/critical advisory cannot hide behind a moderate one.
  */
-function advisoryId(via, position) {
+function advisoryId(via, position, packageName) {
   const url = String(via?.url ?? "").split("/").filter(Boolean).pop();
   if (url) return url;
-  return `unidentified:${String(via?.source ?? via?.name ?? "advisory")}:${position}`;
+  return `unidentified:${packageName}:${String(via?.source ?? via?.name ?? "advisory")}:${position}`;
 }
 
 /**
@@ -62,7 +62,7 @@ export function classify(report, exceptions, lockPackages = {}) {
     for (const via of vuln.via ?? []) {
       position += 1;
       if (typeof via !== "object" || via === null) continue;
-      const id = advisoryId(via, position);
+      const id = advisoryId(via, position, name);
       const existing = seen.get(id);
       if (existing) {
         existing.packages.add(name);
@@ -116,7 +116,12 @@ function main() {
   } catch (error) {
     fail(`could not read package-lock.json: ${error instanceof Error ? error.message : String(error)}`);
   }
-  const run = spawnSync("npm", ["audit", "--omit=dev", "--json"], { cwd: repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const run = spawnSync("npm", ["audit", "--omit=dev", "--json"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    shell: process.platform === "win32",
+  });
   if (run.error) fail(`npm audit could not run: ${run.error.message}`);
   if (typeof run.stdout !== "string" || run.stdout.trim() === "") {
     fail(`npm audit produced no JSON report (exit ${run.status}): ${(run.stderr || "").slice(0, 500)}`);
