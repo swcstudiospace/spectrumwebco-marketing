@@ -3,13 +3,10 @@ import { KB_HEADERS, listDocuments } from "@/lib/ming-kb";
 import { must } from "@/lib/must";
 import { GET } from "./route";
 
-// Next decodes the dynamic route segment before handing params.slug to the route handler. The Request
-// URL carries the percent-encoded segment (the encoded form of a traversal input such as %2E%2E%2F), so
-// no raw "/" or ".." path segment reaches the URL parser; params.slug is the decoded value the handler must reject.
-const call = (segment: string) =>
-  GET(new Request(`https://www.spectrumweb.co/ming/kb/${encodeURIComponent(segment)}`), {
-    params: Promise.resolve({ slug: decodeURIComponent(segment) }),
-  });
+// Next decodes the dynamic route segment before handing params.slug to the route handler. These tests
+// call GET directly with the decoded value (traversal strings such as "../package.json" and their
+// percent-encoded forms) and a fixed Request URL, so the handler's own rejection is what is exercised.
+const call = (slug: string) => GET(new Request("https://www.spectrumweb.co/ming/kb/document"), { params: Promise.resolve({ slug }) });
 
 describe("GET /ming/kb/[slug]", () => {
   it("serves a shipped document as markdown with the knowledge-base cache and robots headers", async () => {
