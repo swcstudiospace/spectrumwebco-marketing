@@ -2,11 +2,11 @@
 gsd_state_version: "1.0"
 milestone: v2.3
 milestone_name: Code Quality SOTA
-status: "Blocked (HITL hold; PRs #296-#304 open at green CI, no merge until Muse Review reports 5/5 on each PR's current head with every required check green)"
-stopped_at: "2026-12-19 v2.3 PRs #296-#304 at green CI; Muse Review 429 quota resets 2026-12-21T00:00:00Z; HITL: hold, no merge until Muse Review reports 5/5 on the PR's current head with every required check green (an unavailable, failing or stale review is not a pass)"
+status: "Blocked (HITL hold; PRs #296-#304 open with CI green except the failing legacy Vercel check, no merge until Muse Review reports 5/5 on each PR's current head with every required check green)"
+stopped_at: "2026-12-19 v2.3 PRs #296-#304 with CI green except the failing legacy Vercel check; Muse Review 429 quota resets 2026-12-21T00:00:00Z; HITL: hold, no merge until Muse Review reports 5/5 on the PR's current head with every required check green (an unavailable, failing or stale review is not a pass)"
 last_updated: "2026-12-19T17:17:31Z"
 last_activity: 2026-12-19
-last_activity_desc: "PRs #296-#304 held at green CI pending Muse Review 5/5; PR #305 (e948d32) merged at 4/5 by owner override, an open gate deviation with Claude's design findings unresolved"
+last_activity_desc: "PRs #296-#304 held with CI green except the failing legacy Vercel check, pending Muse Review 5/5; PR #305 (e948d32) merged at 4/5 by owner override, an open gate deviation with Claude's design findings unresolved"
 state_head: e948d32de8992a1b142dae0997c91793f0b9a264
 progress:
   milestone: v2.3
@@ -38,7 +38,7 @@ current_phase_name: Lint and typecheck gate integrity
 
 ## v2.3 Code Quality SOTA — PRs #296-#304, tracking and HITL (2026-12-19)
 
-**HITL decision (owner, 2026-12-19):** hold PRs #296-#304 at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each only when Muse Review reports a genuine 5/5 on the PR's current head and every required check is green. While Muse Review is unavailable or failing (429, fallback legs failing, any score below 5/5), the PR stays open; nobody merges around the review. The legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is not excluded by these notes. Whether it is required has not been verified, so it counts as required until the `main` branch protection settings show otherwise: the PRs wait until that is confirmed, the owner restores the account, or the owner changes branch protection in the repository settings. #304 (this planning PR) passes the same gate; it merges last and independently, and #296-#303 do not wait for it. Planning notes record decisions; they grant no gate exception.
+**HITL decision (owner, 2026-12-19):** hold PRs #296-#304 with CI green except the failing legacy Vercel check; re-run Muse Review after 2026-12-21T00:00:00Z and merge each only when Muse Review reports a genuine 5/5 on the PR's current head and every required check is green. While Muse Review is unavailable or failing (429, fallback legs failing, any score below 5/5), the PR stays open; nobody merges around the review. The legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is not excluded by these notes. Whether it is required has not been verified, so it counts as required until the `main` branch protection settings show otherwise: the PRs wait until that is confirmed, the owner restores the account, or the owner changes branch protection in the repository settings. #304 (this planning PR) passes the same gate; it merges last and independently, and #296-#303 do not wait for it. Planning notes record decisions; they grant no gate exception.
 
 **Verified this run:**
 - PRs #296-#304 open, mergeable; per-PR CI `lint, typecheck, test, build` green (security-standard green on #297); Muse Review failing with 429 Subscription quota exhausted (resets 2026-12-21T00:00:00Z); fallback legs Qwen/OpenRouter failing.
@@ -66,7 +66,7 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 Milestone: v2.3 Code Quality SOTA (phases 64-70); v2.2 Live Launch completed and archived 2026-11-28
 Phase: 64 — Lint and typecheck gate integrity (PR #296), first in merge order
-Status: Blocked — HITL hold on PRs #296-#304 at green CI; merge each only at genuine Muse Review 5/5 + green required checks
+Status: Blocked — HITL hold on PRs #296-#304 with CI green except the failing legacy Vercel check; merge each only at genuine Muse Review 5/5 + green required checks
 Last activity: 2026-12-19 — PRs #296-#304 re-pushed for five-bot Muse Review; PR #305 override merge open as a gate deviation
 
 ## Archived v2.2 Live Launch record (historical, not the current position)
