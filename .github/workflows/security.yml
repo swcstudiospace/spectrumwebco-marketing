@@ -36,7 +36,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
-    uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci, main at 2026-12-19
+    uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci reusable workflow pin
     with:
       dependency-audit: true
       # The npm audit itself runs in the PR checkout: the copied gate script lives in .trusted-base/,
@@ -47,12 +47,13 @@ jobs:
       # resolves for a real install. Fail closed when the base has no gate.
       audit-command: |
         set -euo pipefail
-        git fetch --quiet --depth=1 origin +main:refs/remotes/origin/main
+        base_sha="${{ github.event.pull_request.base.sha || github.sha }}"
+        git fetch --quiet --depth=1 origin "$base_sha"
         trusted=.trusted-base
         mkdir -p "$trusted"
         for path in scripts/audit-gate.mjs docs/security/audit-exceptions.json package-lock.json; do
-          if ! git show "origin/main:$path" > "$trusted/$(basename "$path")" 2>/dev/null; then
-            echo "::error::origin/main has no $path; refusing to run with incomplete trusted inputs"
+          if ! git show "$base_sha:$path" > "$trusted/$(basename "$path")" 2>/dev/null; then
+            echo "::error::base commit $base_sha has no $path; refusing to run with incomplete trusted inputs"
             exit 2
           fi
         done

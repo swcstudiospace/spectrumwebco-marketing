@@ -4,9 +4,10 @@
 # individual PRs, and nothing is auto-merged. Every Dependabot PR goes through the
 # ordinary Muse Review gate (genuine 5/5 review score and all-green CI).
 #
-# The npm entry only reads package.json and package-lock.json; wallet libraries
-# (@reown/*, @tanstack/*) are pinned exactly on purpose, so their updates arrive
-# as reviewed single PRs rather than inside a group.
+# The npm entry only reads package.json and package-lock.json. Dependabot still opens
+# PRs for exact pins when a new release exists; the group exclude-patterns keep
+# @reown/* and @tanstack/* out of the grouped minor/patch PR so their updates (minor
+# and major alike) arrive as reviewed single PRs. Major updates are never grouped.
 version: 2
 updates:
   - package-ecosystem: "npm"
