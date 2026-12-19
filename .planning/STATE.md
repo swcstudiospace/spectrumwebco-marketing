@@ -2,15 +2,15 @@
 gsd_state_version: "1.0"
 milestone: v2.3
 milestone_name: Code Quality SOTA
-status: "Executing — five-bot Muse Review gate live (PR #305 owner exception); code PRs merge at a 5/5 gate verdict + green code CI"
-stopped_at: "2026-12-19 v2.3: #296, #299, #300, #302 merged at 5/5; #297, #298, #301, #303, #304 in progress"
-last_updated: "2026-12-19T19:11:49Z"
+status: "Executing — five-bot Muse Review gate live; merged #296/#299/#300/#302, open #297/#298/#301/#303/#304"
+stopped_at: "2026-12-19 v2.3: #296, #299, #300, #302 merged; #297, #298, #301, #303, #304 in progress"
+last_updated: "2026-12-19T19:18:34Z"
 last_activity: 2026-12-19
-last_activity_desc: "Five-bot Muse Review gate live; #296, #299, #300, #302 merged at 5/5 (claude-api leg); remaining v2.3 PRs under review"
+last_activity_desc: "Merged #296, #299, #300, #302 at 5/5 gate verdict (claude-api leg); #305 owner exception; issue #308 tracks hardening"
 state_head: 1dd657d9dbc3e9fd4932f6808f72ca139b3a848e
 progress:
   milestone: v2.3
-  total_phases: 7
+  total_phases: 7 # phases 64-70
   completed_phases: 3
   total_plans: 7 # phases 64-70
   completed_plans: 3
@@ -34,21 +34,12 @@ current_phase_name: Repo health and supply-chain baseline
 
 # Project State
 
-## v2.3 Code Quality SOTA — review pipeline and PR status (2026-12-19)
+## v2.3 Code Quality SOTA — status (2026-12-19)
 
-**Merged at a 5/5 Muse Review gate verdict + green code CI (2026-12-19; serving leg claude-api claude-haiku-5-5 while Muse's quota is exhausted):** #296 (phase 64, bcbe6af), #299 (phase 67, 5b3dd82), #300 (phase 68, 1dd657d), #302 (phase 69 part 1, 7776afa). Open: #297 (65), #298 (66), #301 (69), #303 (70), #304 (planning). #305 merged by explicit owner exception below.
-
-**Review pipeline:** PR #305 (merged e948d32) enabled the five-bot hierarchy (REVIEWER_REF d88edb35; Muse > Claude > DeepSeek > Qwen > OpenRouter; MUSE_SECURITY_AI_HIERARCHY=on; org secrets ANTHROPIC_API_KEY and DEEPSEEK_API_KEY). PRs #296-#304 were re-pushed with main merged in so the gate's Claude leg serves reviews while Muse's own leg returns 429 quota-exhausted; this is the configured leg order, not a change to the 5/5 requirement.
-
-**Gate exception (owner, 2026-12-19, recorded):** PR #305 is review infrastructure, not a code phase. Claude flagged inherent five-bot design findings (provider keys exposed to the pinned driver step; prompt-injection risk of an LLM-gated merge), so the owner directed merging #305 by override (CI green, review 4/5) to unblock code reviews. The exception applies to #305 only; code PRs #296-#304 have no exception.
-
-**Merge criterion (owner HITL, 2026-12-19):** a 5/5 verdict from the Muse Review gate on the PR's current head (whichever configured hierarchy leg serves it; #296, #299, #300 and #302 were served by claude-api claude-haiku-5-5) + code CI green (`lint, typecheck, test, build`; `security-standard` on #297) + active `Vercel – spectrumwebco-marketing` deployment check. Branch protection is absent (verified 404 "Branch not protected"), so no required status checks enforce this; the repo owner verifies and performs each merge and records it above. The legacy `Vercel – spectrum-web-co` check (Account is blocked) is out of scope per the owner HITL answer.
-
-**Process risk and follow-up (tracked, issue #308):** mitigate the five-bot pipeline's design risks (least-privilege per-leg provider secrets; verdict provenance and prompt-injection controls) and enable branch protection on `main` with required Muse Review + code CI checks. Until then each merge is owner-verified manually (merge record above); the LLM verdict is advisory to that human gate, not an autonomous merge authority.
-
-**Verification evidence:** on #296 CI, `npx rslint` exited 0 with 0 warnings (baseline 20 at db3eb75), ESLint 0 errors, `npm run typecheck` exit 0 on Node 24.22.1; integrated-tree targeted rstest 60/60.
-
-**Tracking:** Linear (milestone SPE-52315) and the Notion Agent Task Graph hold the item-level state.
+- Merged at 5/5 gate verdict (configured claude-api claude-haiku-5-5 leg while Muse's leg is quota-exhausted) + green code CI: #296 (bcbe6af), #299 (5b3dd82), #300 (1dd657d), #302 (7776afa). Legacy `Vercel – spectrum-web-co` check out of scope (owner HITL).
+- Merged by explicit owner exception, hardening tracked in issue #308: #305 (e948d32, five-bot Muse Review gate).
+- Open: #297 (65), #298 (66), #301 (69), #303 (70), #304 (planning).
+- `state_head` is the main commit this snapshot was taken against, not the PR head; `ROADMAP.md` holds the phase list and evidence.
 
 ## Project Reference
 

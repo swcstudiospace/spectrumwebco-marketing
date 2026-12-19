@@ -9,29 +9,19 @@
 
 ### 🚧 v2.3 Code Quality SOTA
 
-**Milestone Goal:** Raise spectrumwebco-marketing code quality and patterns to production-grade, enterprise-ready, measured against `swcstudiospace/.github` docs/enterprise-quality-baseline.md. Baseline at origin/main db3eb75: rslint 20 warnings, `tsc` and Convex `tsc` clean, 0 `any`, 0 ts-suppressions, 0 non-null assertions in production code. Each phase is one PR; code PRs merge only at a 5/5 verdict from the Muse Review gate on the PR's current head with all code CI green (legacy Vercel check out of scope; see below).
+**Milestone Goal:** Raise spectrumwebco-marketing code quality and patterns to production-grade, enterprise-ready, measured against `swcstudiospace/.github` docs/enterprise-quality-baseline.md. Baseline at origin/main db3eb75: rslint 20 warnings, `tsc` and Convex `tsc` clean, 0 `any`, 0 ts-suppressions, 0 non-null assertions in production code.
 
 - [x] **Phase 64: Lint and typecheck gate integrity** (SPE-52316, PR #296, merged 2026-12-19, bcbe6af) - ESLint gate restored in CI, rslint 20 warnings -> 0 (0 errors, `npm run lint` exit 0 in CI), `npm run typecheck`, `noImplicitReturns`.
 - [ ] **Phase 65: Repo health and supply-chain baseline** (SPE-52317, PR #297, open) - security-standard caller (audit gate, gitleaks, CodeQL), dependabot, CODEOWNERS, SECURITY.md; convex 1.52.0 / ws 8.23.1 / viem / semver lockfile fixes.
 - [ ] **Phase 66: Test infrastructure** (SPE-52318, PR #298, open) - report-only coverage, kb and news-feed route tests, nightly e2e.
-- [x] **Phase 67: API boundary hardening** (SPE-52319, PR #299, merged 2026-12-19, 5b3dd82) - case-study PDF render memo. Narrowed after reading the code: the auth hooks and `SITE_SERVER_SECRET` accessors need no change.
+- [x] **Phase 67: API boundary hardening** (SPE-52319, PR #299, merged 2026-12-19, 5b3dd82) - case-study PDF render memo.
 - [x] **Phase 68: Web security headers and content sanitisation** (SPE-52320, PR #300, merged 2026-12-19, 1dd657d) - enforced object/base CSP, report-only allow-list, raw-HTML escaping in rendered markdown.
 - [ ] **Phase 69: Structure and React patterns** (SPE-52321, PRs #301 and #302) - `@/` imports in lib/auth, README, untracked swarm state, root error boundaries, shared `pad`. #302 merged 2026-12-19; #301 open.
 - [ ] **Phase 70: Rsbuild parity build wired** (SPE-52461, PR #303, open) - `build:rsbuild` script and CI step; Next stays the production build (owner decision 2026-12-19).
 
-**Measured and deliberately left (evidence in the PR bodies):** typechecking `convex/**/*.test.ts` (type errors in `convex/outbound.test.ts`); retiring the `vitest` package (shim types fail `tsc`); `rspress build` as a CI step (did not exit within 150 s); honeypot, `useNarrow` and `MingRoom.tsx` extraction (live meeting room, needs a browser check); `noUncheckedIndexedAccess` (error count unmeasured); `lib/` folder restructure and `convex/lib` to `shared/` extraction (about 72 importers).
+**Deliberately left (evidence in PR bodies):** typechecking `convex/**/*.test.ts`; retiring the `vitest` package; `rspress build` in CI (did not exit within 150 s); honeypot, `useNarrow` and `MingRoom.tsx` extraction (needs a browser check); `noUncheckedIndexedAccess` (unmeasured); `lib/` restructure and `convex/lib` to `shared/` extraction (about 72 importers).
 
-**Review pipeline (2026-12-19):** PR #305 (merged e948d32, owner exception below) enabled the five-bot hierarchy (REVIEWER_REF d88edb35; Muse > Claude > DeepSeek > Qwen > OpenRouter; MUSE_SECURITY_AI_HIERARCHY=on; org secrets ANTHROPIC_API_KEY and DEEPSEEK_API_KEY). PRs #296-#304 were re-pushed with main merged in so the gate's Claude leg (`claude-api claude-haiku-5-5`) serves reviews while Muse's own leg returns 429 quota-exhausted. That is the configured leg order of the gate, not a relaxation of the 5/5 requirement.
-
-**Merge criterion (owner HITL, 2026-12-19):** a 5/5 verdict from the Muse Review gate on the PR's current head (whichever configured hierarchy leg served it; #296, #299, #300 and #302 were served by `claude-api claude-haiku-5-5`) + code CI green (`lint, typecheck, test, build`; `security-standard` on #297) + active `Vercel – spectrumwebco-marketing` deployment check. Branch protection is absent (verified 404 "Branch not protected"), so no required status checks exist; the repo owner verifies each merge and records it below. The legacy `Vercel – spectrum-web-co` check (Account is blocked) is out of scope per the owner HITL answer.
-
-**Merge record (owner-verified):** #296 bcbe6af, #299 5b3dd82, #300 1dd657d, #302 7776afa - each 5/5 via `claude-api claude-haiku-5-5`, code CI green, legacy Vercel check the only failing check. #305 e948d32 merged by explicit owner exception (below).
-
-**Gate exception (owner, 2026-12-19, recorded):** PR #305 is review infrastructure, not a code phase. Claude flagged inherent five-bot design findings (provider keys exposed to the pinned driver step; prompt-injection risk of an LLM-gated merge), so the owner directed merging #305 by override (CI green, review 4/5) to unblock code reviews. The written exception applies to #305 only; no exception applies to code PRs #296-#304.
-
-**Process risk and follow-up (tracked, issue #308):** mitigate the five-bot pipeline's design risks (least-privilege per-leg provider secrets; verdict provenance and prompt-injection controls) and enable branch protection on `main` requiring the Muse Review verdict check plus code CI checks. Until then each merge is owner-verified manually (merge record above); the LLM verdict is advisory to that human gate, not an autonomous merge authority.
-
-**Remaining order:** #297, #298, #301 (after #296/#297), #303 (after #296/#298), #304 (this planning PR).
+**Status (2026-12-19):** PR #305 (e948d32) enabled the five-bot Muse Review gate (REVIEWER_REF d88edb35; Muse > Claude > DeepSeek > Qwen > OpenRouter; MUSE_SECURITY_AI_HIERARCHY=on; org secrets ANTHROPIC_API_KEY and DEEPSEEK_API_KEY); it merged by explicit owner exception (review 4/5), with hardening and branch protection tracked in issue #308. Merged code PRs #296, #299, #300 and #302 each carry a 5/5 verdict from the Muse Review gate on their current head (the gate's configured leg order falls from Muse to claude-api claude-haiku-5-5 while Muse's leg is quota-exhausted) with green code CI (`lint, typecheck, test, build`); the legacy `Vercel – spectrum-web-co` check is out of scope per the owner HITL answer. Remaining: #297, #298, #301, #303, #304. Per-merge record: STATE.md.
 
 ## Phases
 
