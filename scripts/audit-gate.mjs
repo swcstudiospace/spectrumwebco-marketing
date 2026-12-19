@@ -15,6 +15,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const BLOCKING = new Set(["high", "critical"]);
 
+/** Exit 2 with a message: the gate could not run or could not read its inputs. */
+const fail = (message) => {
+  console.error(`audit-gate: ${message}`);
+  process.exit(2);
+};
+
 /** Advisory id from an advisory URL such as https://github.com/advisories/GHSA-xxxx-xxxx-xxxx. */
 const advisoryId = (url) => String(url ?? "").split("/").pop() || "unknown";
 
@@ -22,6 +28,7 @@ const advisoryId = (url) => String(url ?? "").split("/").pop() || "unknown";
  * Splits the advisories of an `npm audit --json` report into blocking ones that are not
  * excepted, blocking ones that are, and exceptions that no longer match any advisory.
  * Only `via` entries that are objects are advisories; strings are transitive package names.
+ * An exception may list the packages it covers; an advisory in any other package stays blocking.
  */
 export function classify(report, exceptions) {
   const excepted = new Map((exceptions?.advisories ?? []).map((entry) => [entry.id, entry]));
@@ -39,7 +46,11 @@ export function classify(report, exceptions) {
   const accepted = [];
   for (const advisory of seen.values()) {
     if (!BLOCKING.has(advisory.severity)) continue;
-    (excepted.has(advisory.id) ? accepted : blocking).push({ ...advisory, packages: [...advisory.packages].sort() });
+    const packages = [...advisory.packages].sort();
+    const entry = excepted.get(advisory.id);
+    const allowed = Array.isArray(entry?.packages) ? new Set(entry.packages) : undefined;
+    const covered = entry !== undefined && (allowed === undefined || packages.every((name) => allowed.has(name)));
+    (covered ? accepted : blocking).push({ ...advisory, packages });
   }
   const stale = [...excepted.keys()].filter((id) => !seen.has(id));
   return { blocking, accepted, stale };
@@ -47,33 +58,32 @@ export function classify(report, exceptions) {
 
 function main() {
   const flag = process.argv.indexOf("--exceptions");
-  const exceptionsPath = flag > -1 ? process.argv[flag + 1] : path.join(repoRoot, "docs/security/audit-exceptions.json");
-  const exceptions = JSON.parse(readFileSync(exceptionsPath, "utf8"));
-  const run = spawnSync("npm", ["audit", "--omit=dev", "--json"], { cwd: repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (run.error) {
-    console.error(`audit-gate: npm audit could not run: ${run.error.message}`);
-    process.exit(2);
+  let exceptionsPath = path.join(repoRoot, "docs/security/audit-exceptions.json");
+  if (flag > -1) {
+    const value = process.argv[flag + 1];
+    if (!value) fail("--exceptions requires a path");
+    exceptionsPath = value;
   }
-  if (typeof run.stdout !== "string" || run.stdout.trim() === "") {
-    console.error(`audit-gate: npm audit produced no JSON report (exit ${run.status}): ${(run.stderr || "").slice(0, 500)}`);
-    process.exit(2);
-  }
-  let report;
+  let exceptions;
   try {
-    report = JSON.parse(run.stdout);
+    exceptions = JSON.parse(readFileSync(exceptionsPath, "utf8"));
+  } catch (error) {
+    fail(`could not read exceptions ${exceptionsPath}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const run = spawnSync("npm", ["audit", "--omit=dev", "--json"], { cwd: repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (run.error) fail(`npm audit could not run: ${run.error.message}`);
+  if (typeof run.stdout !== "string" || run.stdout.trim() === "") {
+    fail(`npm audit produced no JSON report (exit ${run.status}): ${(run.stderr || "").slice(0, 500)}`);
+  }
+  let auditReport;
+  try {
+    auditReport = JSON.parse(run.stdout);
   } catch {
-    console.error(`audit-gate: npm audit produced no JSON report (exit ${run.status}): ${(run.stderr || run.stdout).slice(0, 500)}`);
-    process.exit(2);
+    fail(`npm audit produced invalid JSON (exit ${run.status}): ${(run.stderr || run.stdout).slice(0, 500)}`);
   }
-  if (!report || typeof report !== "object") {
-    console.error(`audit-gate: npm audit produced an empty JSON report (exit ${run.status})`);
-    process.exit(2);
-  }
-  if (report.error) {
-    console.error(`audit-gate: npm audit failed: ${report.error.summary ?? report.error.code}`);
-    process.exit(2);
-  }
-  const { blocking, accepted, stale } = classify(report, exceptions);
+  if (!auditReport || typeof auditReport !== "object") fail(`npm audit produced an empty JSON report (exit ${run.status})`);
+  if (auditReport.error) fail(`npm audit failed: ${auditReport.error.summary ?? auditReport.error.code}`);
+  const { blocking, accepted, stale } = classify(auditReport, exceptions);
   for (const a of accepted) console.log(`excepted  ${a.id}  ${a.severity}  ${a.packages.join(", ")}`);
   for (const id of stale) console.log(`::warning::audit exception ${id} matches no advisory any more: remove it from docs/security/audit-exceptions.json`);
   if (exceptions.recheckBy && new Date(exceptions.recheckBy) < new Date()) {

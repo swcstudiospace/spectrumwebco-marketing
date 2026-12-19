@@ -29,4 +29,10 @@ describe("audit gate classify", () => {
     const out = classify({ vulnerabilities: {} }, { advisories: [{ id: "GHSA-dddd-dddd-dddd" }] });
     expect(out.stale).toEqual(["GHSA-dddd-dddd-dddd"]);
   });
+
+  it("keeps an advisory blocking when the exception scopes other packages", () => {
+    const out = classify(report, { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["other"] }] });
+    expect(out.blocking.map((a) => a.id)).toContain("GHSA-aaaa-aaaa-aaaa");
+    expect(out.accepted).toEqual([]);
+  });
 });

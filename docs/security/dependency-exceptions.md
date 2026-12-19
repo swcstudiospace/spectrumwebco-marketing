@@ -29,6 +29,12 @@ GitHub withdrew the picomatch advisory GHSA-fc5q-39xc-vjpf on 2026-11-18, so `np
 
 The zod 3 chain below is unchanged and is the only high advisory the audit gate (`scripts/audit-gate.mjs`, ids in `docs/security/audit-exceptions.json`) accepts. The Reown project id in Vercel Production was not checked in this recheck.
 
+The exception entry lists the packages it covers; an advisory showing up on any other package is blocking until the record is updated.
+
+### viem 2.58.14 transitive stack (reviewed)
+
+The ws fix rides on viem 2.57.13 -> 2.58.14, which stays inside the existing semver range and also moves nested ox 0.14.59 -> 0.16.7 and adds mppx, fastslhdsa and @noble/post-quantum 0.4.1 to the lockfile. `npm audit --omit=dev` reports no advisory for ox, mppx, fastslhdsa or @noble/post-quantum, and `package.json` ranges are unchanged. This is the lockfile-only `npm update convex ws viem semver` above; the transitive additions are recorded here as the review note for that wallet-crypto dependency move.
+
 ## Upgraded
 
 | Package | Advisory | From → to | How |
