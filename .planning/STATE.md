@@ -2,19 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.3
 milestone_name: Code Quality SOTA
-status: Executing (PR #305 five-bot review merged by owner override; PRs #296-#304 re-pushed for five-bot reviews)
+status: "Blocked (HITL hold; PRs #296-#304 open at green CI, no merge until Muse Review reports 5/5 on each PR's current head with every required check green)"
 stopped_at: "2026-12-19 v2.3 PRs #296-#304 at green CI; Muse Review 429 quota resets 2026-12-21T00:00:00Z; HITL: hold, no merge until Muse Review reports 5/5 on the PR's current head with every required check green (an unavailable, failing or stale review is not a pass)"
 last_updated: "2026-12-19T17:17:31Z"
 last_activity: 2026-12-19
-last_activity_desc: Five-bot Muse Review enabled via PR #305 (owner override, e948d32); PRs #296-#304 re-pushed for Claude/DeepSeek reviews; code PRs merge at 5/5 + green CI
+last_activity_desc: "PRs #296-#304 held at green CI pending Muse Review 5/5; PR #305 (e948d32) merged at 4/5 by owner override, an open gate deviation with Claude's design findings unresolved"
 state_head: e948d32de8992a1b142dae0997c91793f0b9a264
 progress:
+  milestone: v2.3
   total_phases: 7
   completed_phases: 0
   total_plans: 7
   completed_plans: 0
   percent: 0
-progress_basis: v2.3_phases_64_70_one_pr_per_phase_merged_counts_as_complete
+  progress_basis: v2.3_phases_64_70_one_pr_per_phase_merged_counts_as_complete
 progress_migration: "2026-12-19: counters reset for v2.3 (phases 64-70); current_phase moved from 39 (v2.2) to 64 (first v2.3 phase); v2.2 bookkeeping kept unchanged in previous_milestone_progress"
 previous_milestone_progress:
   milestone: v2.2
@@ -48,7 +49,7 @@ current_phase_name: Lint and typecheck gate integrity
 - Linear: milestone issue SPE-52315 retitled "(phases 64-70)" and description updated; phase issues SPE-52316–SPE-52321 + SPE-52461 each have sub-issues (25 total, SPE-52536–SPE-52560) and a status comment with PR/CI/blocker evidence; SPE-52321 moved to In Review.
 - Notion Agent Task Graph: milestone row 43bbc1a0-c7ae-814c-b394-d3bb5fc03b86 updated (Level=Task, title phases 64-70, Linear/Repo/Priority/Issue Type, Sub-Items = 7 phase rows); 7 phase rows updated (Level=Issue, Parent Item, Linear URL/State, PR URL/#, PR State Open, Checks Blocked, Repo, Branch, Priority, Issue Type, Sub-Items = 25 sub-issue rows); 25 sub-issue rows created (Level=Sub-Issue, parent = phase row, Linear URL, PR, Branch, Priority, Issue Type); v2.2 milestone row 41cbc1a0-c7ae-81b8-9fa2-d7b6369d7be1 updated and its 16 phase issues SPE-34646–SPE-34661 mirrored as Level=Issue rows.
 
-**Update (2026-12-19):** PR #305 merged by explicit owner override (e948d32) with REVIEWER_REF d88edb35, Claude/DeepSeek env keys and MUSE_SECURITY_AI_HIERARCHY=on; the workflow PR reviewed 4/5 and Claude's five-bot design findings stayed open. This is recorded as history: the override applied to #305 alone, is not a precedent and grants no exception to PRs #296-#304. PRs #296-#304 are being re-pushed with main merged so their reviews use the five-bot hierarchy.
+**Gate deviation (2026-12-19, open):** PR #305 (e948d32: REVIEWER_REF d88edb35, Claude/DeepSeek env keys, MUSE_SECURITY_AI_HIERARCHY=on) was merged by explicit owner override at 4/5 with Claude's five-bot design findings open. That merge went around the review gate this file requires, so it is not recorded as completed work: it stays an open deviation until a follow-up PR resolves those findings and passes Muse Review at 5/5 with every required check green. It grants no exception to PRs #296-#304, which are re-pushed with main merged so their reviews use the five-bot hierarchy.
 
 **Resume:** see ROADMAP.md v2.3 "Resume after the quota reset".
 
@@ -65,8 +66,8 @@ See: .planning/PROJECT.md (updated 2026-10-13)
 
 Milestone: v2.3 Code Quality SOTA (phases 64-70); v2.2 Live Launch completed and archived 2026-11-28
 Phase: 64 — Lint and typecheck gate integrity (PR #296), first in merge order
-Status: Executing — PRs #296-#304 re-pushed for five-bot Muse Review; merge each at genuine 5/5 + green CI
-Last activity: 2026-12-19 — Five-bot Muse Review enabled via PR #305 (owner override, e948d32)
+Status: Blocked — HITL hold on PRs #296-#304 at green CI; merge each only at genuine Muse Review 5/5 + green required checks
+Last activity: 2026-12-19 — PRs #296-#304 re-pushed for five-bot Muse Review; PR #305 override merge open as a gate deviation
 
 ## Archived v2.2 Live Launch record (historical, not the current position)
 
