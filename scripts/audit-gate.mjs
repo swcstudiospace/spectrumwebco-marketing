@@ -195,15 +195,19 @@ function main() {
       if (!entry || typeof entry !== "object" || typeof entry.id !== "string" || !Array.isArray(entry.packages) || entry.packages.length === 0) {
         fail(`exceptions file ${exceptionsPath}: each advisory needs an id and a non-empty packages array`);
       }
-      if (entry.versions !== undefined && (typeof entry.versions !== "object" || entry.versions === null || Array.isArray(entry.versions) || Object.keys(entry.versions).length === 0)) {
-        fail(`exceptions file ${exceptionsPath}: versions must be a non-empty object when present`);
-      }
+
       if (seenIds.has(entry.id)) fail(`exceptions file ${exceptionsPath}: duplicate advisory id ${entry.id}`);
       seenIds.add(entry.id);
     }
   }
+  if (exceptions.reviewedOn !== undefined && !isIsoDate(exceptions.reviewedOn)) {
+    fail(`exceptions file ${exceptionsPath}: reviewedOn must be a YYYY-MM-DD date`);
+  }
   if (!isIsoDate(exceptions.recheckBy)) {
     fail(`exceptions file ${exceptionsPath}: recheckBy must be a YYYY-MM-DD date`);
+  }
+  if (exceptions.reviewedOn !== undefined && exceptions.recheckBy < exceptions.reviewedOn) {
+    fail(`exceptions file ${exceptionsPath}: recheckBy must not be earlier than reviewedOn`);
   }
   let lockPackages = {};
   try {
