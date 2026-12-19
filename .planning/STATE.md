@@ -12,7 +12,7 @@ progress:
   milestone: v2.3
   total_phases: 7
   completed_phases: 3
-  total_plans: 7
+  total_plans: 7 # phases 64-70
   completed_plans: 3
   percent: 43
   progress_basis: "v2.3 phases 64-70, one plan per phase; a phase counts complete when every PR for it merged (phase 69 needs #301 and #302). Snapshot 2026-12-19: phases 64 (#296), 67 (#299) and 68 (#300) merged; #302 merged but #301 open, so 3/7 (43%)."
@@ -42,9 +42,9 @@ current_phase_name: Repo health and supply-chain baseline
 
 **Gate exception (owner, 2026-12-19, recorded):** PR #305 is review infrastructure, not a code phase. Claude flagged inherent five-bot design findings (provider keys exposed to the pinned driver step; prompt-injection risk of an LLM-gated merge), so the owner directed merging #305 by override (CI green, review 4/5) to unblock code reviews. This written exception applies to #305 only; no exception applies to code PRs #296-#304.
 
-**Follow-up (tracked, issue #308):** harden the five-bot pipeline against the #305 design findings (least-privilege per-leg provider secrets; verdict provenance and prompt-injection controls) and enable branch protection on `main` requiring the Muse Review verdict check plus code CI checks. Until branch protection exists, the repo owner performs the merge after checking the 5/5 verdict and green code CI.
+**Follow-up (tracked, issue #308):** harden the five-bot pipeline against the #305 design findings (least-privilege per-leg provider secrets; verdict provenance and prompt-injection controls) and enable branch protection on `main` requiring the Muse Review verdict check plus code CI checks. Until branch protection exists, each merge is performed by the repo owner after independently verifying the 5/5 verdict on the PR's current head and green code CI; the LLM verdict is advisory to that human gate, not an autonomous merge authority.
 
-**Merge criteria (owner HITL, 2026-12-19):** genuine Muse Review 5/5 on the PR's current head + code CI green (`lint, typecheck, test, build`; `security-standard` on #297) + active `Vercel – spectrumwebco-marketing` deployment check. Branch protection is absent (verified 404 "Branch not protected"), so there are no required status checks. The legacy `Vercel – spectrum-web-co` check (Account is blocked) is out of scope; when it is the only failing check a PR merges at 5/5 + green code CI (done for #296, #299, #302).
+**Merge criteria (owner HITL, 2026-12-19):** genuine Muse Review gate verdict 5/5 on the PR's current head (the Ultrathink Muse Review five-bot hierarchy; merged PRs were served by the claude-api claude-haiku-5-5 leg while Muse's quota is exhausted) + code CI green (`lint, typecheck, test, build`; `security-standard` on #297) + active `Vercel – spectrumwebco-marketing` deployment check. Branch protection is absent (verified 404 "Branch not protected"), so there are no required status checks. The legacy `Vercel – spectrum-web-co` check (Account is blocked) is out of scope; when it is the only failing check a PR merges at 5/5 + green code CI (done for #296, #299, #300, #302).
 
 **Verification evidence:** on #296 CI, `npx rslint` exited 0 with 0 warnings (baseline 20 at db3eb75), ESLint 0 errors, `npm run typecheck` exit 0 on Node 24.22.1; integrated-tree targeted rstest 60/60. Reviews run via `claude-api claude-haiku-5-5`; ai-security runs through the same hierarchy.
 
