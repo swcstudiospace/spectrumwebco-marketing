@@ -32,3 +32,6 @@ gate.key
 /.bg-shell/
 src/entries/generated/
 
+
+# Review tooling output
+/.muse-review-artifacts/

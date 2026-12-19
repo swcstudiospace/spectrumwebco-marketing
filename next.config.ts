@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { ENFORCED_CSP, reportOnlyCsp } from "./lib/csp";
+import { CSP_REPORT_GROUP, CSP_REPORT_PATH, ENFORCED_CSP, reportOnlyCsp } from "./lib/csp";
 
 const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
@@ -60,6 +60,8 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy-Report-Only",
             value: reportOnlyCsp({ convexUrl: process.env.NEXT_PUBLIC_CONVEX_URL, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL }),
           },
+          // Names the report-to group of the report-only policy; app/api/csp-report/route.ts collects the reports.
+          { key: "Reporting-Endpoints", value: `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"` },
         ],
       },
     ];

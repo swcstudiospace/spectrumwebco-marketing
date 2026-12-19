@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ENFORCED_CSP, reportOnlyCsp } from "@/lib/csp";
+import { CSP_REPORT_GROUP, CSP_REPORT_PATH, ENFORCED_CSP, reportOnlyCsp } from "@/lib/csp";
 import { must } from "@/lib/must";
 import nextConfig from "../next.config";
 
@@ -45,6 +45,11 @@ describe("report-only CSP", () => {
     expect(directive(policy, "form-action")).toEqual(["'self'"]);
     expect(directive(policy, "default-src")).toEqual(["'self'"]);
   });
+
+  it("sends violation reports to the collector through report-uri and report-to", () => {
+    expect(directive(policy, "report-uri")).toEqual([CSP_REPORT_PATH]);
+    expect(directive(policy, "report-to")).toEqual([CSP_REPORT_GROUP]);
+  });
 });
 
 // next.config.ts reads the two origins when Next calls headers() during the build, so each case stubs the env first.
@@ -75,5 +80,11 @@ describe("next.config CSP headers", () => {
     const connect = directive(await reportOnly(), "connect-src");
     expect(connect).toContain("'self'");
     expect(connect.some((source) => source.includes("convex") || source.includes("supabase"))).toBe(false);
+  });
+
+  it("names the report-to group's endpoint with a Reporting-Endpoints header", async () => {
+    const routes = await must(nextConfig.headers, "next.config headers")();
+    const header = routes.flatMap((route) => route.headers).find((entry) => entry.key === "Reporting-Endpoints");
+    expect(header?.value).toBe(`${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"`);
   });
 });
