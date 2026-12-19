@@ -36,8 +36,8 @@ current_phase_name: Repo health and supply-chain baseline
 
 ## v2.3 Code Quality SOTA — status (2026-12-19)
 
-- Merged with green code CI relying on the gate's fallback reviewer leg (claude-api claude-haiku-5-5; 5/5 verdict) because Muse's own leg was quota-exhausted: #296 (bcbe6af), #299 (5b3dd82), #300 (1dd657d), #302 (7776afa). Legacy `Vercel – spectrum-web-co` check out of scope (owner HITL).
-- Merged by explicit owner exception, hardening tracked in issue #308: #305 (e948d32, five-bot Muse Review gate).
+- Merged with green code CI but not the full five-bot review (Muse leg quota-exhausted; the fallback claude-api claude-haiku-5-5 leg served the gate and gave the 5/5 verdict): #296 (bcbe6af), #299 (5b3dd82), #300 (1dd657d), #302 (7776afa). Legacy `Vercel – spectrum-web-co` check out of scope (owner HITL).
+- Merged by explicit owner override at a review of 4/5 (below the 5/5 gate threshold), hardening and branch protection tracked in issue #308: #305 (e948d32, five-bot Muse Review gate).
 - Open: #297 (65), #298 (66), #301 (69), #303 (70), #304 (planning).
 - `state_head` is the main commit this snapshot was taken against, not the PR head; `ROADMAP.md` holds the phase list and evidence.
 
