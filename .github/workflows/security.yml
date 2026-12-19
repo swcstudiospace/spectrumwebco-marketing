@@ -30,8 +30,12 @@ permissions:
 jobs:
   security:
     name: security-standard
+    # GitHub's reusable-workflow validation requires callers to grant every permission a nested
+    # job declares even when codeql is disabled. GitHub downgrades GITHUB_TOKEN to read-only for
+    # pull_request events from forks regardless of this block, so fork PRs get no write token.
     permissions:
       contents: read
+      security-events: write
     uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci reusable workflow pin
     with:
       dependency-audit: true
