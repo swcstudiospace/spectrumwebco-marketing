@@ -30,10 +30,8 @@ function shell(title: string, body: string, retry = false) {
 export default async function DraftPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[a-f0-9]{32}$/.test(token)) return shell("Draft notes", "This draft link is not active.");
-  let card: CardData | null;
-  try {
-    card = await convexCall<CardData | null>("query", "draft:publicCard", { token });
-  } catch {
+  const card = await convexCall<CardData | null>("query", "draft:publicCard", { token }).catch(() => undefined);
+  if (card === undefined) {
     // A temporary Convex error must not freeze the page: keep refreshing so the notes appear once it recovers.
     return shell("Draft notes", "Draft notes are not available just now. This page keeps trying.", true);
   }

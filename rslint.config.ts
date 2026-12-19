@@ -6,7 +6,7 @@ export default defineConfig([
   {
     // Zero remaining warnings at head: the 20 recommended-set warnings were fixed at their
     // call sites, so `npm run lint` exits 0. The waivers below are the only rule downgrades.
-    // Playwright reads the fixtures a test uses from the destructuring pattern of its first
+    // Playwright reads a test's fixtures from the destructuring pattern of its first
     // parameter, so `async ({}, info)` is required (a plain identifier throws).
     files: ['scripts/visual-audit/audit.spec.ts'],
     rules: {

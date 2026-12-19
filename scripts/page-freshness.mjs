@@ -138,7 +138,6 @@ const compareSource = (source, current) => {
 const shortSha = (sha) => (sha ? sha.slice(0, 8) : "unknown");
 const lines = [];
 let driftPages = 0;
-let unreachableRepos;
 const pageSummaries = [];
 
 const pageReports = (baseline.pages ?? []).map((page) => {
@@ -172,7 +171,7 @@ const pageReports = (baseline.pages ?? []).map((page) => {
   return { page, pending, pageLines };
 });
 
-unreachableRepos = [...repoCache.values()].filter((entry) => !entry.ok).length;
+const unreachableRepos = [...repoCache.values()].filter((entry) => !entry.ok).length;
 const anyDrift = driftPages > 0;
 
 lines.push("# Tool pages freshness report");
