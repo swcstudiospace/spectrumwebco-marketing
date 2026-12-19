@@ -2,11 +2,11 @@
 gsd_state_version: "1.0"
 milestone: v2.3
 milestone_name: Code Quality SOTA
-status: Executing (PRs #296-#304 open, CI green; Muse Review blocked until 2026-12-21; HITL: wait for quota, merge at 5/5)
+status: Executing (PR #305 five-bot review merged by owner override; PRs #296-#304 re-pushed for five-bot reviews)
 stopped_at: "2026-12-19 v2.3 PRs #296-#304 at green CI; Muse Review 429 quota resets 2026-12-21T00:00:00Z; HITL: hold and merge at genuine 5/5 after reset"
-last_updated: "2026-12-19T15:03:56.000Z"
+last_updated: "2026-12-19T17:17:31Z"
 last_activity: 2026-12-19
-last_activity_desc: v2.3 PRs #296-#304 CI green; Muse Review 429 quota until 2026-12-21; HITL wait-for-quota; Linear sub-issues SPE-52536..SPE-52560 + Notion rows and v2.2 Notion mirror recorded
+last_activity_desc: Five-bot Muse Review enabled via PR #305 (owner override, e948d32); PRs #296-#304 re-pushed for Claude/DeepSeek reviews; code PRs merge at 5/5 + green CI
 state_head: cfb2b14fb31a2af057c5be2617a53f9621fa763e
 progress:
   total_phases: 31
@@ -35,6 +35,8 @@ current_phase_name: Production SMS Enablement
 **Tracking programmed:**
 - Linear: milestone issue SPE-52315 retitled "(phases 64-70)" and description updated; phase issues SPE-52316–SPE-52321 + SPE-52461 each have sub-issues (25 total, SPE-52536–SPE-52560) and a status comment with PR/CI/blocker evidence; SPE-52321 moved to In Review.
 - Notion Agent Task Graph: milestone row 43bbc1a0-c7ae-814c-b394-d3bb5fc03b86 updated (Level=Task, title phases 64-70, Linear/Repo/Priority/Issue Type, Sub-Items = 7 phase rows); 7 phase rows updated (Level=Issue, Parent Item, Linear URL/State, PR URL/#, PR State Open, Checks Blocked, Repo, Branch, Priority, Issue Type, Sub-Items = 25 sub-issue rows); 25 sub-issue rows created (Level=Sub-Issue, parent = phase row, Linear URL, PR, Branch, Priority, Issue Type); v2.2 milestone row 41cbc1a0-c7ae-81b8-9fa2-d7b6369d7be1 updated and its 16 phase issues SPE-34646–SPE-34661 mirrored as Level=Issue rows.
+
+**Update (2026-12-19):** PR #305 merged by explicit owner override (e948d32) with REVIEWER_REF d88edb35, Claude/DeepSeek env keys and MUSE_SECURITY_AI_HIERARCHY=on; the workflow PR reviewed 4/5 because Claude flagged inherent five-bot design findings. PRs #296-#304 are being re-pushed with main merged so their reviews use the five-bot hierarchy.
 
 **Resume:** see ROADMAP.md v2.3 "Resume after the quota reset".
 
