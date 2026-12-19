@@ -1,0 +1,12 @@
+{
+  "reviewedOn": "2026-12-19",
+  "recheckBy": "2027-01-19",
+  "record": "docs/security/dependency-exceptions.md",
+  "advisories": [
+    {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "package": "zod 3.x (pinned by @reown/appkit-wallet and @coinbase/cdp-sdk)",
+      "reason": "No Reown or cdp-sdk release drops zod 3; reachable only in the visitor's own browser through the optional Reown relay. See the zod 3.x and Reown chain sections of the record."
+    }
+  ]
+}

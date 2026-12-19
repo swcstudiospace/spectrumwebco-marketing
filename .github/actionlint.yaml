@@ -1,0 +1,5 @@
+# actionlint configuration. The workflows here call the org reusable
+# swcstudiospace/.github security-standard workflow, which is the only place the
+# `job.workflow_sha` context is used; nothing in this repository needs an ignore.
+self-hosted-runner:
+  labels: []

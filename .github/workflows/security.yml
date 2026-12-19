@@ -1,0 +1,44 @@
+name: Security
+
+# Dependency audit, gitleaks secret scan and CodeQL, from the org reusable
+# security-standard workflow in swcstudiospace/.github (pinned to a full commit SHA).
+# The audit step is scripts/audit-gate.mjs: it fails on high or critical advisories that
+# are not recorded in docs/security/audit-exceptions.json (reasons and recheck routine:
+# docs/security/dependency-exceptions.md). The weekly schedule catches advisories that
+# are published against an unchanged lockfile.
+#
+# Pull requests from forks are skipped.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 21 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: security-standard
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # A reusable workflow cannot exceed the caller's grants: CodeQL uploads need security-events.
+    permissions:
+      contents: read
+      security-events: write
+    uses: swcstudiospace/.github/.github/workflows/security-standard.yml@24bed819462822dbbe2a069caa6d100701f86663 # org-ci, main at 2026-12-19
+    with:
+      dependency-audit: true
+      audit-command: node scripts/audit-gate.mjs
+      runtime: node
+      runtime-version: "24.22.1"
+      secret-scan: true
+      codeql: true
+      codeql-languages: '["javascript-typescript"]'
+      timeout-minutes: 30

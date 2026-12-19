@@ -1,0 +1,21 @@
+# gitleaks configuration (auto-loaded from the repository root).
+#
+# The default ruleset stays on. The allowlist covers the only findings in the full history as of
+# 2026-12-19 (49 in 1255 commits, all reviewed): dummy values in test fixtures and the e2e
+# harness (`sb_publishable_e2e_dummy_key`, the public jwt.io sample token), and the GSD
+# planning notes that quote them. A real credential in application code, scripts or
+# workflows is still caught.
+title = "spectrumwebco-marketing gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed dummy values in tests, the e2e harness and planning notes"
+paths = [
+  '''(^|/)[^/]+\.test\.(ts|tsx|mjs)$''',
+  '''^\.planning/''',
+]
+regexes = [
+  '''sb_publishable_e2e_dummy_key''',
+]
