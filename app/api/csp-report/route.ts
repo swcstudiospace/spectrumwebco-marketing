@@ -10,7 +10,8 @@ const limited = createLimiter({ windowMs: 60_000, max: 60, maxTracked: 5000 });
 type Fields = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Fields => typeof value === "object" && value !== null;
-const text = (value: unknown) => (typeof value === "string" ? value : "");
+// First non-empty string among the candidates, so a present-but-malformed field still falls back to the next key.
+const text = (...values: unknown[]) => values.find((value): value is string => typeof value === "string" && value !== "") ?? "";
 
 // Browsers post either the report-uri shape ({"csp-report": {...}}, kebab-case keys) or the Reporting API shape
 // ([{type: "csp-violation", body: {...}}], camelCase keys); both reduce to the violation bodies.
@@ -62,9 +63,9 @@ export async function POST(request: Request) {
 
   for (const report of found.slice(0, MAX_LOGGED)) {
     console.warn("csp violation", {
-      directive: token(text(report.effectiveDirective ?? report["effective-directive"] ?? report["violated-directive"])),
-      blocked: blockedSource(text(report.blockedURL ?? report["blocked-uri"])),
-      document: documentPath(text(report.documentURL ?? report["document-uri"])),
+      directive: token(text(report.effectiveDirective, report["effective-directive"], report["violated-directive"])),
+      blocked: blockedSource(text(report.blockedURL, report["blocked-uri"])),
+      document: documentPath(text(report.documentURL, report["document-uri"])),
       disposition: token(text(report.disposition)),
     });
   }
