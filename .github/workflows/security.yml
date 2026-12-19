@@ -8,17 +8,16 @@ name: Security
 # are published against an unchanged lockfile.
 #
 # Pull requests from forks are skipped by the job `if:` below (fork code never gets secrets or
-# security-events writes). Branch protection on main is not enabled in this repository (verified
-# 404 "Branch not protected"); the merge gate is the owner-verified Muse Review verdict plus code
-# CI (see .planning/STATE.md), so a skipped fork job is not a required check. Revisit when branch
-# protection/rulesets are enabled (tracked in issue #308).
+# security-events writes). Same-repository pull requests and main pushes run the full scan. Enable
+# a branch protection rule requiring this workflow for same-repo PRs so the check is enforced
+# (tracked in issue #308).
 
 on:
   push:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "17 21 * * 1"
+    - cron: "17 21 * * 1" # weekly Monday
   workflow_dispatch:
 
 concurrency:
@@ -46,11 +45,13 @@ jobs:
       # gate, or spoof a pinned version. `npm ci --ignore-scripts` first proves the PR's lockfile
       # resolves for a real install. Fail closed when the base has no gate.
       audit-command: |
-        set -euo pipefail
+        set -euo pipefail # fail closed if any trusted input is missing
         base_sha="${{ github.event.pull_request.base.sha || github.sha }}"
-        git fetch --quiet --depth=1 origin "$base_sha"
+        git fetch --quiet --no-tags --depth=1 origin "$base_sha"
         trusted=.trusted-base
         mkdir -p "$trusted"
+        # All three base inputs must exist (deliberate fail-closed; they are present on main before
+        # this workflow enables the gate). Inputs keep their paths under .trusted-base/.
         for path in scripts/audit-gate.mjs docs/security/audit-exceptions.json package-lock.json; do
           mkdir -p "$trusted/$(dirname "$path")"
           if ! git show "$base_sha:$path" > "$trusted/$path" 2>/dev/null; then
