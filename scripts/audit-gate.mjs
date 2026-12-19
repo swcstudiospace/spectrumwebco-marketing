@@ -3,7 +3,8 @@
 // explains each exception, and the recheck routine, is docs/security/dependency-exceptions.md.
 //
 // In CI the Security workflow runs the base-branch copy of this script and its exceptions file, so
-// a pull request cannot waive an advisory it introduces.
+// a pull request cannot waive an advisory by editing the gate or the exception list. The lockfile
+// and npm audit output still come from the PR checkout (the dependency state under review).
 //
 // Usage: node scripts/audit-gate.mjs [--exceptions <path>] [--lockfile <path>]
 // Exit 0: no unexcepted high/critical advisory. Exit 1: at least one. Exit 2: audit could not run.

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -207,7 +207,7 @@ describe("audit gate CLI exit codes", () => {
     const stub = path.join(dir, "fake-npm.cjs");
     writeFileSync(
       stub,
-      'const fs = require("node:fs");process.stdout.write(fs.readFileSync(process.env.NPM_AUDIT_FIXTURE, "utf8"));if (process.env.NPM_AUDIT_STDERR) process.stderr.write(process.env.NPM_AUDIT_STDERR);process.exitCode = Number(process.env.NPM_AUDIT_EXIT ?? "0");\n',
+      'const fs = require("node:fs");fs.appendFileSync(process.env.NPM_AUDIT_MARKER, "called\n");process.stdout.write(fs.readFileSync(process.env.NPM_AUDIT_FIXTURE, "utf8"));if (process.env.NPM_AUDIT_STDERR) process.stderr.write(process.env.NPM_AUDIT_STDERR);process.exitCode = Number(process.env.NPM_AUDIT_EXIT ?? "0");\n',
     );
     const npm = path.join(bin, "npm");
     writeFileSync(npm, `#!${process.execPath}\nrequire(${JSON.stringify(stub)});\n`);
@@ -219,10 +219,11 @@ describe("audit gate CLI exit codes", () => {
     writeFileSync(fixturePath, fixture);
     const exceptionsPath = path.join(dir, "exceptions.json");
     writeFileSync(exceptionsPath, exceptions);
+    const markerPath = path.join(dir, "npm-called.txt");
     return {
       exceptionsPath,
-      run: (args: string[]) =>
-        spawnSync(process.execPath, [path.join(scriptDir, "audit-gate.mjs"), ...args], {
+      run: (args: string[]) => {
+        const res = spawnSync(process.execPath, [path.join(scriptDir, "audit-gate.mjs"), ...args], {
           cwd: repoRoot,
           encoding: "utf8",
           env: {
@@ -231,8 +232,12 @@ describe("audit gate CLI exit codes", () => {
             NPM_AUDIT_FIXTURE: fixturePath,
             NPM_AUDIT_EXIT: String(options.exitCode ?? 0),
             NPM_AUDIT_STDERR: options.stderr ?? "",
+            NPM_AUDIT_MARKER: markerPath,
           },
-        }),
+        });
+        if (!existsSync(markerPath)) throw new Error("fake npm was not invoked (PATH shim failed)");
+        return res;
+      },
     };
   }
 
