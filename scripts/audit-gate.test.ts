@@ -22,19 +22,19 @@ const report = {
 
 describe("audit gate classify", () => {
   it("blocks a high advisory with no exception and merges the packages that carry it", () => {
-    const out = classify(report, { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa" }] });
+    const out = classify(report, { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["@reown/appkit", "zod"] }] });
     expect(out.blocking.map((a) => a.id)).toEqual(["GHSA-bbbb-bbbb-bbbb"]);
     expect(out.accepted).toHaveLength(1);
     expect(out.accepted[0].packages).toEqual(["@reown/appkit", "zod"]);
   });
 
   it("ignores moderate advisories and string via entries", () => {
-    const out = classify(report, { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa" }, { id: "GHSA-bbbb-bbbb-bbbb" }] });
+    const out = classify(report, { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["@reown/appkit", "zod"] }, { id: "GHSA-bbbb-bbbb-bbbb", packages: ["ws"] }] });
     expect(out.blocking).toEqual([]);
   });
 
   it("reports an exception that matches no advisory as stale", () => {
-    const out = classify({ vulnerabilities: {} }, { advisories: [{ id: "GHSA-dddd-dddd-dddd" }] });
+    const out = classify({ vulnerabilities: {} }, { advisories: [{ id: "GHSA-dddd-dddd-dddd", packages: ["zod"] }] });
     expect(out.stale).toEqual(["GHSA-dddd-dddd-dddd"]);
   });
 
@@ -50,6 +50,12 @@ describe("audit gate classify", () => {
     expect(out.accepted).toEqual([]);
   });
 
+  it("keeps an advisory blocking when the exception omits packages", () => {
+    const out = classify(report, { advisories: [{ id: "GHSA-aaaa-aaaa-aaaa" }] });
+    expect(out.blocking.map((a) => a.id)).toContain("GHSA-aaaa-aaaa-aaaa");
+    expect(out.accepted).toEqual([]);
+  });
+
   it("treats null exceptions as no exceptions", () => {
     const out = classify(report, null);
     expect(out.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb"]);
@@ -57,7 +63,7 @@ describe("audit gate classify", () => {
 
   it("tolerates non-array advisories, null entries and null vulnerability entries", () => {
     expect(classify(report, { advisories: "nope" }).blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb"]);
-    expect(classify(report, { advisories: [null, { id: "GHSA-bbbb-bbbb-bbbb" }] }).accepted.map((a) => a.id)).toEqual(["GHSA-bbbb-bbbb-bbbb"]);
+    expect(classify(report, { advisories: [null, { id: "GHSA-bbbb-bbbb-bbbb", packages: ["ws"] }] }).accepted.map((a) => a.id)).toEqual(["GHSA-bbbb-bbbb-bbbb"]);
     expect(classify({ vulnerabilities: { weird: null } }, null).blocking).toEqual([]);
   });
 
@@ -96,6 +102,9 @@ describe("audit gate classify", () => {
     const mismatch = classify(withNodes, exceptions, { [node]: { version: "3.26.0" } });
     expect(mismatch.accepted).toEqual([]);
     expect(mismatch.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa"]);
+    const missingNode = classify(withNodes, exceptions, {});
+    expect(missingNode.accepted).toEqual([]);
+    expect(missingNode.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa"]);
   });
 });
 
@@ -156,7 +165,7 @@ describe("audit gate CLI exit codes", () => {
   });
 
   it("warns about a stale exception and still exits 0", () => {
-    const { run, exceptionsPath } = harness("{\"vulnerabilities\":{}}", JSON.stringify({ advisories: [{ id: "GHSA-dddd-dddd-dddd" }] }));
+    const { run, exceptionsPath } = harness("{\"vulnerabilities\":{}}", JSON.stringify({ advisories: [{ id: "GHSA-dddd-dddd-dddd", packages: ["zod"] }] }));
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(0);
     expect(res.stdout).toContain("matches no advisory");
@@ -174,6 +183,42 @@ describe("audit gate CLI exit codes", () => {
     const res = run(["--exceptions", exceptionsPath]);
     expect(res.status).toBe(2);
     expect(res.stderr).toContain("must be a JSON object");
+  });
+
+  it("exits 2 when an exception entry omits packages", () => {
+    const { run, exceptionsPath } = harness(highReport, JSON.stringify({ advisories: [{ id: "GHSA-aaaa-aaaa-aaaa" }] }));
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("non-empty packages array");
+  });
+
+  it("exits 2 on duplicate advisory ids", () => {
+    const dup = JSON.stringify({
+      advisories: [
+        { id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"] },
+        { id: "GHSA-aaaa-aaaa-aaaa", packages: ["ws"] },
+      ],
+    });
+    const { run, exceptionsPath } = harness(highReport, dup);
+    const res = run(["--exceptions", exceptionsPath]);
+    expect(res.status).toBe(2);
+    expect(res.stderr).toContain("duplicate advisory id");
+  });
+
+  it("uses --lockfile for pinned-version checks", () => {
+    const node = "node_modules/zod";
+    const reportWithNodes = JSON.stringify({
+      vulnerabilities: { zod: { severity: "high", nodes: [node], via: [advisory("GHSA-aaaa-aaaa-aaaa", "high")] } },
+    });
+    const { run, exceptionsPath } = harness(
+      reportWithNodes,
+      JSON.stringify({ advisories: [{ id: "GHSA-aaaa-aaaa-aaaa", packages: ["zod"], versions: { zod: ["3.25.76"] } }] }),
+    );
+    const lockPath = path.join(path.dirname(exceptionsPath), "lock.json");
+    writeFileSync(lockPath, JSON.stringify({ packages: { [node]: { version: "3.25.76" } } }));
+    expect(run(["--exceptions", exceptionsPath, "--lockfile", lockPath]).status).toBe(0);
+    writeFileSync(lockPath, JSON.stringify({ packages: { [node]: { version: "3.26.0" } } }));
+    expect(run(["--exceptions", exceptionsPath, "--lockfile", lockPath]).status).toBe(1);
   });
 
   it("exits 2 when npm audit prints no valid JSON", () => {

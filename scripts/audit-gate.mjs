@@ -5,7 +5,7 @@
 // In CI the Security workflow runs the base-branch copy of this script and its exceptions file, so
 // a pull request cannot waive an advisory it introduces.
 //
-// Usage: node scripts/audit-gate.mjs [--exceptions <path>]
+// Usage: node scripts/audit-gate.mjs [--exceptions <path>] [--lockfile <path>]
 // Exit 0: no unexcepted high/critical advisory. Exit 1: at least one. Exit 2: audit could not run.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -87,10 +87,11 @@ export function classify(report, exceptions, lockPackages = {}) {
     if (!BLOCKING.has(advisory.severity)) continue;
     const packages = [...advisory.packages].sort();
     const entry = excepted.get(advisory.id);
-    const allowed = Array.isArray(entry?.packages) ? new Set(entry.packages) : undefined;
+    const allowed = Array.isArray(entry?.packages) && entry.packages.length > 0 ? new Set(entry.packages) : undefined;
     const covered =
       entry !== undefined &&
-      (allowed === undefined || packages.every((name) => allowed.has(name))) &&
+      allowed !== undefined &&
+      packages.every((name) => allowed.has(name)) &&
       packages.every((name) => versionsCovered(entry, name, report, lockPackages));
     (covered ? accepted : blocking).push({ ...advisory, packages });
   }
@@ -100,11 +101,18 @@ export function classify(report, exceptions, lockPackages = {}) {
 
 function main() {
   const flag = process.argv.indexOf("--exceptions");
+  const lockFlag = process.argv.indexOf("--lockfile");
   let exceptionsPath = path.join(repoRoot, "docs/security/audit-exceptions.json");
+  let lockfilePath = path.join(repoRoot, "package-lock.json");
   if (flag > -1) {
     const value = process.argv[flag + 1];
     if (!value) fail("--exceptions requires a path");
     exceptionsPath = value;
+  }
+  if (lockFlag > -1) {
+    const value = process.argv[lockFlag + 1];
+    if (!value) fail("--lockfile requires a path");
+    lockfilePath = value;
   }
   let exceptions;
   try {
@@ -118,12 +126,22 @@ function main() {
   if (exceptions.advisories !== undefined && !Array.isArray(exceptions.advisories)) {
     fail(`exceptions file ${exceptionsPath}: advisories must be an array`);
   }
+  if (Array.isArray(exceptions.advisories)) {
+    const seenIds = new Set();
+    for (const entry of exceptions.advisories) {
+      if (!entry || typeof entry !== "object" || typeof entry.id !== "string" || !Array.isArray(entry.packages) || entry.packages.length === 0) {
+        fail(`exceptions file ${exceptionsPath}: each advisory needs an id and a non-empty packages array`);
+      }
+      if (seenIds.has(entry.id)) fail(`exceptions file ${exceptionsPath}: duplicate advisory id ${entry.id}`);
+      seenIds.add(entry.id);
+    }
+  }
   let lockPackages = {};
   try {
-    const lock = JSON.parse(readFileSync(path.join(repoRoot, "package-lock.json"), "utf8"));
+    const lock = JSON.parse(readFileSync(lockfilePath, "utf8"));
     if (lock && typeof lock === "object" && lock.packages && typeof lock.packages === "object") lockPackages = lock.packages;
   } catch (error) {
-    fail(`could not read package-lock.json: ${error instanceof Error ? error.message : String(error)}`);
+    fail(`could not read lockfile ${lockfilePath}: ${error instanceof Error ? error.message : String(error)}`);
   }
   const run = spawnSync("npm", ["audit", "--omit=dev", "--json"], {
     cwd: repoRoot,
