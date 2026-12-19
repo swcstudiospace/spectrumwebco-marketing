@@ -4,7 +4,7 @@
 
 - ✅ **v2.0 All-in Embedded Room** — Phases 1-15 and 30-33 (shipped 2026-10-13 as an override closeout; its live checks carry into Live launch)
 - ✅ **v2.1 Immersive Call Experience** — Phases 22-29 (shipped 2026-10-12 as an override closeout; its live checks are acknowledged deferrals)
-- 🚧 **v2.2 Live Launch** — Phases 34-57 (in progress)
+- ✅ **v2.2 Live Launch** — Phases 34-57 (completed and archived 2026-11-28)
 - 🚧 **v2.3 Code Quality SOTA** — Phases 64-70 (started 2026-12-19; Linear SPE-52315)
 
 ### 🚧 v2.3 Code Quality SOTA
@@ -25,7 +25,7 @@
 
 **HITL (2026-12-19, owner):** Hold the PRs at green CI; re-run Muse Review after 2026-12-21T00:00:00Z and merge each at a genuine 5/5 with all CI green. The blocked legacy Vercel check (`Vercel – spectrum-web-co`: Account is blocked) is out of scope; code CI plus the passing active `Vercel – spectrumwebco-marketing` deployment check count as green.
 
-**Update (2026-12-19, owner override):** PR #305 enabled the five-bot review hierarchy on main (REVIEWER_REF d88edb35; Muse > Claude > DeepSeek > Qwen > OpenRouter; MUSE_SECURITY_AI_HIERARCHY=on; CI green). Claude raised inherent five-bot design findings on the workflow PR, so #305 merged by explicit owner override (same as org .github #60 and katalyst #52/#53). PRs #296-#304 are now re-pushed with main merged in so their reviews run the five-bot hierarchy; each code PR still merges only at genuine 5/5 + green CI (the legacy Vercel spectrum-web-co check stays out of scope per HITL). The driver may hold auto-merge solely on that legacy Vercel check; in that case merge after the 5/5 verdict + code CI green.
+**Update (2026-12-19, owner override):** PR #305 enabled the five-bot review hierarchy on main (REVIEWER_REF d88edb35; Muse > Claude > DeepSeek > Qwen > OpenRouter; MUSE_SECURITY_AI_HIERARCHY=on; CI green). Claude raised inherent five-bot design findings on the workflow PR, so #305 merged by explicit owner override (same as org .github #60 and katalyst #52/#53). PRs #296-#304 are now re-pushed with main merged in so their reviews run the five-bot hierarchy; each code PR still merges only at genuine 5/5 + green CI. The legacy Vercel `spectrum-web-co` check is not a code gate: it is excluded only by the owner-approved HITL exception above (blocked account), and no other required check may be skipped or overridden.
 
 **Resume after the quota reset:**
 1. For each PR in phase order — #296 (64), #297 (65), #298 (66), #299 (67), #300 (68), #301 and #302 (69), #303 (70), #304 (planning) — run Muse Review (`gh workflow run muse-review.yml -f pr_number=<n>`) and wait for the `Ultrathink Muse Review` check to show 5/5 with the PR's CI green; the gate arms auto-merge at genuine 5/5 + green CI.
@@ -96,7 +96,7 @@ Full phase detail, success criteria and the progress table: [milestones/v2.1-ROA
 
 </details>
 
-### 🚧 v2.2 Live Launch
+### ✅ v2.2 Live Launch (completed and archived 2026-11-28)
 
 **Milestone Goal:** Land the remaining code fixes, then put Ming in front of real visitors by re-provisioning both PALs, enabling production texts with double opt-in and grading every deferred v2.0 and v2.1 live verification in one live session on real devices and real email.
 
