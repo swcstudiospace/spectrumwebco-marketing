@@ -68,9 +68,11 @@ jobs:
     env:
       # Pinned reviewer source: a 40-hex commit of swcstudiospace/ultrathink
       # whose src/ship/muse-ci.ts grades this repository. Never a branch.
-      REVIEWER_REF: "bb56c78633a01644139acb6a8936b4e8aa3afff9"
-      # Three-bot hierarchy driver (ultrathink PRs #499+#500, merged 2026-12-10,
-      # live-proven on PR #500): Muse > Qwen > OpenRouter on any failure.
+      # Five-bot hierarchy driver (ultrathink #551, src/ship/review-hierarchy.ts):
+      # Muse > Claude > DeepSeek > Qwen > OpenRouter on any failure. Claude and
+      # DeepSeek call their APIs; a leg whose secret is absent is skipped
+      # ("<leg>: skipped (no <KEY>)", covered by review-hierarchy.test.ts).
+      REVIEWER_REF: "5a16401eabf643dbfbd4b7fa9008e67dd58b82b2"
     steps:
       - name: Resolve pull request
         id: pr
@@ -218,9 +220,11 @@ jobs:
         working-directory: .muse-reviewer
         run: bun install --frozen-lockfile
 
-      # Fallback review bots (three-bot hierarchy: Muse > Qwen > OpenRouter;
-      # docs/three-bot-review.md). This template inlines its installs, as the
-      # Muse binary step above does; the same logic ships as the composites
+      # Fallback review bots (five-bot hierarchy: Muse > Claude > DeepSeek >
+      # Qwen > OpenRouter; docs/three-bot-review.md). Claude and DeepSeek are
+      # API-key providers called directly by the driver (no CLI install). This
+      # template inlines its installs, as the Muse binary step above does; the
+      # same logic ships as the composites
       # actions/install-qwen-cli, actions/install-omp-cli and actions/qwen-auth
       # for org workflows that check out ./.org-ci. Nothing these steps write
       # lands in the workspace, so the exclude list above needs no additions.
@@ -328,13 +332,17 @@ jobs:
           # can land before the secrets do.
           MUSE_BOT_APP_ID: ${{ secrets.MUSE_BOT_APP_ID }}
           MUSE_BOT_PRIVATE_KEY: ${{ secrets.MUSE_BOT_PRIVATE_KEY }}
-          # Three-bot review hierarchy (swcstudiospace/.github
-          # docs/three-bot-review.md): Muse > Qwen > OpenRouter; any
-          # transport failure falls through, sticky per run. Inert until
-          # REVIEWER_REF points at a driver commit that reads these.
+          # Five-bot review hierarchy (swcstudiospace/.github
+          # docs/three-bot-review.md): Muse > Claude > DeepSeek > Qwen >
+          # OpenRouter; ordered fallback, sticky per run. The pinned
+          # REVIEWER_REF (5a16401e) reads these env vars.
           # QWEN_AUTH_JSON is consumed by its own install step above.
           ULTRATHINK_REVIEW_HIERARCHY: "on"
+          ULTRATHINK_CLAUDE_REVIEW_MODEL: ${{ vars.ULTRATHINK_CLAUDE_REVIEW_MODEL || 'claude-haiku-5-5' }}
+          ULTRATHINK_DEEPSEEK_REVIEW_MODEL: ${{ vars.ULTRATHINK_DEEPSEEK_REVIEW_MODEL || 'deepseek-v4-flash-vision-exp' }}
           ULTRATHINK_OPENROUTER_MODEL: ${{ vars.ULTRATHINK_OPENROUTER_MODEL || 'meta/muse-ember-1.1:free' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           SUBSTRATE_URL: ${{ secrets.SUBSTRATE_URL }}
           SUBSTRATE_TOKEN: ${{ secrets.SUBSTRATE_TOKEN }}
