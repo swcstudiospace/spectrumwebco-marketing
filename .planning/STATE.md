@@ -15,7 +15,7 @@ progress:
   total_plans: 7
   completed_plans: 0
   percent: 0
-  progress_basis: "v2.3 phases 64-70; one plan per phase, so total_plans = total_phases and completed_plans = completed_phases; a phase and its plan count as complete only when every PR for that phase has merged (phase 69 needs both #301 and #302); percent = completed_phases / total_phases"
+  progress_basis: "v2.3 phases 64-70; one plan per phase, so total_plans = total_phases and completed_plans = completed_phases; a phase and its plan count as complete only when every PR for that phase has merged (phase 69 needs both #301 and #302); percent = completed_phases / total_phases. As of 2026-12-19 none of #296-#303 has merged, so 0/7 is current: the integration-worktree pass under 'Verified this run' is a local pre-merge check, not merged work, and PR #305 is not a v2.3 phase PR (it is recorded as a gate deviation, not completed work)"
 progress_migration: "2026-12-19: counters reset for v2.3 (phases 64-70); current_phase moved from 39 (v2.2) to 64 (first v2.3 phase); v2.2 bookkeeping kept unchanged in previous_milestone_progress"
 previous_milestone_progress:
   milestone: v2.2
@@ -42,7 +42,7 @@ current_phase_name: Lint and typecheck gate integrity
 
 **Verified this run:**
 - PRs #296-#304 open, mergeable; per-PR CI `lint, typecheck, test, build` green (security-standard green on #297); Muse Review failing with 429 Subscription quota exhausted (resets 2026-12-21T00:00:00Z); fallback legs Qwen/OpenRouter failing.
-- Integration worktree merging #296→#304 on db3eb75 (one package.json scripts conflict between #296 and #298 resolved): `npm ci` exit 0, `npx rslint` exit 0 (3 pre-existing warnings, 0 errors), `npm run typecheck` exit 0 on Node 24.22.1, targeted rstest (`scripts/audit-gate`, `app/api/case-studies`, `app/ming/kb`, `app/news/feed.json`, `lib/csp`, `lib/blog`) 60 tests, 0 failures. Local ESLint run did not finish under host load (CI green on every PR).
+- Integration worktree merging #296→#304 on db3eb75 (one package.json scripts conflict between #296 and #298 resolved): `npm ci` exit 0, `npx rslint` exit 0 (3 warnings, 0 errors), `npm run typecheck` exit 0 on Node 24.22.1, targeted rstest (`scripts/audit-gate`, `app/api/case-studies`, `app/ming/kb`, `app/news/feed.json`, `lib/csp`, `lib/blog`) 60 tests, 0 failures. Local ESLint run did not finish under host load (CI green on every PR). This was a local pre-merge check: nothing from #296-#304 is on `main`, so v2.3 has no merged phase work yet (progress 0/7). The 3 rslint warnings were measured with #296 merged into the worktree, so they are a post-Phase-64 count on the combined tree, not the 20-warning db3eb75 baseline; they are not yet attributed to a PR and count against Phase 64's zero-warning criterion (ROADMAP.md Phase 64).
 - Merge order: #296 first (README in #301 references `npm run typecheck`), then #297, #298 (resolve package.json conflict on its branch and re-review), #299, #300, #301, #302, #303, #304.
 
 **Tracking programmed:**
