@@ -55,6 +55,29 @@ describe("audit gate classify", () => {
     expect(out.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-aaaa-aaaa", "GHSA-bbbb-bbbb-bbbb"]);
   });
 
+  it("keeps the highest severity when several packages carry the same advisory id", () => {
+    const mixed = {
+      vulnerabilities: {
+        a: { via: [advisory("GHSA-eeee-eeee-eeee", "moderate")] },
+        b: { via: [advisory("GHSA-eeee-eeee-eeee", "critical")] },
+      },
+    };
+    const out = classify(mixed, { advisories: [] });
+    expect(out.blocking.map((a) => a.severity)).toEqual(["critical"]);
+    expect(out.blocking[0].packages).toEqual(["a", "b"]);
+  });
+
+  it("does not collapse unidentified advisories without a url", () => {
+    const unidentified = {
+      vulnerabilities: {
+        a: { via: [{ source: 1, name: "a", title: "moderate one", severity: "moderate" }] },
+        b: { via: [{ source: 2, name: "b", title: "high one", severity: "high" }] },
+      },
+    };
+    const out = classify(unidentified, { advisories: [] });
+    expect(out.blocking.map((a) => a.title)).toEqual(["high one"]);
+  });
+
   it("requires flagged package nodes to resolve to the pinned versions", () => {
     const node = "node_modules/@reown/appkit-wallet/node_modules/zod";
     const withNodes = {
@@ -82,9 +105,14 @@ describe("audit gate CLI exit codes", () => {
     dirs.push(dir);
     const bin = path.join(dir, "bin");
     mkdirSync(bin);
+    const stub = path.join(dir, "fake-npm.cjs");
+    writeFileSync(stub, 'const fs = require("node:fs");process.stdout.write(fs.readFileSync(process.env.NPM_AUDIT_FIXTURE, "utf8"));\n');
     const npm = path.join(bin, "npm");
-    writeFileSync(npm, '#!/bin/sh\ncat "$NPM_AUDIT_FIXTURE"\n');
+    writeFileSync(npm, `#!${process.execPath}\nrequire(${JSON.stringify(stub)});\n`);
     chmodSync(npm, 0o755);
+    if (process.platform === "win32") {
+      writeFileSync(path.join(bin, "npm.cmd"), `@"${process.execPath}" "${stub}" %*\r\n`);
+    }
     const fixturePath = path.join(dir, "audit.json");
     writeFileSync(fixturePath, fixture);
     const exceptionsPath = path.join(dir, "exceptions.json");

@@ -21,8 +21,18 @@ const fail = (message) => {
   process.exit(2);
 };
 
-/** Advisory id from an advisory URL such as https://github.com/advisories/GHSA-xxxx-xxxx-xxxx. */
-const advisoryId = (url) => String(url ?? "").split("/").pop() || "unknown";
+const SEVERITY_RANK = { info: 0, low: 1, moderate: 2, high: 3, critical: 4 };
+
+/**
+ * Advisory id from an advisory URL such as https://github.com/advisories/GHSA-xxxx-xxxx-xxxx.
+ * Advisories without a url never collapse under one key: each gets a unique key from its source
+ * fields and position, so an unidentified high/critical advisory cannot hide behind a moderate one.
+ */
+function advisoryId(via, position) {
+  const url = String(via?.url ?? "").split("/").filter(Boolean).pop();
+  if (url) return url;
+  return `unidentified:${String(via?.source ?? via?.name ?? "advisory")}:${position}`;
+}
 
 /**
  * An exception may pin the vulnerable installed versions for a package: every node the audit
@@ -48,12 +58,21 @@ export function classify(report, exceptions, lockPackages = {}) {
   const excepted = new Map((exceptions?.advisories ?? []).map((entry) => [entry.id, entry]));
   const seen = new Map();
   for (const [name, vuln] of Object.entries(report?.vulnerabilities ?? {})) {
+    let position = 0;
     for (const via of vuln.via ?? []) {
+      position += 1;
       if (typeof via !== "object" || via === null) continue;
-      const id = advisoryId(via.url);
+      const id = advisoryId(via, position);
       const existing = seen.get(id);
-      if (existing) existing.packages.add(name);
-      else seen.set(id, { id, severity: via.severity, title: via.title, packages: new Set([name]) });
+      if (existing) {
+        existing.packages.add(name);
+        if ((SEVERITY_RANK[via.severity] ?? 0) > (SEVERITY_RANK[existing.severity] ?? 0)) {
+          existing.severity = via.severity;
+          existing.title = via.title;
+        }
+      } else {
+        seen.set(id, { id, severity: via.severity, title: via.title, packages: new Set([name]) });
+      }
     }
   }
   const blocking = [];

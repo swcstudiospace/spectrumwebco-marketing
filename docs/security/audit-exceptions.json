@@ -5,19 +5,7 @@
   "advisories": [
     {
       "id": "GHSA-mrhx-c7xc-m3w5",
-      "packages": [
-        "zod",
-        "@reown/appkit",
-        "@reown/appkit-universal-connector",
-        "@reown/appkit-controllers",
-        "@reown/appkit-pay",
-        "@reown/appkit-scaffold-ui",
-        "@reown/appkit-ui",
-        "@reown/appkit-utils",
-        "@reown/appkit-wallet",
-        "abitype",
-        "@coinbase/cdp-sdk"
-      ],
+      "packages": ["zod"],
       "versions": {
         "zod": ["3.22.4", "3.25.76"]
       },
