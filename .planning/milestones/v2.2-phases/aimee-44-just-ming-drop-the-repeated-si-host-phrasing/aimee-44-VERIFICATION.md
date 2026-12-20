@@ -84,6 +84,10 @@ human_verification:
   - test: "Operator WORD-03: after fresh authorisation and production deploy of HEAD, run node scripts/tavus-pal.mjs --apply and --apply --outbound, then --check and --check --outbound; confirm every swc-ming document ready"
     expected: "Both --check commands exit 0 with zero drift and every swc-ming document ready. NOT run here — needs fresh authorisation"
     why_human: "Live provider writes against Tavus/Convex; this verifier ran no --apply and no --check against live PALs"
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: human_needed
 ---
 
 # Phase 44: Just Ming — Verification Report

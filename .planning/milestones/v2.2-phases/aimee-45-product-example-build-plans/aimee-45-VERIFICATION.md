@@ -51,6 +51,10 @@ human_verification:
   - test: "Operator EX-03 re-provision: read live PAL prompts/objectives/knowledge and Sydney TAVUS_CHAPTER_DOCUMENTS; any re-provision needs --apply after fresh owner authorization."
     expected: "Eleven-chapter map read back live; both --check commands exit 0; all swc-ming documents ready."
     why_human: "Live Tavus/Convex state. Fresh authorization required; not run here. OPEN."
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: human_needed
 ---
 
 # Phase 45: Product Example Build Plans Verification Report

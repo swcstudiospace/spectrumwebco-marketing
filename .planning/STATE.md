@@ -1,21 +1,21 @@
 ---
 gsd_state_version: "1.0"
 milestone: v2.3
-milestone_name: Code Quality SOTA
-status: "Executing — Muse Review gate serving via fallback leg (claude-api claude-haiku-5-5; Muse leg quota-exhausted); merged #296/#299/#300/#302, open #297/#298/#301/#303/#304"
-stopped_at: "2026-12-19 v2.3: #296, #299, #300, #302 merged; #297, #298, #301, #303, #304 in progress"
-last_updated: "2026-12-19T19:18:34Z"
-last_activity: 2026-12-19
-last_activity_desc: "Merged #296, #299, #300, #302 with green code CI under the fallback claude-api claude-haiku-5-5 leg (not the full five-bot review); #305 merged by owner override at 4/5; issue #308 tracks hardening and branch protection"
-state_head: 1dd657d9dbc3e9fd4932f6808f72ca139b3a848e
+status: Awaiting next milestone
+stopped_at: "2026-12-20 v2.3 Code Quality SOTA complete (main f08086a); awaiting next milestone"
+last_updated: "2026-12-20T06:37:22.536Z"
+last_activity: 2026-12-20
+last_activity_desc: Milestone v2.3 completed and archived
+state_head: f08086a1e3f7192d62b33c927c360ebb5bd33ee7
 progress:
   milestone: v2.3
-  total_phases: 7 # phases 64-70
-  completed_phases: 3
-  total_plans: 7 # phases 64-70
-  completed_plans: 3
-  percent: 43
-  progress_basis: "v2.3 phases 64-70, one plan per phase; a phase counts complete when every PR for it merged (phase 69 needs #301 and #302). Snapshot 2026-12-19: phases 64 (#296), 67 (#299) and 68 (#300) merged; #302 merged but #301 open, so 3/7 (43%)."
+  total_phases: 7
+  completed_phases: 7
+  total_plans: 7
+  completed_plans: 7
+  percent: 100
+  progress_basis: "v2.3 phases 64-70 complete; all seven phases merged to main f08086a (PRs #296-#304 + helper #309); main CI 50544716358 and Security 50544716563 green"
+milestone_name: Code Quality SOTA
 previous_milestone_progress:
   milestone: v2.2
   archived: 2026-11-28
@@ -28,35 +28,35 @@ previous_milestone_progress:
   current_refresh_status: gaps_found
   current_phase: 39
   current_phase_name: Production SMS Enablement
-current_phase: 65 # v2.3 current phase (PR #297)
-current_phase_name: Repo health and supply-chain baseline
+current_phase: 70
+current_phase_name: Rsbuild parity build wired
 ---
 
 # Project State
 
-## v2.3 Code Quality SOTA — status (2026-12-19)
+## v2.3 Code Quality SOTA — COMPLETED 2026-12-20
 
-- Merged with green code CI but not the full five-bot review (Muse leg quota-exhausted; the fallback claude-api claude-haiku-5-5 leg gave a 5/5 review; the 5/5 threshold is unchanged): #296 (bcbe6af), #299 (5b3dd82), #300 (1dd657d), #302 (7776afa). Legacy `Vercel – spectrum-web-co` check out of scope (owner HITL).
-- Merged by explicit owner override at a review of 4/5 (below the 5/5 gate threshold), hardening and branch protection tracked in issue #308: #305 (e948d32, five-bot Muse Review gate).
-- Compensating control for the four code merges under the single fallback leg: the repo owner manually verified each PR's current-head review and green code CI before merging (records above); no merge ran autonomously.
-- Open: #297 (65), #298 (66), #301 (69), #303 (70), #304 (planning).
-- `state_head` is the main commit this snapshot was taken against, not the PR head; `ROADMAP.md` holds the phase list and evidence.
+- All seven phases (64-70) merged to `main` at `f08086a` (PRs #296-#304; audit-gate helper #309 at `6c2f614`); main CI run `50544716358` and Security run `50544716563` (dependency audit, gitleaks, CodeQL) are green.
+- Muse Review gate: PR #305 (`e948d32`) enabled the five-bot hierarchy and merged by explicit owner exception at 4/5 (issue #308 tracks hardening and branch protection); merged code PRs received 5/5 driver verdicts, with final reviews served by the fallback DeepSeek leg (`deepseek-chat`) after Anthropic credits were exhausted. Legacy `Vercel – spectrum-web-co` check is out of scope per the owner HITL answer.
+- Requirements: 7/7 (CQ-01..CQ-07) Complete; archived in `.planning/milestones/v2.3-REQUIREMENTS.md`. Audit: `.planning/milestones/v2.3-MILESTONE-AUDIT.md`. ROADMAP: `.planning/milestones/v2.3-ROADMAP.md`.
+- Closeout: `override_closeout` only for 26 legacy archived-v2.2 verification/UAT items acknowledged at this close (13 carried forward), listed under Deferred Items; no v2.3 gaps.
+- Deliberately left / deferred: issue #308; legacy Vercel check; convex test typecheck, vitest retirement, rspress build in CI, honeypot/useNarrow/MingRoom extraction, noUncheckedIndexedAccess, lib/shared restructure. `state_head` is `f08086a`.
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-10-13)
+See: .planning/PROJECT.md (updated 2026-12-20)
 
 **Core value:** Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified lead and a draft architecture, without ever quoting prices, dates or binding scope.
-**Current focus:** Milestone v2.3 Code Quality SOTA (phases 64-70, PRs #296-#304); see the v2.3 section above and ROADMAP.md.
+**Current focus:** Milestone v2.3 Code Quality SOTA shipped 2026-12-20; no active milestone — plan the next milestone with `/gsd-new-milestone`.
 
 **Archived v2.2 focus (historical, as recorded before the 2026-11-28 archive):** Phase 44 (Just Ming: Drop the Repeated SI Host Phrasing) is on production (PR #33, `5bdc8fb`) and both PALs were re-provisioned on 2026-10-14 so live calls get the Ming-only wording (WORD-03). The owner still grades the spoken greeting on the phase 40 call and decides the D-14 kept metadata. Phase 38 (PAL Re-provisioning and Knowledge Base) was executed on 2026-10-14 and verified with one open item, Ming's spoken wording, which is observed on the phase 40 call. Phase 39 (Production SMS Enablement) needs the owner's Mobile Message number, credentials and a real phone. Phase 43 (Remove Desktop Scroll Snapping) shipped as PR #31 (`f95d550`), is live on production and was confirmed by the owner. Code phases 34-37.1 are merged to main (PR #30, `302895c`) and deployed; the live session follows as phases 40-42, and v2.2 stays open until the owner has run it. Milestones v2.0 and v2.1 are archived under `.planning/milestones/`; their phase directories stay in `.planning/phases/` so the deferred `/gsd-verify-work` commands still resolve.
 
 ## Current Position
 
-Milestone: v2.3 Code Quality SOTA (phases 64-70)
-Phase: 65 — Repo health and supply-chain baseline (PR #297); phases 64, 67 and 68 merged; phase 69 has #302 merged, #301 open
-Status: Executing — #296, #299, #300, #302 merged at 5/5 gate verdict (served by the fallback claude-api claude-haiku-5-5 leg) + green code CI; open: #297, #298, #301, #303, #304
-Last activity: 2026-12-19 — #296, #299, #300, #302 merged; PR #305 merged by owner exception (hardening and branch protection tracked in issue #308)
+Phase: Milestone v2.3 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-20 — Milestone v2.3 completed and archived
 
 ## Archived v2.2 Live Launch record (historical)
 
@@ -378,6 +378,32 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |----------|------|--------|-------------|-----------|
+| uat_gaps | aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-UAT.md | testing | 2026-12-20 | v2.3 |
+| uat_gaps | aimee-52-mobile-legibility-and-fit/aimee-52-UAT.md | partial | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-34-in-room-presentation-cues-and-speech-guard/aimee-34-VERIFICATION.md | gaps_found | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-35-hindsight-call-memory-writer/aimee-35-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-36-booking-link-privacy-and-sms-double-opt-in/aimee-36-VERIFICATION.md | gaps_found | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-37-voice-consent-payload-and-pre-provisioning-gate/aimee-37-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-37.1-memory-identity-verification/aimee-37.1-VERIFICATION.md | gaps_found | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-38-pal-re-provisioning-and-knowledge-base/aimee-38-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-39-production-sms-enablement/aimee-39-VERIFICATION.md | gaps_found | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-40-live-intro-call-and-email-round-trip/aimee-40-VERIFICATION.md | gaps_found | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-41-real-device-and-glass-sign-off/aimee-41-VERIFICATION.md | gaps_found | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-42-opt-out-quiet-hours-newsletter-and-verification-closeout/aimee-42-VERIFICATION.md | gaps_found | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-44-just-ming-drop-the-repeated-si-host-phrasing/aimee-44-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-45-product-example-build-plans/aimee-45-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-46-floating-generative-build-plan-board/aimee-46-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-47-news-stage-parity/aimee-47-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-48-case-study-engine-stage/aimee-48-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-49-case-study-reading-layout/aimee-49-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-50-seo-aeo-news-blog-case-studies/aimee-50-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-51-ussr-stack-product-pages/aimee-51-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-52-mobile-legibility-and-fit/aimee-52-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-53-auth-foundations-and-test-harness/aimee-53-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-54-google-x-mobile-signin/aimee-54-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-55-wallet-signin-mobile/aimee-55-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-56-text-signin-readiness/aimee-56-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
+| verification_gaps | aimee-57-auth-integration-identity-docs/aimee-57-VERIFICATION.md | human_needed | 2026-12-20 | v2.3 |
 | verification_gaps | aimee-33-v2-0-debt-closure/aimee-33-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
 | verification_gaps | aimee-31-in-video-generative-ui-overlays/aimee-31-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |
 | verification_gaps | 10/10-VERIFICATION.md | human_needed | 2026-10-13 | v2.0 |

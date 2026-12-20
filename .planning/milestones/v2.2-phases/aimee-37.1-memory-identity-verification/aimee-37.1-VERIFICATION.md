@@ -73,6 +73,10 @@ human_verification:
   - test: "Mount-time key capture and wiring (behavior_unverified items): open a keyed meeting link on a real page load, confirm the address bar loses the fragment, then join and confirm the join carries the key. Confirm the analytics payloads carry no fragment."
     expected: "The fragment is removed from the address bar, the join is marked verified for the emailed-link visit, and analytics beacons carry no #k= value."
     why_human: "Wiring of stripFragment into Analytics and SpeedInsights, and the mount-time capture before the Join click, are not exercised by any test at HEAD. The phase-28 harness or a live browser session must observe them."
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: gaps_found
 ---
 
 > Orchestrator update (2026-11-04). SC4 is closed by evidence at e18d0aa. The phase-28 harness ran in a clean worktree at e18d0aa (`node shell.mjs`, `node build.mjs`, `node run.mjs`): 72 of 72 cells printed `ok`, with `fatalErrors=0` (log `/tmp/e18-harness-run.log`). Preflight at 6f96b72 passed, and its PAL prompt check (meet about 4,957 and voice about 4,950 tokens, under 5,000) is in `/tmp/final6f9-preflight.log`. Status is now `human_needed`: CALL-07 (live recall on a phase 40 call) and the Resend click-tracking check remain.
@@ -246,6 +250,7 @@ covered_digest: "v3:sha256:784b49191dac3086717a133442e37637a66bb7edb6ffd9d994110
     - "git diff --stat 6eaa6b3 6f96b72 changes only docs/auth/sms.md and docs/auth/wallets.md. Neither is a covered file. The covered digest recomputed to 784b49191dac3086717a133442e37637a66bb7edb6ffd9d994110cf9cd7d6264, the same as the 6eaa6b3 record, so the covered source is byte-identical to the state already verified."
     - "Targeted suites run once at HEAD: 14 files, 361 tests, exit 0 (log /tmp/swc-verify-37.1-vitest.log). The set is the prior 14, including lib/meetings-plan-sms.test.ts."
     - "The committed record at .planning/phases/aimee-37.1-memory-identity-verification/aimee-37.1-VERIFICATION.md says status passed, dated 2026-10-31, with covered_digest 8a88bc7bfd5eac69f0b87ada914289c1ca951aa8e3cbf502015c9a7f6e1194b1. That digest does not match the current covered files, so the committed record predates later changes to them. Do not rely on its 'passed' as current evidence. This record replaces it once G1 is closed."
+
 human_verification:
   - test: "Live recall (CALL-07): book a second call with the same email, join it from its emailed link, and ask Ming what she remembers from the first call, which was also joined from its emailed link. Then book with a different email and join from the booking page's Join now link."
     expected: "The emailed-link join recalls a note from the first call. The Join now and different-email calls recall nothing and carry no visitor tag."
@@ -323,6 +328,7 @@ Both are under `PROMPT_TOKEN_LIMIT = 5000` (lib/preflight.ts:7). `preflight.mjs`
 - **D-08:** `convex/voice.ts:72` (claim) and `convex/lib/tavus.ts:243`.
 - **D-09 / D-10:** `convex/memory.ts:29` and `convex/draft.ts:228`.
 - **D-11:** Copy (as MEM-04). The guide line is fixed at `content/guides/ai-hosted-intro-call.md:21`. The preflight budget (meet under 5,000) is now shown passing at 4957.
+
 ````````
 
 ### Incoming report excerpt (original conflict at line 250)
@@ -341,6 +347,7 @@ Both are under `PROMPT_TOKEN_LIMIT = 5000` (lib/preflight.ts:7). `preflight.mjs`
 
 - **G1 (SC4, phase-28 harness only).** Tests, lint, build and `npm run preflight` are evidenced at 6f96b72. The phase-28 harness is not. It is not a step of preflight, and no harness log exists for 6f96b72. Owner or orchestrator to close: `npm run build` in a clean worktree at 6f96b72, then the harness per `.planning/phases/28-.../qa-harness/README.md`, and cite the result. No code change is implied. Once cited, SC4 can move to verified without re-deriving the code criteria. The prior harness run at f56f7f9 is not evidence at HEAD.
 - **Stale committed record.** The `.planning` VERIFICATION.md in the repo at 6f96b72 says `passed`, dated 2026-10-31, with covered_digest `8a88bc7b…`. That digest does not match the current covered files (`784b4919…`), so the record predates later changes to them. It is not current evidence. Replace it with this record once G1 closes. This is a record-hygiene finding, not a code finding.
+
 ````````
 
 ### Incoming report excerpt (original conflict at line 299)
@@ -377,4 +384,3 @@ SC4 is not fully established. The phase-28 harness is not in preflight and has n
 _Verified: 2026-11-04T22:16:00Z_
 _Verifier: Claude (gsd-verifier, worker R3-37-1)_
 ````````
-

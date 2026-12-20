@@ -68,6 +68,10 @@ behavior_unverified_items:
     test: "Run npm run test:e2e -- e2e/case-study-layout.spec.ts plus npx tsc --noEmit, npm run lint and the keyless build"
     expected: "18 e2e tests pass at 5 widths; gates green"
     why_human: "Only the vitest leg was exercised this pass (52/52 + 19/19); e2e/tsc/lint/build need a server/full run owned by the orchestrator wave gate."
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: human_needed
 ---
 
 # Phase 49: Case Study Reading Layout Verification Report
@@ -157,21 +161,25 @@ No `TODO`/`FIXME`/`TBD`/`XXX`/`console.log` markers in any phase implementation 
 ### Human Verification Required
 
 ### 1. Playwright layout gate
+
 **Test:** `npm run test:e2e -- e2e/case-study-layout.spec.ts`
 **Expected:** All 18 tests pass at 1440x900, 1280x800, 768x1024, 390x844, 360x740.
 **Why human:** Needs a running dev server; out of scope for this verifier pass.
 
 ### 2. Visual check of breathers
+
 **Test:** `/case-studies/ompos` at 1440x900 and 390x844; `/case-studies/purple-team` at 1440x900.
 **Expected:** The 3D object is visible between paragraphs in each breather; no card text over it.
 **Why human:** Visual judgement.
 
 ### 3. CLS and document height
+
 **Test:** Lighthouse lab run on a case study at HEAD.
 **Expected:** CLS ≤ 0.1; document height longer than the pre-phase baseline at 1440x900.
 **Why human:** Lab measurement on a noisy machine; prior numbers predate later refactors.
 
 ### 4. Owner decision on CSL-01 readings
+
 **Test:** Owner reads the two readings below.
 **Expected:** Owner accepts the D-02 reading or overrides it.
 **Why human:** Wording is open to two readings.

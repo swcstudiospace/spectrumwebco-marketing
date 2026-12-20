@@ -77,6 +77,10 @@ gaps:
         issue: "No DEV-07 screen-reader section"
     missing:
       - "Owner (VoiceOver or TalkBack): cue past end of overview deck; record 'Chapter deck: How we build, page 6' announcement in DEV-07"
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: gaps_found
 ---
 
 # Phase 41: Real-Device and Glass Sign-off Verification Report

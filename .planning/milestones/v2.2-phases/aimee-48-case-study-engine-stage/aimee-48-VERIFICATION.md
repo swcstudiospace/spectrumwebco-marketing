@@ -65,6 +65,10 @@ human_verification:
   - "Confirm SC4 geometry pass and visual text clearance (see behavior_unverified_items)."
   - "Confirm SC5 DPR cap and off-screen pause (see behavior_unverified_items)."
   - "Owner: decide ping-surface drift (no surface set at lib/rigs/casestudy.ts:261 versus CASESTUDY.deck 0.62 in plan D-08) and the SC5 'exactly as before' wording versus additive dispose."
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: human_needed
 ---
 
 # Phase 48: Case Study Engine Stage Verification Report

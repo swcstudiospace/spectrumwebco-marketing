@@ -60,6 +60,10 @@ human_verification:
   - test: "Plan backstop truths (verification: backstop) — cue/stale-flag focus sequences, compact/iframe-focus rescue halves, compact floating Hide, pre-track cue paint, share/cue silence in the live region"
     expected: "Code-read-verified branches hold at runtime in the compact/iframe and focus states"
     why_human: "No compact-viewport or iframe-focus harness step runs in QA_CUES; human/device judgment required"
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: gaps_found
 ---
 
 # Phase 34: In-Room Presentation Cues and Speech Guard Verification Report

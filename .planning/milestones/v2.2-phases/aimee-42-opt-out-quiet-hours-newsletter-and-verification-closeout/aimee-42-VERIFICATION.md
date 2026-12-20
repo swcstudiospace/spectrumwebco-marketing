@@ -60,6 +60,10 @@ gaps:
         issue: "Deferred Verification rows for 3,4,5,6,8,9,10,15,31,33 (and 42) still verification_deferred_human"
     missing:
       - "Owner: run the nine-step QA script in order on one real call, then fourteen /gsd-verify-work passes; record verdicts in aimee-42-02-RESULT.md and mirror into STATE.md"
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: gaps_found
 ---
 
 # Phase 42: Opt-out, Quiet Hours, Newsletter and Verification Closeout Verification Report

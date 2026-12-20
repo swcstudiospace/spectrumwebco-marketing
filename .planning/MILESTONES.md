@@ -1,5 +1,34 @@
 # Milestones
 
+## v2.3 Code Quality SOTA (Shipped: 2026-12-20)
+
+**Delivered:** Raised spectrumwebco-marketing code quality and patterns to production-grade, enterprise-ready, measured against the org enterprise quality baseline, and enabled the five-bot Muse Review gate plus the security-standard supply-chain baseline.
+
+**Phases completed:** 64-70 (7 phases; one merged PR per phase, phase 69 used two PRs)
+
+**Closeout type:** override_closeout (26 legacy archived-v2.2 verification/UAT items newly acknowledged, 13 carried forward from prior closes; no v2.3 requirement gaps)
+
+**Key accomplishments:**
+- Restored the ESLint CI gate, cleared all 20 rslint warnings, added `npm run typecheck` and `noImplicitReturns` (PR #296).
+- Established the security baseline: base-trusted audit gate, anchored gitleaks allowlist, CodeQL with fork-safe audit/secret-scan split, dependabot/CODEOWNERS/SECURITY.md/security.txt and convex/ws/viem/semver advisory fixes (PR #297, audit-gate helper PR #309).
+- Added report-only istanbul coverage, hermetic kb/news-feed route tests and nightly Playwright e2e with browser caching (PR #298).
+- Hardened API and web surfaces: case-study PDF render memoization (PR #299), enforced CSP/raw-HTML escaping (PR #300), structure/error boundaries/shared pad (PRs #301, #302), and non-blocking Rsbuild parity CI step with Next.js remaining the production build (PR #303).
+- Enabled the five-bot Muse Review gate (PR #305 owner exception at 4/5; final reviews served by the fallback DeepSeek leg `deepseek-chat`; hardening and branch protection tracked in issue #308).
+
+**Stats:**
+- 74 files changed (+1,977 / -251) from `db3eb75` to `f08086a`
+- 7 phases, 7 phase PRs (+ audit-gate helper #309), shipped in 1 day
+- Main CI run `50544716358` and Security run `50544716563` green on `f08086a`
+
+**Git range:** `db3eb75` (v2.2 baseline) → `f08086a` (PR #297 merge); milestone PRs #296–#304, #309
+
+**Known verification overrides:** 26 newly acknowledged, 13 carried forward from a prior close (see STATE.md Deferred Items) — all belonging to archived v2.2 phases
+**Known gaps / deferred:** issue #308 (five-bot review hardening and branch protection); legacy `Vercel – spectrum-web-co` check out of scope; deliberately-left list (convex tests typecheck, vitest retirement, rspress in CI, honeypot/useNarrow/MingRoom extraction, noUncheckedIndexedAccess, lib/shared restructure)
+
+**What's next:** Plan the next milestone with `/gsd-new-milestone`; no active milestone requirements remain.
+
+---
+
 ## v2.2 v2.2 (Shipped: 2026-11-28)
 
 **Phases completed:** 6 phases, 1 plans, 0 tasks

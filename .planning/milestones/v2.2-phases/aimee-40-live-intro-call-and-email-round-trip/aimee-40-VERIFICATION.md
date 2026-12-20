@@ -73,6 +73,10 @@ gaps:
       - "HINDSIGHT_API_URL/HINDSIGHT_API_KEY supplied by owner, or CALL-07 formally recorded as gap (CALL-07)"
       - "Email-A call 2 recall observation + email-B control silence observation"
       - "Executed plan aimee-40-03"
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: gaps_found
 ---
 
 # Phase 40: Live Intro Call and Email Round Trip Verification Report

@@ -31,6 +31,10 @@ behavior_unverified_items:
     test: "Run the sync script against a stubbed convex env set and confirm both names are set and blank values are skipped."
     expected: "Script prints set/skip per name exactly as KEYS lists; no test currently executes the script."
     why_human: "KEYS entry is present and wired (scripts/convex-env.mjs:16-17) but no test runs the script; presence alone does not prove the sync behaviour."
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: human_needed
 ---
 
 # Phase 35: Hindsight Call Memory Writer Verification Report (Re-verification at HEAD 220ce92)

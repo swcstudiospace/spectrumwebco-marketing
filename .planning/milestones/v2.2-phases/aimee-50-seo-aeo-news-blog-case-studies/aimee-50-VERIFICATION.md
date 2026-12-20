@@ -52,6 +52,10 @@ human_verification:
   - test: "Historical-only crawl/Lighthouse leg: no post-hardening crawl recorded; prior run predates the hardening wave (HUMAN-3)."
     expected: "A fresh crawl/Lighthouse run is recorded, or the owner accepts the historical leg as sufficient."
     why_human: "Requires running the site and crawl tooling; not observable from code."
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: human_needed
 ---
 
 # Phase 50: SEO/AEO for News, Blog and Case Studies Verification Report

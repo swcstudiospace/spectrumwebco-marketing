@@ -4,6 +4,10 @@ phase: 52-mobile-legibility-and-fit
 source: [aimee-52-01-SUMMARY.md, aimee-52-VERIFICATION.md]
 started: 2026-11-13T00:00:00Z
 updated: 2026-11-18T13:00:00Z
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  gap_snapshot: "partial::scenarios=0"
 ---
 
 ## Current Test
@@ -17,16 +21,19 @@ awaiting: owner visual sign-off on defects 1 and 4 of test 11, through the 'Phon
 ## Tests
 
 ### 1. Animated motion counts as at rest for MOB-01, MOB-02 and MOB-04
+
 expected: Owner decision recorded.
 result: pass
 reported: "yes" (owner, 52-1)
 
 ### 2. Decorative div.final__floor > span is a MOB-04 defect
+
 expected: Owner decision recorded.
 result: pass
 reported: "defect" (owner, 52-2). Fixed in 2a5261f: hidden below 900px.
 
 ### 3. Audit harness lives in the repo (D-08)
+
 expected: Owner decision recorded.
 result: pass
 reported: "repo" (owner, 52-3). Committed at scripts/audit/run-audit.mjs.
@@ -34,46 +41,54 @@ note: "2026-11-18 at HEAD ea6cda0: scripts/audit/run-audit.mjs was deleted in 54
 update_2026_11_18: "HEAD bb70a9a: restored in 20d3425 under this decision, as npm run audit:mobile (package.json), with declared imports (@playwright/test; axe-core resolved through Node). It is again the only 200% text check."
 
 ### 4. 1920px and 200% evidence sufficient for MOB-01 and MOB-02
+
 expected: Owner decision recorded.
 result: pass
 reported: "sufficient" (owner, 52-4)
 
 ### 5. Inline text-link targets fall under the 44px rule (MOB-03)
+
 expected: Owner decision recorded.
 result: pass
 reported: "yes" (owner, 52-5). Fixed in b858ede. Measured on /blog/bots-vs-agents: 99 prose links, none under 44px at 390 and 768 wide.
 
 ### 6. Reduced motion, 200% text, 320 and 390 wide: card text stays in the viewport
+
 expected: No card escape or clipped text.
 result: pass
 evidence: Re-run on the final head with the corrected clip probe, which counts text clipped by an overflow-hidden ancestor (the earlier probe did not, so this row's earlier pass did not cover clipping). It found the footer copyright, email and coordinates clipped at 200% text on 320 and 390 wide. Fixed by letting footer text wrap (app/globals.css) and removing paint containment from .site-footer (app/cyber.css, content-visibility). Re-run: 0 overflowing elements. Exempt and reported separately: 6 skip links (off-canvas until focus) and 6 visually-hidden elements.
 rerun_2026_11_18: "HEAD bb70a9a (eb8e9a7 CSS), production build, restored harness: 6 pages (/tools, /news, /blog at 320x700 and 390x844), 0 overflowing elements, 0 clipped, documentScrollWidth equal to the viewport on every page. 12 exempt (6 skip links, 6 honeypot fields). eb8e9a7 fixed 24 card tag chips clipped at 320 and 390 before this run (its commit message: chips fit their 24px row). Saved in aimee-52-audit-result-2026-11-18.json."
 
 ### 7. Normal motion, 1536 and 1920 wide: zero contrast failures
+
 expected: Zero contrast violations.
 result: pass
 evidence: 0 violations on 16 pages after 2a5261f (home chapter index now violet-700). Was 8 nodes before. Not verified: 1246 nodes axe reported as incomplete in the final-run artifact (background could not be determined, for example gradients and pseudo-elements). They are not passes.
 rerun_2026_11_18: "HEAD bb70a9a: 0 violation rules, 0 violating nodes on 16 pages (8 routes at 1536x864 and 1920x1080). 1656 incomplete nodes, not verified. Saved in aimee-52-audit-result-2026-11-18.json."
 
 ### 8. Desktop contrast, 900 and 1440 wide, blog, news and case studies
+
 expected: Zero contrast violations.
 result: pass
 evidence: 0 violations on 6 page and viewport combinations. Not verified: 451 nodes reported as incomplete in the final-run artifact.
 rerun_2026_11_18: "HEAD bb70a9a: 0 violations on /blog, /news and /case-studies at 900x800 and 1440x900. 564 incomplete nodes, not verified. eb8e9a7 fixed the desktop chapter link index, step numbers, step line, pressed news chips and badges in surface-less dark chapters before this run."
 
 ### 9. Touch targets at 768 and below, including the news figure caption links
+
 expected: At least 44px.
 result: pass
 evidence: Superseded by test 10. This was the pre-pager-fix run (44 targets, 16 page and viewport combinations). The final run covers 54 targets on 18 combinations, 0 under 44px.
 rerun_2026_11_18: "HEAD bb70a9a: 0 of 54 targets under 44px on 18 page and viewport combinations (768x1024 and 390x844)."
 
 ### 10. Full audit harness run on the final build, output saved
+
 expected: Harness output saved.
 result: pass
 evidence: scripts/audit/run-audit.mjs ran clean on the production build of the final head. Output saved in aimee-52-audit-result.json: 0 overflowing elements at 200% text. Exempt and reported separately: 6 skip links (off-canvas until focus) and 6 aria-hidden spam honeypot fields (off-screen by design). Contrast: 0 violations on 16 normal-motion pages (1246 incomplete nodes unverified). Touch: 0 of 54 targets under 44px, including /blog/bots-vs-agents.
 rerun_2026_11_18: "HEAD bb70a9a: the restored harness (20d3425) ran on a production build with the eb8e9a7 CSS. Output saved in aimee-52-audit-result-2026-11-18.json (2026-11-18T12:12:04Z to 12:15:18Z, axe 4.13.0): 0 overflowing elements at 200% text, 0 contrast violations normal motion and desktop, 0 undersized targets of 54, 0 errors. Not covered by this harness: card-text contrast below 900 px (see aimee-52-VERIFICATION.md, Re-verification 2026-11-18 (HEAD bb70a9a))."
 
 ### 11. Visual review, phone and desktop
+
 expected: No layout regression.
 result: issue
 reported: Defects from the visual review of production builds. Each one needs an owner decision before it is fixed.
@@ -85,6 +100,7 @@ defects:
   - "4. OPEN. /case-studies/autonogrammer, 390 wide: the lower half of the hero object reads pale behind the headline; visible share about 40% clearly."
   - "5. CLOSED. /guides, 390 wide: the fixed HUD covers the 'Sign up / Log in' button on first paint."
   - "6. CLOSED. /news and /blog, 390 wide: the fixed HUD covers card body copy while scrolling."
+
 reverified_2026_11_18:
   head: ea6cda0
   closed:

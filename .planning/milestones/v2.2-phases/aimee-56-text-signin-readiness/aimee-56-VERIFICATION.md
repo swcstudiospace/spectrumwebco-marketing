@@ -75,6 +75,10 @@ human_verification:
   - test: "Hosted Supabase toggle state (external_phone_enabled, hook_send_sms_enabled, sms_otp_length 6, sms_otp_exp 300)"
     expected: "Matches the values the client and hook assume (SMS_OTP_LENGTH 6, SMS_OTP_EXPIRY_SECONDS 300, 60 s resend)"
     why_human: "Dashboard state is outside the repository; read-only live values are recorded in the decision record (2026-10-28) and re-checkable by the owner"
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: human_needed
 ---
 
 # Phase 56: Text Sign-in Readiness Verification Report

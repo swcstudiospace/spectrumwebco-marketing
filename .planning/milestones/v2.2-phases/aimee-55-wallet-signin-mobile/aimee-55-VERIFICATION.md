@@ -33,6 +33,10 @@ human_verification:
   - test: "First live GoTrue web3 grant: sign in with a real Ethereum and a real Solana wallet against the live Supabase project and confirm the session + recordMember persist"
     expected: "signInWithWeb3 grant succeeds (lower-cased EVM address, 10-min Issued-At window); user profile saved in Supabase"
     why_human: "Needs real wallets + live Supabase project; cannot be verified from the codebase alone."
+audit_acknowledged:
+  milestone: v2.3
+  at: 2026-12-20
+  status: human_needed
 ---
 
 # Phase 55: Wallet Sign-in on Mobile Verification Report
