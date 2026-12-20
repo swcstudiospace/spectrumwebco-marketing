@@ -15,20 +15,11 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 - **Success metric**: Intro calls that end with a complete recap (goals, current state, constraints, candidate architecture, first slice, next step).
 - **Strategy notes**: /root/.claude/plans/so-please-firstly-clone-drifting-island.md (approved plan).
 
-## Current Milestone: v2.2 Live Launch
+## Current Milestone: v2.3 Code Quality SOTA — SHIPPED 2026-12-20
 
-**Goal:** Land the remaining code fixes, then put Ming in front of real visitors by re-provisioning both PALs, enabling production texts with double opt-in and grading every deferred v2.0 and v2.1 live verification in one live session on real devices and real email.
+**Delivered:** Raised spectrumwebco-marketing code quality and patterns to the production/enterprise baseline across phases 64-70 (PRs #296-#304, landed on `main` at `f08086a`), enabled the five-bot Muse Review gate (PR #305, owner exception recorded in issue #308), and established the security-standard supply-chain baseline (audit gate, gitleaks, CodeQL, dependabot, SECURITY.md, lockfile fixes; PR #297 + audit-gate helper PR #309).
 
-**Target features:**
-- Code fixes before the live call: F6 (voice consent reaches the route as a native boolean), F12 (deck cues follow what Tavus actually sends, not the assumed `canvas_show_page`/`canvas_stop` names and slug or URL arguments), F14 (Ming's speech is guarded in the transcript and captions), the Hindsight writer under the visitor's participant tag with its failure logging (IN-05), and U-2b (the repeat-booking path no longer hands out a meeting's card link)
-- SMS double opt-in: a confirming reply before consent counts, STOP at any point, nothing sent without confirmation
-- Production SMS on a dedicated number (replies possible; the platform appends a STOP instruction), with credentials and the signed inbound webhook
-- PAL re-provisioning from `scripts/tavus-pal.mjs` (meet and `--outbound`) with no conferencing layer and the in-video prompt, the stale README document deleted, the knowledge base recrawled and `--check` clean for both profiles
-- One live verification session following the MEETINGS-SETUP.md human QA script, grading v2.0 phases 3-6, 8-10, 15, 31, 33 and v2.1 phases 23, 24, 27, 28
-- Device checks: iOS Safari and Android Chrome joins, glass legibility and the owner's 0.70 sign-off, 3D sharpness on a DPR 3 phone, a screen reader on the clamped chapter frame title
-- Live email: invitation with the `.ics`, owner recap, the attendee Build Plan once with Ove's blind copy, and the newsletter send once Supabase is ACTIVE
-
-Scheduled reminder texts stay deferred, and `intake:recentIntake` stays owner-deferred. Requirements: `.planning/REQUIREMENTS.md`.
+**Outcome:** All seven v2.3 phases merged with green code CI and 5/5 Muse Review gate verdicts; main CI (`50544716358`) and Security (`50544716563`) are green on `f08086a`. See `.planning/milestones/v2.3-MILESTONE-AUDIT.md`, `v2.3-ROADMAP.md`, and `v2.3-REQUIREMENTS.md`; per-merge evidence is in `STATE.md`. Known follow-up: issue #308 (five-bot review hardening and branch protection); legacy `Vercel – spectrum-web-co` check is out of scope per the owner HITL answer. Planning for the next milestone is pending.
 
 ## Requirements
 
@@ -61,17 +52,17 @@ Scheduled reminder texts stay deferred, and `intake:recentIntake` stays owner-de
 - ✓ Texts go only to someone who ticked this booking's checkbox; consent texts carry the SMS provider's own opt-out token and STOP is recorded through a signature-verified inbound webhook — v2.1 (phase 29)
 - ✓ Knowledge documents, chapter decks, blog and environment names describe the embedded room only, pinned by vitest guards — v2.1 (phases 26, 28, 29)
 
+- ✓ v2.3 Phase 64: CI lint/type gate integrity — ESLint gate restored, rslint 20 -> 0, `npm run typecheck`, `noImplicitReturns` — v2.3 (PR #296, `bcbe6af`)
+- ✓ v2.3 Phase 65: supply-chain baseline — org security-standard caller with base-trusted audit gate, gitleaks and CodeQL, fork-safe audit/secret-scan split, dependabot/CODEOWNERS/SECURITY.md/security.txt and lockfile advisory fixes — v2.3 (PR #297 `f08086a` + #309 `6c2f614`)
+- ✓ v2.3 Phase 66: test infrastructure — report-only istanbul coverage, kb/news-feed route tests, nightly Playwright e2e with browser cache — v2.3 (PR #298, `7e9648d`)
+- ✓ v2.3 Phase 67: API boundary hardening — case-study PDF render memoized once per instance, failures not cached — v2.3 (PR #299, `5b3dd82`)
+- ✓ v2.3 Phase 68: web security headers/content sanitisation — enforced object/base CSP, report-only allowlist, bounded CSP report collector, raw-HTML escaping — v2.3 (PR #300, `1dd657d`)
+- ✓ v2.3 Phase 69: structure and React patterns — `@/` imports in lib/auth, README/swarm-state cleanup, root error boundaries, shared `pad` — v2.3 (PRs #301 `6b71066`, #302 `7776afa`)
+- ✓ v2.3 Phase 70: Rsbuild parity build wired as non-blocking CI step (`build:rsbuild`; Next stays production build) — v2.3 (PR #303, `0dd451d`)
+
 ### Active
 
-Milestone v2.2 Live Launch (owner decisions 2026-10-13; requirement ids in `.planning/REQUIREMENTS.md`):
-
-- [ ] Code fixes land before the live call (FIX): F6, the voice tool's consent reaches the route as a native boolean; F12, deck cues follow the signals Tavus documents and the chapter document ids the script uploads, not the assumed `canvas_show_page`/`canvas_stop` names; F14, Ming's speech passes the banned-content guard before it shows in the transcript and captions; the Hindsight writer retains call notes under the visitor's participant tag, with its failure logging (IN-05); U-2b, a repeat booking with a known email and exact slot no longer returns that meeting's card link
-- [ ] SMS double opt-in (OPTIN): consent counts only after a confirming reply to one confirmation text, STOP works at any point, and no meeting or plan text goes to an unconfirmed number (closes U-1)
-- [ ] Production SMS on a dedicated Australian Twilio mobile (SMS): `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM`, with `https://<site>/api/sms/inbound` registered on that number (no `TWILIO_*` names are set in production today, so no text can be sent). Login codes use the same account through the Send SMS hook. Then live opt-in, STOP (F17) and quiet hours on a real phone
-- [ ] Re-provision both PALs from the script after the code fixes (PROV): `node scripts/tavus-pal.mjs` and `--outbound`, so the meet PAL has no conferencing layer and carries the in-video prompt, the stale README document is deleted in Tavus, the knowledge base is recrawled so the SI and in-video wording reach Ming, and `--check` is clean for both profiles against live tool and document payloads (also confirms W-E)
-- [ ] One live verification session (CALL) on the nine-step human QA script in MEETINGS-SETUP.md, grading the deferred verifications of v2.0 phases 3, 4, 5, 6, 8, 9, 10, 15, 31 and 33 (including the Phase 15 VER-04 room call, memory on a second call, the live booking, join, plan switch, camera error and recap round-trip) and v2.1 phases 23, 24, 27 and 28 (a provisioned PAL calling `swc_confirm_draft`, a live AI scene on Vercel OIDC, the agenda in a real room)
-- [ ] Device checks (DEV): iOS Safari and Android Chrome joins from the email and text links, glass legibility on real video and the owner's 0.70 sign-off, 3D sharpness on a real DPR 3 phone, a screen reader announcing "Chapter deck: How we build, page 6"
-- [ ] Live email (MAIL): the invitation with its `.ics`, Ove's recap with the draft proposal, the attendee Build Plan PDF once with Ove's blind copy, and the newsletter send (F16) once the owner reports Supabase ACTIVE
+Milestone v2.3 shipped 2026-12-20 (no v2.3 requirements remain). 29 pending v2.2 owner/operator/code requirements are carried forward in `.planning/REQUIREMENTS.md`; the full v2.2 record is archived in `.planning/milestones/v2.2-REQUIREMENTS.md` and `.planning/milestones/v2.2-MILESTONE-AUDIT.md`, with live/operator deferrals in `STATE.md` Deferred Verification/Deferred Items. Start the next milestone with `/gsd-new-milestone`.
 
 ### Out of Scope
 
@@ -83,6 +74,10 @@ Milestone v2.2 Live Launch (owner decisions 2026-10-13; requirement ids in `.pla
 - Moving logins to Convex Auth — the owner keeps Supabase and pays the bill (decided 2026-10-12)
 - Making `intake:recentIntake` an `internalQuery` — owner-deferred on 2026-10-12 and not part of Live launch (nothing in the site calls the public query)
 - Scheduled reminder texts — deferred again at the v2.2 start (owner decision 2026-10-13)
+
+- v2.3 deliberately left (evidence in PR bodies): typechecking `convex/**/*.test.ts`; retiring `vitest`; `rspress build` in CI; honeypot/useNarrow/MingRoom.tsx extraction; `noUncheckedIndexedAccess`; `lib/` and `convex/lib` to `shared/` restructure
+- Five-bot review hardening and branch protection are tracked in issue #308; PR #305 was an explicit owner exception (review 4/5)
+- Legacy `Vercel – spectrum-web-co` check is blocked at the account level and out of scope per the owner HITL answer
 
 ## Context
 
@@ -97,6 +92,7 @@ Milestone v2.2 Live Launch (owner decisions 2026-10-13; requirement ids in `.pla
 - Known issue: the Supabase project reads INACTIVE (unpaid), so sign-in, /account, the auth email hook and the newsletter are down until the owner pays; the contact form still delivers by email.
 - The Tavus meeting allocation is reserved: no live call, provisioning, recrawl or provider write runs until the owner schedules the Live launch checks.
 
+- Shipped: v2.3 on 2026-12-20 (`f08086a`, PR #297); 7 phases, 74 files changed (+1,977/-251), phases 64-70 merged via PRs #296-#304, PR #305 review gate (owner exception), PR #309 audit-gate helper; main CI and Security green. The five-bot Muse Review gate runs with the fallback DeepSeek leg (`deepseek-chat`) while Anthropic credits were exhausted; issue #308 tracks hardening and branch protection.
 ## Constraints
 
 - **Tech stack**: Extend existing files (scripts/tavus-pal.mjs, convex/lib/tavus.ts, lib/recap.ts, emails/MeetingRecap.tsx) rather than rewriting — the script is the single source of truth and overwrites PAL Maker edits.
@@ -138,6 +134,11 @@ Milestone v2.2 Live Launch (owner decisions 2026-10-13; requirement ids in `.pla
 | Next milestone is Live launch: re-provisioning and recrawl, the v2.0 and v2.1 live verifications, SMS in production, live email and device checks, plus the code-fixable F6, F12, F14 and the Hindsight writer | Every v2.0 open item is a live check or needs one; `intake:recentIntake` stays owner-deferred | Started 2026-10-13 as milestone v2.2 Live Launch |
 | v2.2: the code fixes (F6, F12, F14, the Hindsight writer, U-2b) land before the live call; SMS consent needs a confirming reply; production texts use a dedicated number; reminder texts stay deferred | The live call should test final code and the provisioned tool payloads; a ticked box alone does not prove the booker owns the number; a dedicated number lets visitors reply | Owner decision 2026-10-13; — Pending |
 
+| v2.3: audit gate runs the base-branch gate script, exceptions and pin-lockfile against the PR checkout; security workflow split into fork-safe audit/secret-scan and same-repo CodeQL | A PR cannot waive an advisory or weaken its gate, while new PR dependencies are still audited; fork PRs receive no write token by default | Implemented (PR #297, #309); Security green on `f08086a` |
+| v2.3: Rsbuild parity build is non-blocking in CI (`continue-on-error`) while Next.js remains the production build | Keeps parity buildable without blocking unrelated PRs before parity/Vercel/XPS complete | Implemented (PR #303, `0dd451d`) |
+| v2.3: final reviews served by the gate's fallback DeepSeek leg (`deepseek-chat`) after Anthropic credits were exhausted; 5/5 driver verdicts and owner manual verification | Preserves the 5/5 gate while Muse/Claude were unavailable; hardening and branch protection tracked in issue #308 | Implemented (PR #305 exception; #296-#304 merged) |
+| v2.3: milestone tracked PR-first (ROADMAP + Linear/Notion + PRs) with requirements and audit recorded at close | The code phases landed as one PR per phase; per-phase GSD directories were not created during execution | Recorded at close 2026-12-20 |
+
 ## History
 
 The Meet-era PAL lineage (Phase 9 decision; the Phase 15 cutover retires it):
@@ -148,4 +149,4 @@ The Meet-era PAL lineage (Phase 9 decision; the Phase 15 cutover retires it):
 | Create a new PAL instead of patching pf4fee2148aa | PAL Maker drafts silently reverted script fields; a fresh PAL is reproducible from the script and checkable with --check | Decided (Phase 9) |
 
 ---
-*Last updated: 2026-10-13 after starting milestone v2.2 Live Launch*
+*Last updated: 2026-12-20 after completing milestone v2.3 Code Quality SOTA*

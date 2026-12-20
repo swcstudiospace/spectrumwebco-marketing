@@ -1,5 +1,34 @@
 # Milestones
 
+## v2.3 Code Quality SOTA (Shipped: 2026-12-20)
+
+**Delivered:** Raised spectrumwebco-marketing code quality and patterns to production-grade, enterprise-ready, measured against the org enterprise quality baseline, and enabled the five-bot Muse Review gate plus the security-standard supply-chain baseline.
+
+**Phases completed:** 64-70 (7 phases; one merged PR per phase, phase 69 used two PRs)
+
+**Closeout type:** override_closeout (26 legacy archived-v2.2 verification/UAT items newly acknowledged, 13 carried forward from prior closes; no v2.3 requirement gaps)
+
+**Key accomplishments:**
+- Restored the ESLint CI gate, cleared all 20 rslint warnings, added `npm run typecheck` and `noImplicitReturns` (PR #296).
+- Established the security baseline: base-trusted audit gate, anchored gitleaks allowlist, CodeQL with fork-safe audit/secret-scan split, dependabot/CODEOWNERS/SECURITY.md/security.txt and convex/ws/viem/semver advisory fixes (PR #297, audit-gate helper PR #309).
+- Added report-only istanbul coverage, hermetic kb/news-feed route tests and nightly Playwright e2e with browser caching (PR #298).
+- Hardened API and web surfaces: case-study PDF render memoization (PR #299), enforced CSP/raw-HTML escaping (PR #300), structure/error boundaries/shared pad (PRs #301, #302), and non-blocking Rsbuild parity CI step with Next.js remaining the production build (PR #303).
+- Enabled the five-bot Muse Review gate (PR #305 owner exception at 4/5; final reviews served by the fallback DeepSeek leg `deepseek-chat`; hardening and branch protection tracked in issue #308).
+
+**Stats:**
+- 74 files changed (+1,977 / -251) from `db3eb75` to `f08086a`
+- 7 phases, 8 phase PRs (phase 69 used #301 and #302), plus planning PR #304 and audit-gate helper #309; shipped in 1 day
+- Main CI run `50544716358` and Security run `50544716563` green on `f08086a`
+
+**Git range:** `db3eb75` (v2.2 baseline) → `f08086a` (PR #297 merge); milestone PRs #296–#304, #309
+
+**Known verification overrides:** 26 legacy archived-v2.2 verification/UAT items listed in STATE.md Deferred Items (historical files left untouched; `audit-open` still reports them); 13 earlier acknowledgment markers carried forward — none are v2.3 gaps
+**Known gaps / deferred:** issue #308 (five-bot review hardening and branch protection); legacy `Vercel – spectrum-web-co` check out of scope; deliberately-left list (convex tests typecheck, vitest retirement, rspress in CI, honeypot/useNarrow/MingRoom extraction, noUncheckedIndexedAccess, lib/shared restructure)
+
+**What's next:** 29 pending v2.2 owner/operator/code requirements remain active in `.planning/REQUIREMENTS.md`; plan the next milestone with `/gsd-new-milestone`.
+
+---
+
 ## v2.2 v2.2 (Shipped: 2026-11-28)
 
 **Phases completed:** 6 phases, 1 plans, 0 tasks
@@ -36,7 +65,7 @@
 **Closeout type:** override_closeout (owner decision 2026-10-12: "Fix the debt, then close"; phase 33 closed the debt, and every open item is a human or live check carried into the next milestone, Live launch)
 **Known verification overrides:** 9 newly acknowledged, 4 carried forward from a prior close (see STATE.md Deferred Items)
 **Shipped in:** PR #28 (phases 30-32, merged as 65ad200 and live on production) and PR #29 (phase 33 debt closure plus the re-verifications, branch `gsd/v2.0-closeout`, open at close); the earlier phases shipped in the PRs referenced by their phase directories.
-**Archive:** milestones/v2.0-ROADMAP.md, milestones/v2.0-REQUIREMENTS.md, milestones/v2.0-MILESTONE-AUDIT.md. Phase directories stay in .planning/phases/ so the deferred verifications can still run.
+**Archive:** milestones/v2.0-ROADMAP.md, milestones/v2.0-REQUIREMENTS.md, milestones/v2.0-MILESTONE-AUDIT.md. Phase directories are archived in .planning/milestones/v2.0-phases/ so the deferred verifications resolve.
 
 **Key accomplishments:**
 - A Solutions Architect knowledge base written for RAG, served publicly at `/ming/kb/<slug>.md` with a JSON manifest and kept out of search (phases 1, 2).
@@ -75,7 +104,7 @@ Owner decisions recorded at this close: Supabase stays (the owner pays the bill;
 **Phases completed:** 8 phases (22-29), 22 plans, 25 tasks
 **Closeout type:** override_closeout (the owner chose to close v2.1 only; v2.0 stays open)
 **Known verification overrides:** 4 newly acknowledged, 0 carried forward (see STATE.md Deferred Items)
-**Archive:** milestones/v2.1-ROADMAP.md, milestones/v2.1-REQUIREMENTS.md (the whole requirements file at the time of closing, which also carries the v2.0 ids), milestones/v2.1-MILESTONE-AUDIT.md. Phase directories stay in .planning/phases/ so the deferred verifications can still run.
+**Archive:** milestones/v2.1-ROADMAP.md, milestones/v2.1-REQUIREMENTS.md (the whole requirements file at the time of closing, which also carries the v2.0 ids), milestones/v2.1-MILESTONE-AUDIT.md. Phase directories are archived in .planning/milestones/v2.1-phases/ so the deferred verifications resolve.
 
 **Key accomplishments:**
 - Every attendee link is `/meeting/<cardToken>`, and one Build Plan scene model feeds the room, the PDF, the emails and the owner recap (phases 22, 29).

@@ -2,6 +2,53 @@
 
 *A living document updated after each milestone. Lessons feed forward into future planning.*
 
+## Milestone: v2.3 — Code Quality SOTA
+
+**Shipped:** 2026-12-20 (all seven phase PRs merged 2026-12-19 UTC; override closeout for 26 legacy archived-v2.2 audit items)
+**Phases:** 7 (64-70) | **Plans:** 7 (one merged PR per phase; phase 69 used two PRs)
+
+### What Was Built
+- Phase 64: restored the ESLint CI gate, cleared all 20 rslint warnings, added `npm run typecheck` and `noImplicitReturns`.
+- Phase 65: org security-standard caller with base-trusted dependency audit gate (`scripts/audit-gate.mjs` + `docs/security/audit-exceptions.json`), anchored gitleaks allowlist, CodeQL, dependabot, CODEOWNERS, SECURITY.md and public security.txt, plus advisory lockfile fixes.
+- Phase 66: report-only istanbul coverage, hermetic route tests for `/ming/kb/[slug]` and `/news/feed.json`, and the nightly Playwright e2e workflow with browser caching.
+- Phase 67: case-study PDF rendering memoized once per instance with failure eviction.
+- Phase 68: enforced object/base CSP, report-only allowlist, bounded CSP report collector, raw-HTML escaping in rendered markdown.
+- Phase 69: `@/` imports in lib/auth, README/untracked swarm-state cleanup, root error boundaries and shared `pad` helper.
+- Phase 70: non-blocking `build:rsbuild` parity CI step while Next.js remains the production build.
+- Supporting: PR #305 enabled the five-bot Muse Review gate (explicit owner exception at 4/5); PR #304 recorded the v2.3 planning baseline.
+
+### What Worked
+- The org reusable security-standard workflow gave audit, gitleaks and CodeQL with pinned actions and a fork-safe split once the base trusted inputs were wired.
+- Fetching the base-branch gate script/exceptions/pin-lockfile and auditing the PR checkout let a PR neither waive its own advisory nor rely on a forged pin version.
+- PR-first execution with one small, focused PR per phase kept reviews, CI and rollbacks independent; the final main CI and Security runs are green.
+- Real test fixtures and local gitleaks verification (28 unique reviewed finding lines) caught false allowlist assumptions before merge.
+
+### What Was Inefficient
+- Anthropic credits were exhausted mid-rollout; the review hierarchy fell to the DeepSeek leg and a temporary repo variable (`ULTRATHINK_DEEPSEEK_REVIEW_MODEL=deepseek-chat`) was needed to make reviews return JSON. Muse quota reset and provider flakiness caused retries and one transient non-JSON failure.
+- `muse:no-fix` + manual fixes replaced the auto-fix loop, but review iteration on complex gate code (package/version scoping, URL ids, stale exceptions) took many rounds before reaching 5/5.
+- v2.3 began without per-phase GSD directories or a v2.3 REQUIREMENTS.md, so requirements, audit and phase archiving had to be reconstructed at closure; active REQUIREMENTS.md still held v2.2 content.
+- 26 legacy archived-v2.2 audit items required acknowledgment during the v2.3 close, and the pre-existing v2.2 phase directories still needed cleanup.
+
+### Patterns Established
+- Land shared gate helpers before the workflow PR that depends on them, so the gate runs from the base branch fail-closed.
+- Keep security allowlists anchored to exact reviewed secrets and pair them with a fixture-backed test; pin exception versions and fail closed on stale or unpinned entries.
+- Keep the review gate operational when one provider is unavailable: the hierarchy's fallback leg with a non-reasoning JSON model kept 5/5 verdicts flowing.
+- Record requirements and audit evidence at close when a milestone runs PR-first; archive phase directories for every completed milestone, including split milestones.
+- Keep deliberately-left scope explicit in ROADMAP and PR bodies so the next milestone can pick it up.
+
+### Key Lessons
+1. Provider quota/credit exhaustion is a first-class release risk; verify every fallback leg and model returns the expected JSON schema before relying on the gate.
+2. Fail-closed security gates are only as good as their data flow: exact allowlists, base-trusted exceptions and an install check caught real bypasses.
+3. Do not leave a previous milestone's requirements file active; replace it or archive it before closing the next milestone.
+4. GSD bookkeeping (phase dirs, REQUIREMENTS, audit) is cheaper during execution than reconstructing it at close.
+
+### Cost Observations
+- Model mix: not recorded (Muse quota exhausted; Claude credits exhausted; DeepSeek `deepseek-chat` served final reviews; orchestrator executed closure)
+- Sessions: not recorded
+- Notable: many review rounds on the security gate; owner manual verification + issue #308 tracked the five-bot review hardening follow-up.
+
+---
+
 ## Milestone: v2.1 — Immersive Call Experience
 
 **Shipped:** 2026-10-12 (override closeout; four phases carry acknowledged live-check deferrals)
@@ -100,6 +147,7 @@
 
 | Milestone | Sessions | Phases | Key Change |
 |-----------|----------|--------|------------|
+| v2.3 | not recorded | 7 | PR-first phase delivery with five-bot review gate; requirements/audit recorded at close; base-trusted audit gate |
 | v2.1 | not recorded | 8 | Added a milestone-level integration audit and a gap-closure phase before closing |
 | v2.0 | not recorded | 19 | Fixed the audit's code-level debt in a dedicated phase, then re-audited and re-verified the stale phases before an override closeout |
 
@@ -107,6 +155,7 @@
 
 | Milestone | Tests | Coverage | Zero-Dep Additions |
 |-----------|-------|----------|-------------------|
+| v2.3 | main CI green on f08086a | report-only istanbul (no thresholds) | no new runtime deps; lockfile advisory fixes only |
 | v2.1 | 1,039 passing (75 files) | not measured | all additions dependency-free |
 | v2.0 | 1,163 passing (78 files) | not measured | phases 30-33 added no dependency |
 
