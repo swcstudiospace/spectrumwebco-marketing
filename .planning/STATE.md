@@ -60,7 +60,7 @@ Last activity: 2026-12-20 — Milestone v2.3 completed and archived
 
 ## Archived v2.2 Live Launch record (historical)
 
-The sections from here to Performance Metrics record v2.2 work before the milestone was archived on 2026-11-28. Their open items are carried deferrals; the current milestone is v2.3 (above).
+The sections from here to Performance Metrics record v2.2 work before the milestone was archived on 2026-11-28. Their open items are carried deferrals; v2.3 completed above and no active milestone remains.
 
 ### Phase 34 evidence refresh — no transition
 

@@ -17,7 +17,7 @@
 
 **Stats:**
 - 74 files changed (+1,977 / -251) from `db3eb75` to `f08086a`
-- 7 phases, 7 phase PRs (+ audit-gate helper #309), shipped in 1 day
+- 7 phases, 8 phase PRs (phase 69 used #301 and #302), plus planning PR #304 and audit-gate helper #309; shipped in 1 day
 - Main CI run `50544716358` and Security run `50544716563` green on `f08086a`
 
 **Git range:** `db3eb75` (v2.2 baseline) → `f08086a` (PR #297 merge); milestone PRs #296–#304, #309
