@@ -2,11 +2,47 @@
   "contract": "1.0.0",
   "flavor": "core",
   "milestone": "v2.3",
-  "phases": [],
+  "phases": [
+    {
+      "number": "64",
+      "name": "Lint and typecheck gate integrity",
+      "status": "complete"
+    },
+    {
+      "number": "65",
+      "name": "Repo health and supply-chain baseline",
+      "status": "complete"
+    },
+    {
+      "number": "66",
+      "name": "Test infrastructure",
+      "status": "complete"
+    },
+    {
+      "number": "67",
+      "name": "API boundary hardening",
+      "status": "complete"
+    },
+    {
+      "number": "68",
+      "name": "Web security headers and content sanitisation",
+      "status": "complete"
+    },
+    {
+      "number": "69",
+      "name": "Structure and React patterns",
+      "status": "complete"
+    },
+    {
+      "number": "70",
+      "name": "Rsbuild parity build wired",
+      "status": "complete"
+    }
+  ],
   "next": {
     "command": "/gsd-progress",
     "label": "Show progress",
     "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-12-20T06:49:16.844Z"
+  "updated_at": "2026-12-20T06:57:51.451Z"
 }

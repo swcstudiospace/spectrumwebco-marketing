@@ -65,7 +65,7 @@
 **Closeout type:** override_closeout (owner decision 2026-10-12: "Fix the debt, then close"; phase 33 closed the debt, and every open item is a human or live check carried into the next milestone, Live launch)
 **Known verification overrides:** 9 newly acknowledged, 4 carried forward from a prior close (see STATE.md Deferred Items)
 **Shipped in:** PR #28 (phases 30-32, merged as 65ad200 and live on production) and PR #29 (phase 33 debt closure plus the re-verifications, branch `gsd/v2.0-closeout`, open at close); the earlier phases shipped in the PRs referenced by their phase directories.
-**Archive:** milestones/v2.0-ROADMAP.md, milestones/v2.0-REQUIREMENTS.md, milestones/v2.0-MILESTONE-AUDIT.md. Phase directories stay in .planning/phases/ so the deferred verifications can still run.
+**Archive:** milestones/v2.0-ROADMAP.md, milestones/v2.0-REQUIREMENTS.md, milestones/v2.0-MILESTONE-AUDIT.md. Phase directories are archived in .planning/milestones/v2.0-phases/ so the deferred verifications resolve.
 
 **Key accomplishments:**
 - A Solutions Architect knowledge base written for RAG, served publicly at `/ming/kb/<slug>.md` with a JSON manifest and kept out of search (phases 1, 2).
@@ -104,7 +104,7 @@ Owner decisions recorded at this close: Supabase stays (the owner pays the bill;
 **Phases completed:** 8 phases (22-29), 22 plans, 25 tasks
 **Closeout type:** override_closeout (the owner chose to close v2.1 only; v2.0 stays open)
 **Known verification overrides:** 4 newly acknowledged, 0 carried forward (see STATE.md Deferred Items)
-**Archive:** milestones/v2.1-ROADMAP.md, milestones/v2.1-REQUIREMENTS.md (the whole requirements file at the time of closing, which also carries the v2.0 ids), milestones/v2.1-MILESTONE-AUDIT.md. Phase directories stay in .planning/phases/ so the deferred verifications can still run.
+**Archive:** milestones/v2.1-ROADMAP.md, milestones/v2.1-REQUIREMENTS.md (the whole requirements file at the time of closing, which also carries the v2.0 ids), milestones/v2.1-MILESTONE-AUDIT.md. Phase directories are archived in .planning/milestones/v2.1-phases/ so the deferred verifications resolve.
 
 **Key accomplishments:**
 - Every attendee link is `/meeting/<cardToken>`, and one Build Plan scene model feeds the room, the PDF, the emails and the owner recap (phases 22, 29).

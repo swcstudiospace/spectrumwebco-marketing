@@ -14,15 +14,15 @@
 
 **Milestone Goal:** Raise spectrumwebco-marketing code quality and patterns to production-grade, enterprise-ready, measured against `swcstudiospace/.github` docs/enterprise-quality-baseline.md. Baseline at origin/main db3eb75: rslint 20 warnings, `tsc` and Convex `tsc` clean, 0 `any`, 0 ts-suppressions, 0 non-null assertions in production code.
 
-- [x] Phase 64: Lint and typecheck gate integrity (1/1 plan) — completed 2026-12-19 (PR #296, `bcbe6af`)
-- [x] Phase 65: Repo health and supply-chain baseline (1/1 plan) — completed 2026-12-19 (PR #297 `f08086a`; audit-gate helper PR #309 `6c2f614`)
-- [x] Phase 66: Test infrastructure (1/1 plan) — completed 2026-12-19 (PR #298, `7e9648d`)
-- [x] Phase 67: API boundary hardening (1/1 plan) — completed 2026-12-19 (PR #299, `5b3dd82`)
-- [x] Phase 68: Web security headers and content sanitisation (1/1 plan) — completed 2026-12-19 (PR #300, `1dd657d`)
-- [x] Phase 69: Structure and React patterns (1/1 plan) — completed 2026-12-19 (PRs #301 `6b71066`, #302 `7776afa`)
-- [x] Phase 70: Rsbuild parity build wired (1/1 plan) — completed 2026-12-19 (PR #303, `0dd451d`)
+- [x] **Phase 64: Lint and typecheck gate integrity** (1/1 plan) — completed 2026-12-19 (PR #296, `bcbe6af`)
+- [x] **Phase 65: Repo health and supply-chain baseline** (1/1 plan) — completed 2026-12-19 (PR #297 `f08086a`; audit-gate helper PR #309 `6c2f614`)
+- [x] **Phase 66: Test infrastructure** (1/1 plan) — completed 2026-12-19 (PR #298, `7e9648d`)
+- [x] **Phase 67: API boundary hardening** (1/1 plan) — completed 2026-12-19 (PR #299, `5b3dd82`)
+- [x] **Phase 68: Web security headers and content sanitisation** (1/1 plan) — completed 2026-12-19 (PR #300, `1dd657d`)
+- [x] **Phase 69: Structure and React patterns** (1/1 plan) — completed 2026-12-19 (PRs #301 `6b71066`, #302 `7776afa`)
+- [x] **Phase 70: Rsbuild parity build wired** (1/1 plan) — completed 2026-12-19 (PR #303, `0dd451d`)
 
-Archives: [ROADMAP](milestones/v2.3-ROADMAP.md) · [REQUIREMENTS](milestones/v2.3-REQUIREMENTS.md) · [AUDIT](milestones/v2.3-MILESTONE-AUDIT.md). Phase execution was PR-first, so no `.planning/phases/64-70` directories exist.
+Archives: [ROADMAP](milestones/v2.3-ROADMAP.md) · [REQUIREMENTS](milestones/v2.3-REQUIREMENTS.md) · [AUDIT](milestones/v2.3-MILESTONE-AUDIT.md). Phase execution was PR-first, so no phase artifact directories were created for v2.3.
 Review/security follow-up: issue #308 (five-bot review hardening and branch protection); PR #305 was an explicit owner exception at review 4/5. Legacy `Vercel – spectrum-web-co` check is out of scope per the owner HITL answer.
 
 **Deliberately left (evidence in PR bodies):** typechecking `convex/**/*.test.ts`; retiring the `vitest` package; `rspress build` in CI (did not exit within 150 s); honeypot, `useNarrow` and `MingRoom.tsx` extraction (needs a browser check); `noUncheckedIndexedAccess` (unmeasured); `lib/` restructure and `convex/lib` to `shared/` extraction (about 72 importers).
