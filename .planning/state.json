@@ -1,47 +1,32 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v2.3",
+  "milestone": "v2.2 — Live Launch",
   "phases": [
-    {
-      "number": "64",
-      "name": "Lint and typecheck gate integrity",
-      "status": "complete"
-    },
-    {
-      "number": "65",
-      "name": "Repo health and supply-chain baseline",
-      "status": "complete"
-    },
-    {
-      "number": "66",
-      "name": "Test infrastructure",
-      "status": "complete"
-    },
-    {
-      "number": "67",
-      "name": "API boundary hardening",
-      "status": "complete"
-    },
-    {
-      "number": "68",
-      "name": "Web security headers and content sanitisation",
-      "status": "complete"
-    },
-    {
-      "number": "69",
-      "name": "Structure and React patterns",
-      "status": "complete"
-    },
-    {
-      "number": "70",
-      "name": "Rsbuild parity build wired",
-      "status": "complete"
-    },
     {
       "number": "34",
       "name": "In-Room Presentation Cues and Speech Guard",
       "status": "pending"
+    },
+    {
+      "number": "35",
+      "name": "Hindsight Call Memory Writer",
+      "status": "complete"
+    },
+    {
+      "number": "36",
+      "name": "Booking Link Privacy and SMS Double Opt-in",
+      "status": "complete"
+    },
+    {
+      "number": "37",
+      "name": "Voice Consent Payload and Pre-Provisioning Gate",
+      "status": "complete"
+    },
+    {
+      "number": "37.1",
+      "name": "Memory Identity Verification (INSERTED)",
+      "status": "complete"
     },
     {
       "number": "38",
@@ -69,6 +54,11 @@
       "status": "pending"
     },
     {
+      "number": "43",
+      "name": "Remove Desktop Scroll Snapping",
+      "status": "complete"
+    },
+    {
       "number": "44",
       "name": "Just Ming: Drop the Repeated SI Host Phrasing",
       "status": "pending"
@@ -79,9 +69,29 @@
       "status": "pending"
     },
     {
+      "number": "46",
+      "name": "Floating generative build-plan board",
+      "status": "complete"
+    },
+    {
       "number": "47",
       "name": "News Stage Parity",
       "status": "pending"
+    },
+    {
+      "number": "48",
+      "name": "Case Study Engine Stage",
+      "status": "complete"
+    },
+    {
+      "number": "49",
+      "name": "Case Study Reading Layout",
+      "status": "complete"
+    },
+    {
+      "number": "50",
+      "name": "SEO/AEO for News, Blog and Case Studies",
+      "status": "complete"
     },
     {
       "number": "51",
@@ -117,12 +127,17 @@
       "number": "57",
       "name": "Auth Integration, Identity and Documentation",
       "status": "pending"
+    },
+    {
+      "number": "58",
+      "name": "Content Engine Reading Rhythm and Listing Windows",
+      "status": "complete"
     }
   ],
   "next": {
     "command": "/gsd-progress",
     "label": "Show progress",
-    "reason": "Unsure of state \u2014 showing progress"
+    "reason": "Unsure of state — showing progress"
   },
-  "updated_at": "2026-12-20T07:12:16.852Z"
+  "updated_at": "2026-11-28T15:57:47.608Z"
 }
