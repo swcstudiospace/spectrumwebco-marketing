@@ -7,6 +7,8 @@
 - ✅ **v2.2 Live Launch** — Phases 34-63 (shipped 2026-11-28; archived in two closeouts: phases 34-57 on 2026-11-12 and phases 58-63 on 2026-11-28)
 - ✅ **v2.3 Code Quality SOTA** — Phases 64-70 (shipped 2026-12-20; Linear SPE-52315)
 
+> No active milestone requirements remain: v2.3 requirements are archived at `.planning/milestones/v2.3-REQUIREMENTS.md`; the next milestone creates a new `.planning/REQUIREMENTS.md`. v2.2 owner/operator deferrals remain tracked in `.planning/milestones/v2.2-REQUIREMENTS.md`, `.planning/milestones/v2.2-MILESTONE-AUDIT.md`, and `.planning/STATE.md` Deferred Verification / Deferred Items.
+
 ## Phases
 
 <details>
