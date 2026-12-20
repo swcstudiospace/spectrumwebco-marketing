@@ -25,7 +25,7 @@
 **Known verification overrides:** 26 legacy archived-v2.2 verification/UAT items listed in STATE.md Deferred Items (historical files left untouched; `audit-open` still reports them); 13 earlier acknowledgment markers carried forward — none are v2.3 gaps
 **Known gaps / deferred:** issue #308 (five-bot review hardening and branch protection); legacy `Vercel – spectrum-web-co` check out of scope; deliberately-left list (convex tests typecheck, vitest retirement, rspress in CI, honeypot/useNarrow/MingRoom extraction, noUncheckedIndexedAccess, lib/shared restructure)
 
-**What's next:** 29 pending v2.2 owner/operator/code requirements remain active in `.planning/REQUIREMENTS.md`; plan the next milestone with `/gsd-new-milestone`.
+**What's next:** Active `.planning/REQUIREMENTS.md` retains the full v2.2 requirement set and traceability (29 unchecked owner/operator/code items); plan the next milestone with `/gsd-new-milestone`.
 
 ---
 

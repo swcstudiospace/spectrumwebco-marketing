@@ -7,7 +7,7 @@
 - ✅ **v2.2 Live Launch** — Phases 34-63 (shipped 2026-11-28; archived in two closeouts: phases 34-57 on 2026-11-12 and phases 58-63 on 2026-11-28)
 - ✅ **v2.3 Code Quality SOTA** — Phases 64-70 (shipped 2026-12-20; Linear SPE-52315)
 
-> v2.3 is complete; its requirements are archived at `.planning/milestones/v2.3-REQUIREMENTS.md`. The 29 pending v2.2 owner/operator/code requirements remain active in `.planning/REQUIREMENTS.md` (v2.2 full record archived at `.planning/milestones/v2.2-REQUIREMENTS.md` and `v2.2-MILESTONE-AUDIT.md`). Archived phase directories resolve through GSD's `find-phase` (verified: `find-phase 3` -> `.planning/milestones/v2.0-phases/03-pal-provisioning`; `find-phase 23` -> `.planning/milestones/v2.1-phases/23-reactive-genui-whiteboard-and-branded-call-stage`), so `/gsd-verify-work N` resolves archived phases.
+> v2.3 is complete; its requirements are archived at `.planning/milestones/v2.3-REQUIREMENTS.md`. Active `.planning/REQUIREMENTS.md` retains the full v2.2 requirement set and 127-row traceability (29 unchecked items; archive also at `.planning/milestones/v2.2-REQUIREMENTS.md` and `v2.2-MILESTONE-AUDIT.md`). Archived phase directories resolve through GSD's `find-phase` (verified: `find-phase 3` -> `.planning/milestones/v2.0-phases/03-pal-provisioning`; `find-phase 23` -> `.planning/milestones/v2.1-phases/23-reactive-genui-whiteboard-and-branded-call-stage`), so `/gsd-verify-work N` resolves archived phases.
 
 ## Phases
 
