@@ -114,10 +114,6 @@ human_verification:
   - test: "T12 live keepalive: POST /auth/member survival across real navigation on the deployed site"
     expected: "Member row exists after immediate navigation away from the sign-in screen"
     why_human: "Keepalive behaviour needs a deployed site and a real browser"
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: human_needed
 ---
 
 # Phase 57: Auth Integration, Identity and Documentation — Verification Report

@@ -22,10 +22,10 @@
 
 **Git range:** `db3eb75` (v2.2 baseline) → `f08086a` (PR #297 merge); milestone PRs #296–#304, #309
 
-**Known verification overrides:** 26 newly acknowledged, 13 carried forward from a prior close (see STATE.md Deferred Items) — all belonging to archived v2.2 phases
+**Known verification overrides:** 26 legacy archived-v2.2 verification/UAT items listed in STATE.md Deferred Items (historical files left untouched; `audit-open` still reports them); 13 earlier acknowledgment markers carried forward — none are v2.3 gaps
 **Known gaps / deferred:** issue #308 (five-bot review hardening and branch protection); legacy `Vercel – spectrum-web-co` check out of scope; deliberately-left list (convex tests typecheck, vitest retirement, rspress in CI, honeypot/useNarrow/MingRoom extraction, noUncheckedIndexedAccess, lib/shared restructure)
 
-**What's next:** Plan the next milestone with `/gsd-new-milestone`; no active milestone requirements remain.
+**What's next:** 29 pending v2.2 owner/operator/code requirements remain active in `.planning/REQUIREMENTS.md`; plan the next milestone with `/gsd-new-milestone`.
 
 ---
 

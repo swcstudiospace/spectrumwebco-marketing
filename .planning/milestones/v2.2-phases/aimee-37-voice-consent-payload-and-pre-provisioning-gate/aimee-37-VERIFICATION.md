@@ -24,10 +24,6 @@ coincidental_reliance_items:
   - truth: "Authored template renders to native boolean true (Tavus exact-placeholder rule)"
     class: "external-documented, render modelled in test"
     note: "3168136 renders the authored body_template with a test-local renderer that follows the documented Tavus rule (https://docs.tavus.io/sections/conversational-video-interface/pal/llm-tool-delivery). Tavus's own renderer is not observed here. The live render is CALL-05, phase 40."
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: human_needed
 ---
 
 # Phase 37: Voice Consent Payload and Pre-Provisioning Gate Verification Report

@@ -86,10 +86,6 @@ human_verification:
   - test: "Full gate order at HEAD 9214d5d (tsc, lint, vitest, Playwright e2e, keyless build) + auth-phone.spec.ts:109 flake classification (SC6)"
     expected: "Gates pass; owner accepts or rejects the flake classification"
     why_human: "Not executed this pass by assignment; flake classification is an owner decision"
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: human_needed
 ---
 
 # Phase 47: News Stage Parity Verification Report
@@ -162,7 +158,6 @@ None blocking. Paper/wire `frac()` calls are internal loop parameterization (web
 
 - `ebd9a9a` (the fix under re-verification): lib/news.ts +7/-1 (parse cap + warn), lib/news.test.ts +22 (cap guard), PLAN.md amended to HEAD names (doc-only). No rig/motion/card changes.
 - `9214d5d` (phase 49 fix, after ebd9a9a): lib/case-study-reading.ts, lib/product-case-studies.ts + tests only — outside phase 47 scope, touches no news rig, stage, card, or content-binding file. Reviewed by name; no phase-47 truth affected.
-
 nding file. Reviewed by name; no phase-47 truth affected.
 - Working tree: numerous unrelated .planning modifications (git status) — covered_files fingerprint covers the phase-47 files above at HEAD; none of the dirty planning files are phase-47 artifacts.
 - The fix strengthens SC2 (parse-time cap replaces silent scene-collapse from real content) but adds no visual or e2e evidence, so SC4/SC5/SC6 remain behavior-unverified exactly as before. No regression in any verified truth.

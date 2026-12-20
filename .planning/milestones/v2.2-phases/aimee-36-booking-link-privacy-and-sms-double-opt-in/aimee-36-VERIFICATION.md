@@ -79,10 +79,6 @@ human_verification:
   - test: "Live repeat booking"
     expected: "Pending copy with no card link; the email carries the keyed link; after YES the confirmed number gets the link text once"
     why_human: "Requires a live booking, email and SMS"
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: gaps_found
 ---
 
 # Phase 36: Booking Link Privacy and SMS Double Opt-in Verification Report

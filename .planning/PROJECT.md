@@ -62,7 +62,7 @@ Ming runs a realistic, well-guarded intro call that leaves Ove with a qualified 
 
 ### Active
 
-No active milestone requirements remain (the next milestone creates a new `.planning/REQUIREMENTS.md`). Milestone v2.3 shipped 2026-12-20. Pending v2.2 owner/operator requirements remain archived in `.planning/milestones/v2.2-REQUIREMENTS.md` and `.planning/milestones/v2.2-MILESTONE-AUDIT.md`, and live/operator deferrals remain in `STATE.md` Deferred Verification/Deferred Items; start the next milestone with `/gsd-new-milestone`.
+Milestone v2.3 shipped 2026-12-20 (no v2.3 requirements remain). 29 pending v2.2 owner/operator/code requirements are carried forward in `.planning/REQUIREMENTS.md`; the full v2.2 record is archived in `.planning/milestones/v2.2-REQUIREMENTS.md` and `.planning/milestones/v2.2-MILESTONE-AUDIT.md`, with live/operator deferrals in `STATE.md` Deferred Verification/Deferred Items. Start the next milestone with `/gsd-new-milestone`.
 
 ### Out of Scope
 

@@ -85,10 +85,6 @@ human_verification:
   - test: "Hosted X availability (UAT 13): X enabled on /login when hosted provider is on, Soon when off"
     expected: "Enabled/disabled follows hosted settings"
     why_human: "Hosted settings are not read by this verifier. Transferred to phase 54, still open (aimee-53-UAT.md:22)."
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: human_needed
 ---
 
 # Phase aimee-53: Auth Foundations and Test Harness Verification Report

@@ -90,10 +90,6 @@ human_verification:
   - test: "Owner rules on the Claude Code install-route conflict and the spoken Ming-call wording"
     expected: "Owner decision recorded; copy adjusted if required"
     why_human: "Owner decision, not verifiable from code"
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: human_needed
 ---
 
 # Phase 51: USSR Stack Product Pages Verification Report

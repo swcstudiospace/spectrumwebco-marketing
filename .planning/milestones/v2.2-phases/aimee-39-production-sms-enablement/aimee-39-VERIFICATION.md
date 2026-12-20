@@ -46,10 +46,6 @@ gaps:
     missing:
       - "Owner (real phone, 08:00-20:00 Sydney): booking with box ticked gets exactly one link-free confirmation text naming Spectrum Web Co, nothing else; after YES exactly one meeting link text arrives"
       - "Record masked results in aimee-39-SMS-PROOF.md (strategy with file/symbol evidence, booleans/counts only, no number/secret/email)"
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: gaps_found
 ---
 
 # Phase 39: Production SMS Enablement Verification Report

@@ -69,10 +69,6 @@ human_verification:
   - test: "The 8 read-only owner dashboard checks in docs/auth/owner-checklist.md (Supabase, GitHub, Vercel, Google Cloud, X Developer Portal): confirm the exact steps in docs/auth/oauth.md match the live consoles."
     expected: "Every documented step, callback URL and log-reading instruction matches the live consoles; no hosted change is made by the code."
     why_human: "Owner-operated hosted consoles; the verifier must not contact them."
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: human_needed
 ---
 
 # Phase 54: Google/X Mobile Sign-in Verification Report

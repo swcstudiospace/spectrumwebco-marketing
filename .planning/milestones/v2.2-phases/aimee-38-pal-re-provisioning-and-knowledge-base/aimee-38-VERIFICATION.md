@@ -89,10 +89,6 @@ human_verification:
   - test: "Optional owner resume: re-run the four live commands (both --apply, both --check) to refresh the 2026-11-19 evidence against the current tree at 220ce92."
     expected: "Both --apply runs exit 0 (CR-01: presentation upsert failure throws; WR-04: documents awaited ready; WR-01: stale layers.mcp removed only when TAVUS_CONNECTORS is empty and present live). Both --check runs exit 0 with no DRIFT and no INCOMPLETE rows (WR-02: any unknown beyond layers.knowledge_base fails; WR-01: layers.mcp.connector_tools compared; WR-03: malformed conferencing is unknown, not ok); the only ? row is layers.knowledge_base (allowlisted). All 48 expected documents ready under swc-ming, no README document; Sydney Convex holds the required names."
     why_human: "Tavus and Convex writes are operator acts requiring TAVUS_API_KEY and Sydney credentials. This verification made no provider request; the new --check binary has never been run live."
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: human_needed
 ---
 
 # Phase 38: PAL Re-provisioning and Knowledge Base Verification Report

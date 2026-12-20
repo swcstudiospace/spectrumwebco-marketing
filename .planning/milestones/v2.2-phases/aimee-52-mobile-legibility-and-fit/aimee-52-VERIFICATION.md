@@ -58,10 +58,6 @@ human_verification:
   - test: "UAT 11 defects 1 (home hero panel vs 3D tower, 390 wide) and 4 (autonogrammer hero paleness, 390 wide) on a phone."
     expected: "Owner fills the 'Phone layout' row of docs/OWNER-ACTIONS-v2.2.md section 4b with pass or defect description per phone."
     why_human: "Visual paleness/occlusion is not measured by any harness; lib/rigs/casestudy-stage-geometry.test.ts covers fill, not paleness."
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: human_needed
 ---
 
 # Phase 52: Mobile Legibility and Fit Verification Report

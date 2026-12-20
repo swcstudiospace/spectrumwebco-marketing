@@ -51,10 +51,6 @@ human_verification:
   - test: "Visually assess the joined-room board in the phase-28 harness at 1440x900 and 390x844, including left, right, both, hide, shared slide, chapter, missing Ming, keyboard focus and reduced motion."
     expected: "Board and status are legible, focus is understandable, and video, captions or transcript, and call controls remain usable and visually clear."
     why_human: "Geometry, hit testing and screenshots do not establish visual quality or usability. No live joined-room board was observed in this offline pass."
-audit_acknowledged:
-  milestone: v2.3
-  at: 2026-12-20
-  status: human_needed
 ---
 
 # Phase 46: Floating generative build-plan board — Verification Report
