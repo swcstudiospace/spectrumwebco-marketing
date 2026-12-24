@@ -6,7 +6,7 @@ date: 2026-12-25T08:05:00+11:00
 category: Tech
 tags: ["Robotics", "Humanoid robots", "Renesas", "Atom", "Semiconductors", "Physical AI", "Japan"]
 sources:
-  - title: "Atom and Renesas collaborate on humanoid robot chips and factory use (Renesas, in Japanese)"
+  - title: "Atom and Renesas collaborate on humanoid robot chips and factory use (Renesas)"
     url: https://www.renesas.com/en/about/newsroom/atom-renesas-collaboration
   - title: "Renesas and robotics startup Atom agree to develop humanoid robot chips (Reuters via CNA)"
     url: https://www.channelnewsasia.com/business/renesas-and-robotics-startup-atom-agree-develop-humanoid-robot-chips-6735766
