@@ -30,7 +30,7 @@
     "@react-email/components": "^1.0.12",
     "@react-pdf/renderer": "^4.0.0",
     "@reown/appkit": "2.0.0",
-    "@reown/appkit-universal-connector": "1.8.24",
+    "@reown/appkit-universal-connector": "2.0.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
     "@tanstack/react-form": "1.33.6",
