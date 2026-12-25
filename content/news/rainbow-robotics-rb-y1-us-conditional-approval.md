@@ -4,7 +4,7 @@ seo_title: "Rainbow Robotics RB-Y1 wins conditional US approval"
 summary: "The FCC lists Rainbow Robotics' RB-Y1 platform as conditionally approved on 23 December, exempting it from the Covered List that includes foreign-produced advanced robots. The company says final FCC equipment certification could take two to four weeks."
 date: 2026-12-25T16:05:00+11:00
 category: Tech
-tags: ["Robotics", "Rainbow Robotics", "Samsung", "RB-Y1", "FCC", "Covered List", "United States", "South Korea"]
+tags: ["Robotics", "Rainbow Robotics", "RB-Y1", "FCC", "Covered List", "United States", "South Korea"]
 sources:
   - title: "List of Equipment and Services Covered By Section 2 of The Secure Networks Act (FCC)"
     url: https://www.fcc.gov/supplychain/coveredlist
@@ -19,7 +19,7 @@ faq:
     a: "It is conditional. Edaily reports that Rainbow Robotics must keep carrying out the plans it presented when it applied, such as moving to US production, to keep the approval."
 ---
 
-**Rainbow Robotics**, a South Korean robotics company and subsidiary of Samsung Electronics, has received conditional US approval for its **RB-Y1** robot. The Federal Communications Commission (**FCC**) lists "Rainbow Robotics' RB-Y1 robotics platform" among advanced robotic devices with conditional approval, dated **23 December 2026**[[1]](https://www.fcc.gov/supplychain/coveredlist).
+**Rainbow Robotics**, a South Korean robotics company, has received conditional US approval for its **RB-Y1** robot. The Federal Communications Commission (**FCC**) lists "Rainbow Robotics' RB-Y1 robotics platform" among advanced robotic devices with conditional approval, dated **23 December 2026**[[1]](https://www.fcc.gov/supplychain/coveredlist).
 
 ## Why the approval matters
 
