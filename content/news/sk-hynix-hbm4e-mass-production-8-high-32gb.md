@@ -1,6 +1,6 @@
 ---
-title: "SK hynix starts mass production of 8-High HBM4E AI memory"
-seo_title: "SK hynix begins HBM4E mass production"
+title: "SK hynix says it has started mass production of 8-High HBM4E AI memory"
+seo_title: "SK hynix claims HBM4E mass production start"
 summary: "SK hynix says it has finished developing HBM4E and started early mass production of an 8-High 32GB version, with speeds above 16Gbps per pin and over 20% better power efficiency than HBM4. Samsung disputes that output for customer qualification counts as mass production."
 date: 2026-12-28T10:00:00+11:00
 category: Tech
