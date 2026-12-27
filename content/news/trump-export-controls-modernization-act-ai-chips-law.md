@@ -18,7 +18,7 @@ faq:
   - q: "What does the Export Controls Modernization Act do?"
     a: "The enrolled bill requires a licence, with no general licences allowed, for exports of covered AI chips to entities in countries of concern, makes Commerce notify Congress at least 15 days before approving such a licence, requires denial of all licences for a stricter class of restricted chips, and sets up chip security mechanisms to detect diversion and smuggling."
   - q: "Does the law require kill switches in chips?"
-    a: "No. The bill text rules out mechanisms such as a kill switch or geofencing, and rules out location verification that requires physical hardware changes. It lists options such as ping-based location verification through trusted servers."
+    a: "No. The bill text rules out mechanisms such as a kill switch or geofencing, and rules out location verification that requires physical hardware changes. It lists options such as ping-based location verification through a trusted landmark server using software or firmware."
 ---
 
 US President **Donald Trump** says he will not sign the **Export Controls Modernization Act of 2026**, but will allow it to become law anyway. AP reports the tighter controls on advanced computer chips will become law on **1 January**[[1]](https://apnews.com/article/trump-china-chips-nvidia-controls-c71d4ef00d5decd2a4ab04734edd265d).
@@ -33,7 +33,7 @@ The bill, **S. 6088**, passed Congress unanimously. AP says it was spurred by bi
 
 According to the enrolled bill text, the Commerce Department's Under Secretary for Industry and Security must require a licence to export, re-export or transfer a **covered integrated circuit** to an entity located or headquartered in a country of concern, or whose ultimate parent is headquartered there. General licences cannot be used to meet that requirement[[3]](https://www.govinfo.gov/content/pkg/BILLS-119s6088enr/html/BILLS-119s6088enr.htm).
 
-At least **15 days** before approving any such licence, Commerce must send Congress the application and proposed licence, including the quantity and technical parameters of the chips. For a stricter class of **restricted integrated circuits**, Commerce must deny all licences to entities in countries of concern[[3]](https://www.govinfo.gov/content/pkg/BILLS-119s6088enr/html/BILLS-119s6088enr.htm). CNBC reports the bill bans sales of Nvidia's more advanced Blackwell chips to China[[2]](https://www.cnbc.com/2026/12/27/trump-chip-export-control-bill.html).
+At least **15 days** before approving any such licence, Commerce must send Congress the application and proposed licence, including the quantity and technical parameters of the chips. For a stricter class of **restricted integrated circuits**, Commerce must deny all licences to entities in countries of concern[[3]](https://www.govinfo.gov/content/pkg/BILLS-119s6088enr/html/BILLS-119s6088enr.htm).
 
 ## Chip security, without kill switches
 
