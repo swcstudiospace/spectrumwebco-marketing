@@ -23,19 +23,19 @@ faq:
 
 ## A policy change as well as a model change
 
-Alongside the model safeguards, Google says it will update its **Generative AI Prohibited Use Policy** to make it "even more explicit" that using its models to reduce the security of widely used cryptography is prohibited. It frames this as consistent with its existing restrictions on cyberattacks and chemical, biological, radiological or nuclear (CBRN) misuse[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/).
+Alongside the model safeguards, Google says it will update its **Generative AI Prohibited Use Policy** to state more explicitly that using its models to reduce the security of widely used cryptography is prohibited. It frames this as consistent with its existing restrictions on cyberattacks and chemical, biological, radiological or nuclear (CBRN) misuse[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/).
 
-The company says the decision follows "extensive discussions with defenders and engagement with the U.S. government"[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/).
+The company says the decision follows extensive discussions with defenders and engagement with the US government[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/).
 
 ## Why now
 
 Google says recent progress in cryptanalysis shows some widespread cryptographic schemes are not as secure as previously thought against an attacker using AI or a quantum computer, and that AI is rapidly accelerating that risk[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/).
 
-It points to a **2 December advisory** from the National Security Agency, the Cybersecurity and Infrastructure Security Agency and the Office of the National Cyber Director urging a faster migration to post-quantum encryption. Google says it joined other AI labs and internet companies in pledging to support that transition[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/). TechCrunch lists those signatories as Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI and Oracle, and notes that Anthropic and OpenAI had said they found weaknesses in some internet cryptography that "aren't an immediate threat to the public"[[2]](https://techcrunch.com/2026/12/27/google-says-its-adding-guardrails-to-prevent-gemini-from-weakening-cryptography/).
+It points to a **2 December advisory** from the National Security Agency, the Cybersecurity and Infrastructure Security Agency and the Office of the National Cyber Director urging a faster migration to post-quantum encryption. Google says it joined other AI labs and internet companies in pledging to support that transition[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/). TechCrunch also notes that other AI labs had previously reported finding weaknesses in some internet cryptography that they said did not pose an immediate threat to the public[[2]](https://techcrunch.com/2026/12/27/google-says-its-adding-guardrails-to-prevent-gemini-from-weakening-cryptography/).
 
 ## What still works
 
-Google says it expects the guardrails to affect "a limited number of very specific requests". Defenders can still use Gemini to port code to post-quantum cryptography, secure software with cryptographic libraries, run security reviews, rewrite systems for stronger security and carry out defensive security operations[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/).
+Google says it expects the guardrails to affect only a small number of highly specific requests. Defenders can still use Gemini to port code to post-quantum cryptography, secure software with cryptographic libraries, run security reviews, rewrite systems for stronger security and carry out defensive security operations[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/).
 
 For academic users, Gemini will keep supporting educational and textbook study of cryptography and cryptanalysis algorithms, and will continue helping to generate and check mathematical proofs. Google cites its work formally verifying the Signal protocol with AlphaProof Code as an example[[1]](https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/).
 
