@@ -63,7 +63,7 @@
     "@rslint/core": "^0.11.2",
     "@rstest/adapter-rsbuild": "0.12.6",
     "@rstest/coverage-istanbul": "0.12.6",
-    "@rstest/core": "^0.12.6",
+    "@rstest/core": "^1.0.0",
     "@supabase/auth-js": "2.121.0",
     "@tanstack/react-devtools": "0.10.17",
     "@types/node": "^26.6.12",
