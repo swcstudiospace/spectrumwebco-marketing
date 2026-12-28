@@ -53,7 +53,7 @@ The rest of the essay sets out five lessons, each tied to a Renaissance figure[[
 
 The third lesson is the most concrete. NDTV Profit's summary lists what Nadella wants around AI agents: safeguards that sit outside the model, an individual identity for each agent, access limited to what a task needs, transparent activity records, and an emergency shutdown that authorised people can use[[4]](https://www.ndtvprofit.com/technology/what-good-is-tech-if-people-aren-t-better-off-satya-nadella-s-five-lessons-for-the-ai-era-12518844).
 
-That lines up with Microsoft's recent public push for limits on frontier AI. Windows Central notes the company has lately been urging governments to place legal limits on frontier AI firms[[3]](https://www.windowscentral.com/microsoft/microsoft-ceo-admits-hes-not-convinced-ai-is-improving-peoples-lives-i-sometimes-catch-myself-wondering-whether-any-of-this-will-actually-leave-people-better-off), and Nadella's essay refers back to a five-step proposal Microsoft made earlier this month.
+That lines up with Microsoft's recent public push for limits on frontier AI. Windows Central notes the company has lately been urging governments to place legal limits on frontier AI firms[[3]](https://www.windowscentral.com/microsoft/microsoft-ceo-admits-hes-not-convinced-ai-is-improving-peoples-lives-i-sometimes-catch-myself-wondering-whether-any-of-this-will-actually-leave-people-better-off), and Nadella's essay refers back to a five-step proposal Microsoft made earlier this month[[1]](https://x.com/satyanadella/status/2137211713187713495).
 
 ## Why it matters
 
