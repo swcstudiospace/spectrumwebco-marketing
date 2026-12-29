@@ -9,7 +9,7 @@ sources:
   - title: "Opinion and Order in Capital Markets Alliance Association v. Commodity Futures Trading Commission (S.D.N.Y., 29 December 2026)"
     url: https://storage.courtlistener.com/recap/gov.uscourts.nysd.676387/gov.uscourts.nysd.676387.110.0.pdf
   - title: "US judge blocks Kalshi, Coinbase stock perpetuals (Reuters via CNA)"
-    url: https://www.channelnewsasia.com/business/us-judge-blocks-kalshi-coinnbase-stock-perpetuals-6741961
+    url: https://www.channelnewsasia.com/business/us-judge-blocks-kalshi-coinbase-stock-perpetuals-6741961
   - title: "CFTC Overstepped in Approving Stock Perps, Judge Rules, Halting Kalshi and Coinbase Bets (Decrypt)"
     url: https://decrypt.co/385762/cftc-overstepped-approving-stock-perps-kalshi-coinbase
 faq:
@@ -31,7 +31,7 @@ Schofield granted a preliminary injunction requested by the **Capital Markets Al
 
 The defendants have seven days to comply. The order remains in effect until final judgment in the case or until the court dissolves or modifies it[[1]](https://storage.courtlistener.com/recap/gov.uscourts.nysd.676387/gov.uscourts.nysd.676387.110.0.pdf). The plaintiff is ultimately seeking to have the approvals set aside entirely[[1]](https://storage.courtlistener.com/recap/gov.uscourts.nysd.676387/gov.uscourts.nysd.676387.110.0.pdf).
 
-Reuters reported that the CFTC and the three companies did not immediately respond to requests for comment[[2]](https://www.channelnewsasia.com/business/us-judge-blocks-kalshi-coinnbase-stock-perpetuals-6741961).
+Reuters reported that the CFTC and the three companies did not immediately respond to requests for comment[[2]](https://www.channelnewsasia.com/business/us-judge-blocks-kalshi-coinbase-stock-perpetuals-6741961).
 
 ## Futures or swaps
 
@@ -53,6 +53,6 @@ Kalshi listed more than 100 of the contracts by early December, Bitnomial launch
 
 ## Why it matters
 
-The dispute grew out of crypto markets. On 29 May 2026, the CFTC approved Kalshi's application to list a Bitcoin perpetual contract as a future, which the court identified as the point when the agency changed its approach[[1]](https://storage.courtlistener.com/recap/gov.uscourts.nysd.676387/gov.uscourts.nysd.676387.110.0.pdf). Tuesday's order is limited to the single-stock approvals. A separate lawsuit brought by CME over Bitcoin perpetual contracts remains pending[[1]](https://storage.courtlistener.com/recap/gov.uscourts.nysd.676387/gov.uscourts.nysd.676387.110.0.pdf)[[2]](https://www.channelnewsasia.com/business/us-judge-blocks-kalshi-coinnbase-stock-perpetuals-6741961).
+The dispute grew out of crypto markets. On 29 May 2026, the CFTC approved Kalshi's application to list a Bitcoin perpetual contract as a future, which the court identified as the point when the agency changed its approach[[1]](https://storage.courtlistener.com/recap/gov.uscourts.nysd.676387/gov.uscourts.nysd.676387.110.0.pdf). Tuesday's order is limited to the single-stock approvals. A separate lawsuit brought by CME over Bitcoin perpetual contracts remains pending[[1]](https://storage.courtlistener.com/recap/gov.uscourts.nysd.676387/gov.uscourts.nysd.676387.110.0.pdf)[[2]](https://www.channelnewsasia.com/business/us-judge-blocks-kalshi-coinbase-stock-perpetuals-6741961).
 
 For crypto and prediction-market platforms that took the perpetual format into equities, the ruling puts those US stock products on hold while the court considers a final decision[[1]](https://storage.courtlistener.com/recap/gov.uscourts.nysd.676387/gov.uscourts.nysd.676387.110.0.pdf)[[3]](https://decrypt.co/385762/cftc-overstepped-approving-stock-perps-kalshi-coinbase).
