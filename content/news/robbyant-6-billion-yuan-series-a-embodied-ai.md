@@ -43,4 +43,4 @@ Robbyant has been courting developers. On 28 December it said **LingBot-VLA 2.0*
 
 ## Why it matters
 
-An RMB 6 billion first institutional round puts one of China's biggest tech groups firmly behind the race to build a shared robot brain. Robbyant will now be measured on whether its models move from demos and conference booths into paid deployments.
+A round of this size puts one of China's biggest tech groups firmly behind the race to build a shared robot brain. Robbyant will now be measured on whether its models move from demos and conference booths into paid deployments.
