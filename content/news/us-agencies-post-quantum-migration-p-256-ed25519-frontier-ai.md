@@ -1,6 +1,7 @@
 ---
 title: "US agencies name P-256 and Ed25519 among the algorithms to move off first after frontier AI maths discoveries"
-seo_title: "US names P-256, Ed25519 in urgent post-quantum migration call"
+seo_title: "US names P-256, Ed25519 in post-quantum migration call"
+seo_description: "The NSA, CISA, NIST, ODNI and ONCD have listed the public-key algorithms to migrate first after frontier AI maths discoveries, including P-256 and Ed25519."
 summary: "Five US government bodies, including the NSA, CISA and NIST, have followed up their December warning about frontier AI and cryptography with a specific list. DSA, deprecated Diffie-Hellman groups and pairing-based cryptography should be mitigated immediately, and prime-field elliptic curves other than P-384 and P-521 should be moved to post-quantum standards on an accelerated timeline."
 date: 2027-01-01T09:55:00+11:00
 category: SI
