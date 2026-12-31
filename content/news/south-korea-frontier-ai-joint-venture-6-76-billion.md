@@ -6,7 +6,7 @@ date: 2026-12-31T16:55:00+11:00
 category: SI
 tags: ["South Korea", "Frontier AI", "Sovereign AI", "Government", "Nvidia", "Open Source"]
 sources:
-  - title: "Korea to invest at least \$6.76 bil. to set up frontier AI model developer (The Korea Times)"
+  - title: "Korea to invest at least $6.76 bil. to set up frontier AI model developer (The Korea Times)"
     url: https://www.koreatimes.co.kr/business/tech-science/20261230/korea-to-invest-at-least-676-bil-to-set-up-frontier-ai-model-developer
 faq:
   - q: "How much is South Korea investing in the frontier AI company?"
